@@ -150,7 +150,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
 <div id="title" class="ov"><div class="tpanel">
   <div class="tlogo">THE BROKEN THRONES</div><div class="tsub">A war for the crown of Arden</div>
   <button id="bCont" class="tbtn main" style="display:none">Continue campaign</button>
-  <button id="bStory" class="tbtn main">Begin the story</button>
+  <button id="bStory" class="tbtn main">New game</button>
   <button id="bCustom" class="tbtn">Custom battle</button>
   <button id="bFile" class="tbtn">Load a save file</button>
   <button id="bCode" class="tbtn">Load a save code</button>
@@ -2230,7 +2230,7 @@ function boot(){
  const startStory=(skip)=>{BOSSB=false;WINTER=false;delete SIDE[1].cloak;$('title').style.display='none';(skip?(l,f)=>f():playScenes)(INTRO,()=>{STORY=true;setMap('arden_fields');selReg='arden';BSIZE='t';SIDE[1].name='Bran';SIDE[1].col='#4cba58';SIDE[1].dark='#21752d';SIDE[1].sym='horse';if(SPR.ok)sprTeam(1,'bran');else SIDE[1].team='bran';$('nB').textContent='Bran';
    $('load').style.display='flex';setTimeout(()=>{MODE='field';genTerrain();init();sel=new Set();$('bot').innerHTML='';$('grp').dataset.k='x';refreshUI();$('load').style.display='none';started=true;paused=false;setPause();runKey='story';
    cam.x=VW/cam.z/2+60;cam.y=150;clampCam();AIHOLD=true;window.tutLine=false;TUT=true;tutI=0;advCd={};advT=-99;tutShow();},30);});};
- $('bStory').onclick=()=>{buzz();startStory();};
+ $('bStory').onclick=async()=>{buzz();if($('bCont').style.display!=='none'){const v=await cDlg('Start a new game?','You have a campaign in progress. A new game starts again from the beginning of the story. Your current campaign will be replaced once the opening battle is won.<br><br>To keep it safe, choose <b>Cancel</b>, then use <b>Save</b> in the campaign to save it to a file first.',[['Start a new game','n','pri'],['Cancel','x']]);if(v!=='n')return;}startStory();};
  window.refreshTitle=()=>{$('bCont').style.display=hasSave()&&(()=>{try{const o=JSON.parse(rawSave());return !o.done||(o.part!==2&&o.bros&&['osric','bran','varen'].every(k=>o.bros[k]!=='free'));}catch(e){return false;}})()?'':'none';};refreshTitle();
  $('bCont').onclick=()=>{buzz();$('title').style.display='none';cStart(false);};
 
