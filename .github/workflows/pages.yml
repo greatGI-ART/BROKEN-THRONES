@@ -3,7 +3,7 @@ name: Publish web version
 on:
   push:
     branches: [main]
-    paths: ['www/**', '.github/workflows/pages.yml']
+    paths: ['www/**', 'web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,16 @@ jobs:
           cp -r www/* _site/
           # the web page opens straight into the game (www/index.html is the phone app's update loader)
           cp www/game.html _site/index.html
+          # make it installable as a laptop app: manifest, icons and an offline copy
+          cp web/manifest.json web/sw.js web/icon-192.png web/icon-512.png _site/
+          python3 - <<'PY'
+          p='_site/index.html'
+          s=open(p,encoding='utf-8').read()
+          head='<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#15130e">'
+          s=s.replace('</head>',head+'</head>',1)
+          s=s.replace('</body>','<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script></body>',1)
+          open(p,'w',encoding='utf-8').write(s)
+          PY
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
