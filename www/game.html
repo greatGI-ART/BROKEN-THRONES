@@ -711,13 +711,13 @@ function volley(u,t){
  for(const m of u.alive){if(m.fight)continue;const tm=tal[(Math.random()*tal.length)|0];const D=dist(m.x,m.y,tm.x,tm.y);
   // lead a moving target: aim where he will be when the shot lands
   const t0=-Math.random()*.7,T=D/(u.wpn=='jav'?22:38)+.25,ld=(T-t0)*(.75+Math.random()*.4);
-  proj.push({ab:u.type==='Archers'?.2:u.wpn==='xbow'?.22:0,xb:u.wpn==='xbow',x0:m.x,y0:m.y,tm,tx:tm.x+(tm.vx||0)*ld+(Math.random()-.5)*1.4,ty:tm.y+(tm.vy||0)*ld+(Math.random()-.5)*1.4,t:t0,T,jav:u.wpn=='jav',dmg:PDMG[u.wpn]*(u.type==='Archers'?1.5:1),dh:elp(m.x,m.y)-elp(tm.x,tm.y)+(m.onWall?6:0),fw:!!m.onWall});m.thr=.4;}
+  proj.push({ab:u.type==='Archers'?.15:u.wpn==='xbow'?.15:0,xb:u.wpn==='xbow',mv:Math.hypot(tm.vx||0,tm.vy||0)>.8,x0:m.x,y0:m.y,tm,tx:tm.x+(tm.vx||0)*ld+(Math.random()-.5)*1.4,ty:tm.y+(tm.vy||0)*ld+(Math.random()-.5)*1.4,t:t0,T,jav:u.wpn=='jav',dmg:PDMG[u.wpn]*(u.type==='Archers'?1.5:1),dh:elp(m.x,m.y)-elp(tm.x,tm.y)+(m.onWall?6:0),fw:!!m.onWall});m.thr=.4;}
  t.arT=3;}
 function updProj(dt){
  updParts(dt);
  for(const p of proj){p.t+=dt;if(p.stone){if(p.t>=p.T&&!p.done){p.done=true;stoneLand(p);}continue;}if(p.t>=p.T&&!p.done){p.done=true;let tm=p.tm;
   // missed the aimed man: in a packed or moving block the shot can still strike the man beside him
-  if(!(tm.alive&&!tm.esc&&dist(tm.x,tm.y,p.tx,p.ty)<1.6)){let nb=null,bd=1.1;for(const o of tm.u.alive){if(o.esc)continue;const d=dist(o.x,o.y,p.tx,p.ty);if(d<bd){bd=d;nb=o;}}if(nb)tm=nb;}
+  if(p.mv&&Math.random()<.4&&!(tm.alive&&!tm.esc&&dist(tm.x,tm.y,p.tx,p.ty)<1.6)){let nb=null,bd=1.1;for(const o of tm.u.alive){if(o.esc)continue;const d=dist(o.x,o.y,p.tx,p.ty);if(d<bd){bd=d;nb=o;}}if(nb)tm=nb;}
   if(tm.alive&&!tm.esc&&dist(tm.x,tm.y,p.tx,p.ty)<1.6){let pr=.4+(p.ab||0)-.03*tm.u.def+(p.dh>2?.08:0);if(tm.onWall&&!p.fw)pr*=.6;if(tAt(tm.x,tm.y)==1)pr*=.5;
    if(tm.u.shield&&Math.abs(angDiff(Math.atan2(p.y0-tm.y,p.x0-tm.x),tm.u.face))<1.05)pr*=p.xb?.75:.5;
    if(Math.random()<Math.max(.05,pr))hurt(tm,p.dmg*(ARMOUR[tm.u.type]||1));}}}
@@ -2194,7 +2194,15 @@ const SCALIAS={truth:'seernight',seerlast:'seerwarn',seer:'seerwarn',ev_banner:'
 const ARTB={"ev_banner":55,"ev_village":55,"ev_deserter":55,"ev_preacher":55,"ev_eve":55,"ev_envoy":55,"ev_widow":55,"ev_spy":55,"ev_starving":55,"ev_woundedlord":55,"ev_looters":55,"ev_refugees":55,"lastbanner":44,"truth":44,"seerlast":44,"aldousfate":37,"blacksails":52,"brotherswar":44,"calder":33,"calderholds":37,"cameforfather":43,"chains":33,"coalition":51,"coronation":33,"crowns":28,"decree":26,"defeat":37,"ethrann":25,"fall":26,"fallen_bran":28,"fallen_varen":28,"feast":51,"fire":26,"gather":37,"granary":41,"highking":26,"holm":25,"holmcounsel":28,"holmdefects":33,"holmtrain":28,"hunt":25,"ironmask":37,"joust":26,"kingeth":43,"knife":43,"letter":46,"natdeath_odei":38,"natdeath_terfein":37,"natdeath_vaskar":38,"natdeath_yova":33,"natfall_odei":38,"natfall_terfein":33,"natfall_trevelle":33,"natfall_vaskar":38,"natfall_yova":38,"natpeace_odei":38,"natpeace_terfein":38,"natpeace_trevelle":38,"natpeace_vaskar":38,"natpeace_yova":38,"ormwins":52,"osricplot":33,"part2":46,"pike":32,"prophecy":46,"raids":41,"rising":25,"seatakes":38,"seer":18,"seernight":38,"seerwarn":38,"spear":26,"surrender":28,"theend":43,"thorne1":33,"thorne2":33,"thornelast":33,"trevstrikes":44,"tribute":41,"watched":43,"wedding":33};let BUNDLEDB=null;
 function artP(){try{return window.parent!==window&&window.parent.TBT;}catch(e){return null;}}
 (function(){const P=artP();if(P&&P.source==='downloaded'){fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{BUNDLEDB=v.build|0;}).catch(()=>{BUNDLEDB=0;});}else BUNDLEDB=1e9;})();
-function scImg(key,alt){if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])key=alt;if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])return null;if(!SCIMG[key]){const im=new Image();const P=artP();const f=INTROIMG[key].replace(/^art\/|\.webp$/g,'');const online=!!(P&&P.remote&&P.source==='downloaded'&&BUNDLEDB!=null&&(ARTB[f]||999)>BUNDLEDB);im.onerror=()=>{if(im._r)return;im._r=1;im.src=online?INTROIMG[key]:(P&&P.remote?P.remote+INTROIMG[key]:INTROIMG[key]);};im.src=online?P.remote+INTROIMG[key]+'?b='+(P.build||0):INTROIMG[key];if(online)setTimeout(()=>{if(!(im.complete&&im.naturalWidth)&&!im._r){im._r=1;im.src=INTROIMG[key];}},6000);SCIMG[key]=im;}return SCIMG[key];}
+function scImg(key,alt){if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])key=alt;if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])return null;if(!SCIMG[key]){const im=new Image();const P=artP();const f=INTROIMG[key].replace(/^art\/|\.webp$/g,'');const online=!!(P&&P.remote&&P.source==='downloaded'&&BUNDLEDB!=null&&(ARTB[f]||999)>BUNDLEDB);
+  // try every source in turn: the newest copy online, the copy inside the app, then a stand-in painting
+  const L=[];if(online)L.push(P.remote+INTROIMG[key]+'?b='+(P.build||0));L.push(INTROIMG[key]);if(P&&P.remote&&!online)L.push(P.remote+INTROIMG[key]+'?b='+(P.build||0));
+  const alias=SCALIAS[key]&&INTROIMG[SCALIAS[key]];if(alias)L.push(alias);
+  let n=0;const next=()=>{if(im.complete&&im.naturalWidth)return;if(n<L.length){im.src=L[n++];clearTimeout(im._t);if(n<L.length)im._t=setTimeout(next,n===1&&online?4000:7000);}};
+  im.onload=()=>clearTimeout(im._t);im.onerror=()=>{clearTimeout(im._t);next();};im.decoding='async';next();SCIMG[key]=im;
+  SCORD.push(key);while(SCORD.length>10){const k=SCORD.shift();if(SCIMG[k]&&!k.startsWith('tex:')){try{SCIMG[k].src='';}catch(e){}delete SCIMG[k];}}}
+ return SCIMG[key];}
+const SCORD=[];
 function scTex(key){const k='tex:'+key;if(!SCIMG[k]&&TEXSRC[key]){const im=new Image();im.src=TEXSRC[key];SCIMG[k]=im;}return SCIMG[k]||null;}
 let SCN=null;
 function scParts(fx,W,H){const P=[];const add=(n,f)=>{for(let i=0;i<n;i++)P.push(f(i));};const R=Math.random;
@@ -2207,8 +2215,9 @@ function scParts(fx,W,H){const P=[];const add=(n,f)=>{for(let i=0;i<n;i++)P.push
   if(e==='birds')add(7,i=>({k:e,x:-R()*W*.5,y:H*(.12+R()*.25),vx:30+R()*20,vy:-2+R()*4,r:3+R()*2,p:R()*6}));
   if(e==='spray')add(40,()=>({k:e,x:R()*W,y:H*(.6+R()*.4),vx:-20-R()*30,vy:-(10+R()*30),r:1+R()*3,p:R()*6}));
  }return P;}
-function playScenes(list,done){try{list.forEach(q=>scImg(sceneKey(q),q.img));}catch(e){}const sc=$('scene'),cv=$('scv'),g=cv.getContext('2d');let i=-1,raf=0,timer=0;sc.style.display='block';$('sbg').style.display='none';
- const fit=()=>{const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;};fit();
+function playScenes(list,done){try{list.slice(0,2).forEach(q=>scImg(sceneKey(q),q.img));}catch(e){}const sc=$('scene'),cv=$('scv'),g=cv.getContext('2d');let i=-1,raf=0,timer=0;sc.style.display='block';$('sbg').style.display='none';
+ // the paintings are 1024 wide: drawing them on a canvas much bigger than that only costs speed on a phone
+ const fit=()=>{const d=Math.min(devicePixelRatio||1,1280/Math.max(1,innerWidth),1.5);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);};fit();
  const durOf=q=>Math.min(16,Math.max(5.5,3+q.x.length*.055));
  let cur=null,prev=null;
  const drawPic=(st,a,now)=>{if(!st||a<=0)return;const W=cv.width,H=cv.height,q=st.q,k=Math.min(1,(now-st.t0)/(st.D*1000+1500)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
@@ -2216,7 +2225,7 @@ function playScenes(list,done){try{list.forEach(q=>scImg(sceneKey(q),q.img));}ca
   const im=scImg(sceneKey(q),q.img);
   if(im&&im.complete&&im.naturalWidth){const s=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,dw=im.naturalWidth*s,dh=im.naturalHeight*s;
    let x=W/2-cx*dw,y=H/2-cy*dh;x=Math.min(0,Math.max(W-dw,x));y=Math.min(0,Math.max(H-dh,y));g.drawImage(im,x,y,dw,dh);}
-  else{const t=scTex(q.bg);g.fillStyle='#111';g.fillRect(0,0,W,H);if(t&&t.complete&&t.naturalWidth){g.save();g.translate(W/2,H/2);g.scale(z*1.6,z*1.6);g.translate(-W/2-(cx-.5)*W*.2,-H/2-(cy-.5)*H*.2);const p=g.createPattern(t,'repeat');g.fillStyle=p;g.filter='blur(1px)';g.fillRect(-W,-H,W*3,H*3);g.filter='none';g.restore();}}
+  else{const t=scTex(q.bg);g.fillStyle='#111';g.fillRect(0,0,W,H);if(t&&t.complete&&t.naturalWidth){g.save();g.translate(W/2,H/2);g.scale(z*1.6,z*1.6);g.translate(-W/2-(cx-.5)*W*.2,-H/2-(cy-.5)*H*.2);const p=g.createPattern(t,'repeat');g.fillStyle=p;g.fillRect(-W,-H,W*3,H*3);g.restore();}}
   if(q.tint){g.fillStyle=q.tint;g.fillRect(0,0,W,H);}
   // effects
   const dt=Math.min(.05,(now-(st.last||now))/1000);st.last=now;const d=Math.min(2,devicePixelRatio||1);
@@ -2236,12 +2245,13 @@ function playScenes(list,done){try{list.forEach(q=>scImg(sceneKey(q),q.img));}ca
   if(prev){const fa=Math.min(1,(now-cur.t0)/1200);drawPic(prev,1,now);drawPic(cur,fa,now);if(fa>=1)prev=null;}else drawPic(cur,1,now);
   const pr=$('sprog');if(cur)pr.style.width=Math.min(100,(now-cur.t0)/(cur.D*10))+'%';
   raf=requestAnimationFrame(loop);};
- const finish=()=>{cancelAnimationFrame(raf);clearTimeout(timer);sceneMusEnd();for(const k in SCIMG)if(!k.startsWith('tex:')){try{SCIMG[k].src='';}catch(e){}delete SCIMG[k];}sc.style.display='none';sc.onclick=null;removeEventListener('resize',fit);SCN=null;done&&done();};
+ const finish=()=>{cancelAnimationFrame(raf);clearTimeout(timer);sceneMusEnd();sc.style.display='none';sc.onclick=null;removeEventListener('resize',fit);SCN=null;done&&done();};
  const show=()=>{i++;clearTimeout(timer);if(i>=list.length){finish();return;}const q=list[i];
-  prev=cur;cur={q,t0:performance.now(),D:durOf(q),P:scParts(q.fx,cv.width,cv.height)};scImg(sceneKey(q),q.img);if(list[i+1])scImg(sceneKey(list[i+1]),list[i+1].img);
+  prev=cur;cur={q,t0:performance.now(),D:durOf(q),P:scParts(q.fx,cv.width,cv.height)};const im0=scImg(sceneKey(q),q.img);if(list[i+1])scImg(sceneKey(list[i+1]),list[i+1].img);if(list[i+2])scImg(sceneKey(list[i+2]),list[i+2].img);
   $('stint').style.background='radial-gradient(ellipse at 50% 42%,transparent 38%,rgba(0,0,0,.82)),linear-gradient(transparent 55%,rgba(0,0,0,.55))';
   const b=$('sbox');b.classList.remove('in');void b.offsetWidth;b.classList.add('in');$('stitle').textContent=q.t;$('stext').textContent=q.x;if(i===0)sceneMus(q);
-  timer=setTimeout(show,cur.D*1000);};
+  // give a slow painting up to 3 seconds to arrive before the scene's clock starts
+  const me=cur,w0=performance.now(),go=()=>{if(cur!==me)return;if(im0&&!(im0.complete&&im0.naturalWidth)&&performance.now()-w0<3000){timer=setTimeout(go,150);return;}me.t0=performance.now();timer=setTimeout(show,me.D*1000);};go();};
  addEventListener('resize',fit);SCN={next:show};
  sc.onclick=e=>{if(e.target.id==='sskip')return;buzz();show();};$('sskip').onclick=e=>{e.stopPropagation();i=list.length-1;show();};
  raf=requestAnimationFrame(loop);show();}
