@@ -2116,7 +2116,9 @@ function preSpeech(foe){const o=foe.o,hasGen=foe.u.some(x=>x.t==="General's guar
  if(hasGen&&!/levy|guard/i.test(foe.name))return {who:KINGS[o],t:pick(o==='trevelle'&&CS.p2&&CS.p2.obey===false?S.council:S.king)};
  return {who:LORDS[o]+', for '+KINGS[o],t:pick(S.lord)};}
 
-function cStart(fresh){if(fresh||!cLoad())cNew();if(CS.part===2)p2Ext();cMigrate();CIMG=null;CSEL=null;if(!MIMG.ok){loadMapSpr().then(()=>cStart(false));return;}p2Imgs();if(!PIX){$('load').style.display='flex';setTimeout(()=>{cBuild();$('load').style.display='none';cStart2(fresh);},40);return;}cStart2(fresh);}
+function cStart(fresh){if(fresh||!cLoad())cNew();if(CS.part===2)p2Ext();cMigrate();if(fresh)cSave();cStartK(fresh);}
+// once the campaign is chosen, keep it: waiting for the map pictures must not reload the old save
+function cStartK(fresh){CIMG=null;CSEL=null;if(!MIMG.ok){loadMapSpr().then(()=>cStartK(fresh));return;}p2Imgs();if(!PIX){$('load').style.display='flex';setTimeout(()=>{cBuild();$('load').style.display='none';cStart2(fresh);},40);return;}cStart2(fresh);}
 function cStart2(fresh){if(CS.part!==2&&CS.done&&['osric','bran','varen'].every(o=>CS.bros[o]!=='free')){p2Go(false);return;}cShow();
  if(CS.turn===1&&fresh)setTimeout(()=>cAdv('Arden is split between four brothers. Bran’s host waits in Horsemarch, Varen holds Northwatch, and Osric holds Kingsfield and the capital, Aurenhall. Tap your army, then a lit province to march. March two of your armies into one province to merge them. Drag to move the map, pinch to zoom.'),600);}
 window.addEventListener('resize',()=>{if($('camp')&&$('camp').style.display==='block'){cResize();cFit();}});
