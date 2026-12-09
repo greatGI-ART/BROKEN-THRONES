@@ -1384,11 +1384,29 @@ function cTap(ev){if(!CS)return;
  CBUSY0=0;const [mx,my]=cTo(ev.clientX,ev.clientY);
  const dA=a=>Math.hypot(a._x-mx,(a._y-45)-my);const hit=CS.armies.filter(a=>!a.anim&&a._x!=null&&dA(a)<58).sort((a,b)=>dA(a)-dA(b))[0];
  const sa=CSEL&&CS.armies.find(a=>a.id===CSEL);const pi=cProvAt(mx,my);
+ // tapping another of your own armies while one is selected: offer to merge, choosing the units
+ if(sa&&sa.o==='caelan'&&hit&&hit.o==='caelan'&&hit!==sa&&(hit.prov===sa.prov||CADJ[PI[sa.prov]].has(PI[hit.prov]))){buzz();cMergeAsk(sa,hit);return;}
  // a tap on a neighbouring region always means: march there
  if(sa&&sa.o==='caelan'&&pi>=0&&pi!==PI[sa.prov]&&!(hit&&hit.o==='caelan'&&hit!==sa&&hit.prov!==PROV[pi].id&&dA(hit)<30)){
   if(CADJ[PI[sa.prov]].has(pi)){if(sa.mv){buzz();cToast(sa.name+' has already marched this season.');return;}cMove(sa,PROV[pi].id);return;}
   if(!hit){buzz();cToast(PROV[pi].n+' is too far. An army can only march to a neighbouring region.');}}
  if(hit){CSEL=hit.id;buzz();}else if(pi>=0){const own=CS.armies.find(a=>a.prov===PROV[pi].id&&!a.anim);CSEL=own?own.id:null;}else CSEL=null;cPanel();}
+async function cMergeAsk(src,dst){const near=src.prov!==dst.prov;
+ const v=await cDlg(src.name+' and '+dst.name,'What do you want '+src.name+' to do?',[['Merge into '+dst.name,'m','pri'],['Select '+dst.name+' instead','s'],['Cancel','x']]);
+ if(v==='s'){CSEL=dst.id;cPanel();return;}if(v!=='m')return;
+ if(near&&src.mv){cToast(src.name+' has already marched this season.');return;}
+ let msg='';const L=src.u;
+ for(;;){const room=10-dst.u.length;
+  const row=(x,i)=>'<label class="mu"><input type="checkbox" class="rf" value="'+i+'" checked><span>'+(SHORT[x.t]||x.t)+'</span><small>'+x.n+' men</small></label>';
+  const r=await cDlg('Merge into '+dst.name,(msg?'<b style="color:#ff8a6e">'+msg+'</b><br>':'')+'Tick the units of <b>'+src.name+'</b> that join <b>'+dst.name+'</b>'+(near?' (they march there this season)':'')+'. '+dst.name+' has room for '+room+' more unit'+(room===1?'':'s')+'.<div class="mul">'+L.map(row).join('')+'</div>',[['Merge','ok','pri'],['Cancel','no']]);
+  if(r!=='ok')return;const pick=(window._rf||[]).map(Number).sort((a,b)=>a-b);
+  if(!pick.length){msg='Tick at least one unit.';continue;}if(pick.length>room){msg=dst.name+' can only take '+room+' more.';continue;}
+  const moving=pick.map(i=>L[i]);src.u=L.filter((_,i)=>!pick.includes(i));dst.u.push(...moving);
+  const g=dst.u.findIndex(x=>x.t==="General's guard");if(g>0)dst.u.unshift(dst.u.splice(g,1)[0]);
+  if(moving.some(x=>x.t==="General's guard")&&dst.name!=="Caelan's army"){const n=dst.name;dst.name="Caelan's army";if(src.name==="Caelan's army")src.name=n;}
+  if(near&&src.u.length)src.mv=1;
+  if(!src.u.length)CS.armies=CS.armies.filter(z=>z!==src);CSEL=dst.id;
+  cToast(moving.length+' unit'+(moving.length===1?'':'s')+' joined '+dst.name+'.');cRender();cPanel();cSave();return;}}
 function cMergeInto(src,dst){while(src.u.length&&dst.u.length<10)dst.u.push(src.u.shift());if(!src.u.length){CS.armies=CS.armies.filter(z=>z!==src);CSEL=dst.id;}
  const gen=dst.u.findIndex(x=>x.t==="General's guard");if(gen>0)dst.u.unshift(dst.u.splice(gen,1)[0]);if(dst.name!=="Caelan's army"&&dst.u.some(x=>x.t==="General's guard"))dst.name="Caelan's army";
  cToast(src.u.length?'Armies merged; '+src.u.length+' units did not fit (10 is the most).':'Armies merged.');cSave();cPanel();}
@@ -1405,7 +1423,7 @@ async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===
   if(v==='no')return;
   if(v==='siege'){a.mv=true;CS.sg=CS.sg||{};if(!isBesieged(pid))CS.sg[pid]={a:a.id,h:0};else CS.sg[pid].a=a.id;cRender();cToast('You lay siege to '+PROV[PI[pid]].n+'. Keep this army next to the city.');cSave();cPanel();return;}const rf=near.length?cRfPick():[];a.mv=true;rf.forEach(z=>z.mv=true);await cBattle(a,f,pid,v==='auto',true,rf);}
  else{CBUSY=true;a.mv=true;await cWalk(a,pid);CBUSY=false;const o=CS.prov[pid];if(o!=='caelan'){CS.prov[pid]='caelan';cRender();cToast(PROV[PI[pid]].n+' is yours.');cCheckBros();SACKQ.push([pid,o]);await sackFlush();}
-  const mate=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(mate){CSEL=a.id;cPanel();await cMergeBtn();}}
+  const mate=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(mate)cMergeInto(a,mate);}
  await broFallQ();cPanel();cSave();cCheckEnd();}
 function cToast(t){toast(t);}
 // ---- battles ----
