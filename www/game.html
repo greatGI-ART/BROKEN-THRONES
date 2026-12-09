@@ -1366,7 +1366,7 @@ function cPanel(){$('cseason').textContent=seasonName(CS.turn)+' · '+kTitle()+(
  const own=a.o==='caelan';$('cpn').textContent=a.name+' · '+armyMen(a)+' men · '+a.u.length+'/10 units'+(own?(a.mv?' · has moved':' · tap a lit province to march'):'');
  $('cpu').innerHTML=a.u.map(x=>'<span class="cu">'+(SHORT[x.t]||x.t)+' <b>'+x.n+'</b></span>').join('');
  const town=own&&CS.prov[a.prov]==='caelan';$('cRec').style.display=town&&a.u.length<10?'':'none';
- const mate=own&&CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===a.prov);$('cMrg').style.display=mate&&mate.u.length<10?'':'none';}
+ const mate=own&&CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===a.prov);$('cMrg').style.display=mate?'':'none';}
 let CDLG_CANCEL=null;
 function cDlgCancel(){if(!CDLG_CANCEL)return true;const b=CDLG_CANCEL;b.click();return true;}
 function cDlg(title,html,btns){return new Promise(res=>{CDLG_CANCEL=null;const t0=performance.now();$('cdT').textContent=title;$('cdB').innerHTML=html;const f=$('cdF');f.innerHTML='';btns.forEach(([lab,val,cls])=>{const b=document.createElement('button');b.textContent=lab;b.className=cls||'';if(cls==='dis')b.disabled=true;if(/^(no|x|r|cancel|later|close|done)$/i.test(String(val))||/^(cancel|later|resume|keep fighting|close|done|not now)$/i.test(lab))CDLG_CANCEL=b;b.onclick=()=>{if(performance.now()-t0<300)return;buzz();CDLG_CANCEL=null;const ci=$('codeIn');window._codeVal=ci?ci.value:'';window._rf=[...document.querySelectorAll('#cdB input.rf:checked')].map(e=>+e.value);$('cdlg').style.display='none';res(val);};f.appendChild(b);});$('cdlg').style.display='flex';});}
@@ -1405,7 +1405,7 @@ async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===
   if(v==='no')return;
   if(v==='siege'){a.mv=true;CS.sg=CS.sg||{};if(!isBesieged(pid))CS.sg[pid]={a:a.id,h:0};else CS.sg[pid].a=a.id;cRender();cToast('You lay siege to '+PROV[PI[pid]].n+'. Keep this army next to the city.');cSave();cPanel();return;}const rf=near.length?cRfPick():[];a.mv=true;rf.forEach(z=>z.mv=true);await cBattle(a,f,pid,v==='auto',true,rf);}
  else{CBUSY=true;a.mv=true;await cWalk(a,pid);CBUSY=false;const o=CS.prov[pid];if(o!=='caelan'){CS.prov[pid]='caelan';cRender();cToast(PROV[PI[pid]].n+' is yours.');cCheckBros();SACKQ.push([pid,o]);await sackFlush();}
-  const mate=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(mate)cMergeInto(a,mate);}
+  const mate=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(mate){CSEL=a.id;cPanel();await cMergeBtn();}}
  await broFallQ();cPanel();cSave();cCheckEnd();}
 function cToast(t){toast(t);}
 // ---- battles ----
