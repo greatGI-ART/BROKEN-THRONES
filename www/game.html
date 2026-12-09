@@ -2517,6 +2517,23 @@ $('bCode').onclick=async()=>{buzz();const v=await cDlg('Load a save code','Paste
 }
 if(typeof window!=='undefined'&&typeof document!=='undefined'&&document.getElementById('c'))boot();
 
+// laptop: arrow keys or W A S D move the view on the campaign map and the battlefield; + and - zoom
+;(()=>{const K=new Set(),MAP={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
+ const vis=id=>{const e=document.getElementById(id);return !!e&&getComputedStyle(e).display!=='none';};
+ const typing=e=>{const t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);};
+ addEventListener('keydown',e=>{if(typing(e))return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(MAP[k]){K.add(k);e.preventDefault();}
+  else if(k==='+'||k==='='||k==='-'){const f=k==='-'?1/1.15:1.15;
+   if(vis('camp')&&typeof CV!=='undefined'){const W=innerWidth/2,H=innerHeight/2,wx=(W-CV.ox)/CV.s,wy=(H-CV.oy)/CV.s;CV.s*=f;cClamp();CV.ox=W-wx*CV.s;CV.oy=H-wy*CV.s;cClamp();}
+   else if(typeof cam!=='undefined'&&typeof clampCam==='function'){cam.z*=f;clampCam();}e.preventDefault();}});
+ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;K.delete(k);});
+ addEventListener('blur',()=>K.clear());
+ let last=performance.now();
+ const tick=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(K.size&&!vis('cdlg')&&!vis('scene')){let dx=0,dy=0;for(const k of K){dx+=MAP[k][0];dy+=MAP[k][1];}
+   if(dx||dy){if(vis('camp')&&typeof CV!=='undefined'){const sp=700*dt;CV.ox-=dx*sp;CV.oy-=dy*sp;cClamp();}
+    else if(typeof cam!=='undefined'&&typeof clampCam==='function'&&!vis('title')){const sp=600*dt/Math.max(.2,cam.z);cam.x+=dx*sp;cam.y+=dy*sp;clampCam();}}}
+  requestAnimationFrame(tick);};requestAnimationFrame(tick);})();
 ;(()=>{document.addEventListener('touchstart',()=>{},{passive:true});
 document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(!b||b.disabled)return;b.classList.add('tapd');setTimeout(()=>b.classList.remove('tapd'),200);},true);})();
 </script>
