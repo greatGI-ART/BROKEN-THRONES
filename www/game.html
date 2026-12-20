@@ -173,6 +173,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
 .cmd.on,.ic.on{background:linear-gradient(var(--ckr1),var(--ckr2))!important;border-color:#e0bf73!important}
 @media (max-width:900px){#ctop #cseason{background:#15130e!important;border:1px solid var(--ckg)!important;border-radius:3px!important}}
 #cdlg{z-index:40!important}
+#cKB.kbHas{background:#6b4a12!important;color:#ffe9b0!important}#cKB.kbUrg{background:#8a1f12!important;color:#fff!important;animation:kbp 1.6s ease-in-out infinite}@keyframes kbp{50%{filter:brightness(1.35)}}
 </style>
 </head>
 <body>
@@ -209,7 +210,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
 <script>setTimeout(function(){var t=document.getElementById('title');if(t)t.classList.remove('loading');},20000);</script>
 <div id="camp" style="display:none"><canvas id="cmap"></canvas>
  <div id="ctop"><b id="cseason"></b><span class="res" title="Silver"><i class="dot" style="background:#dfe7f2;color:#334">S</i><span class="l">Silver</span><b id="csil"></b></span><span class="res" title="Grain"><i class="dot" style="background:#ffd54a;color:#5a4300">G</i><span class="l">Grain</span><b id="cgr"></b></span><span class="res" title="Dread"><i class="dot" style="background:#ff4d6d;color:#fff">D</i><span class="l">Dread</span><b id="cdr"></b></span><span class="res" title="Honour"><i class="dot" style="background:#38c8ff;color:#033">H</i><span class="l">Honour</span><b id="chon"></b></span><span style="flex:1"></span>
-  <button id="cRaise">Dread &amp; Honour</button><button id="cDip">Diplomacy</button><button id="cTre">Treasury</button><button id="cEnd" class="pri">End turn</button><button id="cMus" title="Music">♪</button><button id="cSaveB">Save</button><button id="cMenu">Menu</button></div>
+  <button id="cKB">King’s business</button><button id="cRaise">Dread &amp; Honour</button><button id="cDip">Diplomacy</button><button id="cTre">Treasury</button><button id="cEnd" class="pri">End turn</button><button id="cMus" title="Music">♪</button><button id="cSaveB">Save</button><button id="cMenu">Menu</button></div>
  <div id="cpan"><div style="flex:1;min-width:0"><div id="cpn"></div><div id="cpu"></div></div><button id="cMrg">Merge</button><button id="cRec">Recruit</button></div>
 </div>
 <div id="cdlg" class="ov" style="display:none;z-index:8"><div class="panel cdp"><h2 id="cdT"></h2><div id="cdB"></div><div id="cdF"></div></div></div>
@@ -812,14 +813,15 @@ function updMan(m,dt){
  m.vx+=ax;m.vy+=ay;
  const rr=cav?1.3:.7;let px2=0,py2=0;
  near(m.x,m.y,rr,o=>{if(o===m)return;const dx=m.x-o.x,dy=m.y-o.y,d=Math.hypot(dx,dy);const lim=(cav||o.u.cls=='cav')?((cav&&o.u.cls=='cav')?1.3:1.0):.62;
-  if(d<lim&&d>1e-4){const f=(lim-d)/lim*(o.u.side!=u.side?4:2.2)*dt;px2+=dx/d*f;py2+=dy/d*f;}});
+  if(d<lim&&d>1e-4){const f=(lim-d)/lim*(o.u.side!=u.side?2:2.2)*dt;px2+=dx/d*f;py2+=dy/d*f;}});
+ if(m.fight){px2*=.3;py2*=.3;}
  let nx=m.x+m.vx*dt+px2,ny=m.y+m.vy*dt+py2;
  if(!blockedM(m,m.x,m.y)){
   if(blockedM(m,nx,ny)){if(!blockedM(m,nx,m.y)){ny=m.y;m.vy*=.3;}else if(!blockedM(m,m.x,ny)){nx=m.x;m.vx*=.3;}else{nx=m.x;ny=m.y;m.vx=m.vy=0;}}
   if(blockedM(m,nx,ny)){nx=m.x;ny=m.y;}
  } else {if(MODE==='siege'){nx+=(Math.random()-.5)*dt*4;ny+=(Math.random()-.5)*dt*4;}else{const rx0=riverX(m.y);nx+=(m.x<rx0?-1:1)*dt*1.5;}}
  if(!u.rout){nx=Math.max(.5,Math.min(MW-.5,nx));ny=Math.max(.5,Math.min(MH-.5,ny));}
- m.x=nx;m.y=ny;m.spd=Math.hypot(m.vx,m.vy);m.wk+=m.spd*dt*4.5;
+ const mvd=dt>0?Math.hypot(nx-m.x,ny-m.y)/dt:0;m.x=nx;m.y=ny;m.spd=Math.max(Math.hypot(m.vx,m.vy),mvd);m.wk+=m.spd*dt*4.5;
  if(!m.fight){if(m.spd>.3)m.a=turnTo(m.a,Math.atan2(m.vy,m.vx),dt*5);else m.a=turnTo(m.a,u.face,dt*2);}
 }
 
@@ -1369,7 +1371,7 @@ function cDraw(T){if(!CS)return;if(!CIMG)cRender();T=T||performance.now()/1000;c
  g.restore();}
 function cWalk(a,to){return new Promise(res=>{const p0=PROV[PI[a.prov]],p1=PROV[PI[to]];const sx=a._x!=null?a._x:p0.x+58,sy=a._y!=null?a._y:p0.y+22;
  a.anim={x0:sx,y0:sy,x1:p1.x+(p1.walls?71:58),y1:p1.y+22,t0:performance.now(),dur:Math.min(1400,500+Math.hypot(p1.x-p0.x,p1.y-p0.y)*4)};setTimeout(()=>{a.anim=null;a.prov=to;res();},a.anim.dur);});}
-function cPanel(){$('cseason').textContent=seasonName(CS.turn)+' · '+kTitle()+(CS.part===2&&CS.p2&&CS.p2.orm===1?' · '+ormStatus():'');$('chon').textContent=hon();$('csil').textContent=CS.silver|0;$('cgr').textContent=CS.grain|0;$('cdr').textContent=CS.dread|0;
+function cPanel(){try{kbBtn();}catch(e){}$('cseason').textContent=seasonName(CS.turn)+' · '+kTitle()+(CS.part===2&&CS.p2&&CS.p2.orm===1?' · '+ormStatus():'');$('chon').textContent=hon();$('csil').textContent=CS.silver|0;$('cgr').textContent=CS.grain|0;$('cdr').textContent=CS.dread|0;
  const a=CSEL&&CS.armies.find(x=>x.id===CSEL),P=$('cpan');if(!a){P.style.display='none';return;}P.style.display='flex';
  const own=a.o==='caelan';$('cpn').textContent=a.name+' · '+armyMen(a)+' men · '+a.u.length+'/10 units'+(own?(a.mv?' · has moved':' · tap a lit province to march'):'');
  $('cpu').innerHTML=a.u.map(x=>'<span class="cu">'+(SHORT[x.t]||x.t)+' <b>'+x.n+'</b></span>').join('');
@@ -1591,13 +1593,131 @@ const SEV=[
   o:()=>[['Take them in (−150 grain, +Honour, +1 light cavalry)','a',CS.grain>=150?'pri':'dis'],['Turn them away (+Dread)','b']],
   r:{a:()=>{CS.grain-=150;addH(5);evAdd('Light cavalry');return 'They are given land outside Calder. Within the week their sons ride out under your banner.';},b:()=>{addD(3);return 'They ride on south. You hear later that Ormana caught them at the river.';}}},
 ];
-async function storyEv(){if(!CS||CS.done)return;CS.sev=CS.sev||{};if(!SEV.added64){SEV.push(...SEV64);SEV.added64=1;}
- const ready=SEV.filter(e=>!CS.sev[e.id]&&(()=>{try{return e.when();}catch(err){return false;}})());if(!ready.length)return;
- let e=ready.find(q=>q.pri);if(!e){if(CS.turn<(CS.sevT||0)+2||Math.random()>.45)return;e=ready[(Math.random()*ready.length)|0];}
- CS.sev[e.id]=1;CS.sevT=CS.turn;if(e.id==='starving'||e.id==='well')CS.sevSg=evSiege();cSave();
+// ---- King's business: matters that wait on the campaign map for the king's judgement ----
+// matters that must be answered at once because they depend on where the armies stand right now
+const KBNOW=['well','starving','kingsgrain','boy'];
+const KBM=[
+ {id:'kb_mill',img:'decree',when:()=>CS.turn>=3,t:'The mill on the Wend',
+  x:()=>'Two of your lords stand before you, red in the face. Lord Aldwin built the mill on the river Wend forty years ago. Lord Peyton’s men dammed the stream above it last spring, and now the wheel stands still and Aldwin’s villages have no flour.\n\nPeyton says the water rises on his land and is his to keep. Aldwin says the mill is older than Peyton’s father.',
+  o:()=>[['Rule for old Aldwin: the dam comes down (+Honour)','a','pri'],['Rule for Peyton: the water is his','b'],['Take the mill for the crown and charge them both a toll (+200 silver, +Dread)','c']],
+  r:{a:()=>{addH(3);return 'The dam comes down and the wheel turns again. Aldwin weeps in your hall. Peyton bows stiffly and rides home without a word.';},
+   b:()=>{addH(-1);return 'Peyton keeps his water. Aldwin’s villages buy their flour from Peyton now, at Peyton’s price. The old lord does not come to court again.';},
+   c:()=>{CS.silver+=200;addD(3);addH(-2);return 'The royal toll-keeper moves into the mill house. Both lords pay, and both of them hate you a little more than they hate each other.';}},
+  ng:()=>{addH(-3);return 'You never ruled on the mill. Aldwin and Peyton settled it themselves, with swords. Two men died in the river.';}},
+ {id:'kb_salt',img:'tribute',when:()=>CS.turn>=4,t:'The salt merchants',
+  x:()=>'The Salt Guild of Calder offers you 400 silver, counted out on the table in front of you. In return they want the sole right to sell salt in every market you hold.\n\nYour steward whispers that they will double the price by midsummer. Without salt the peasants cannot keep their meat through the winter.',
+  o:()=>[['Take the silver (+400 silver, prices rise, the people grumble)','a'],['Refuse them (+Honour)','b','pri'],['Take 200 and set the price yourself','c']],
+  r:{a:()=>{CS.silver+=400;CS.taxH=(CS.taxH||0)+1;addH(-3);return 'The silver goes into your war chest. By autumn salt costs twice what it did, and the market wives curse your name.';},
+   b:()=>{addH(2);return 'The guildmasters gather up their silver and leave. The market wives never hear how close it came.';},
+   c:()=>{CS.silver+=200;addH(1);return 'The guild grumbles but pays. Salt stays at the old price, and your clerk is set to watch their scales.';}},
+  ng:()=>{CS.taxH=(CS.taxH||0)+1;addH(-2);return 'While you said nothing, the Salt Guild bribed your stewards instead. Salt now costs double, and the people blame you.';}},
+ {id:'kb_poacher',img:'ev_village',when:()=>CS.turn>=3,t:'The poacher',
+  x:()=>'Your foresters have caught a boy of sixteen with a royal deer across his shoulders. The law of your father is clear: death for poaching the king’s game.\n\nHis mother is outside the gate. She says there has been no bread in the house since the armies came through.',
+  o:()=>[['Hang him, as the law says (+Dread)','a'],['Pardon him and make him a forester (+Honour)','b','pri'],['Send him to your army instead','c']],
+  r:{a:()=>{addD(4);addH(-3);return 'He hangs at the forest edge with the antlers nailed above him. No one poaches the king’s deer this year.';},
+   b:()=>{addH(3);return 'The boy who stole your deer now guards them. He is very good at it; he knows every trick.';},
+   c:()=>{const ok=evAdd('Militia');addD(1);return ok?'The boy marches with your army, and a dozen other hungry lads from his village follow him. You gain a company of militia.':'The boy marches off to join your army. Your army is full, so he ends up digging latrines.';}},
+  ng:()=>{addH(-2);return 'The poacher waited in your cellar for a judgement that never came. In the end the foresters hanged him themselves, in your name.';}},
+ {id:'kb_steward',img:'granary',when:()=>CS.turn>=5,t:'The steward’s grain',
+  x:()=>'Your clerks have found it at last. For two years the steward of your granaries has been selling the king’s grain to merchants and writing it down as rotten. He confesses on his knees and swears he can pay it back.',
+  o:()=>[['Hang him at the granary door (+Dread)','a'],['Make him pay it all back (+200 grain)','b','pri'],['Forgive him: he served your father well (+Honour)','c']],
+  r:{a:()=>{addD(3);addH(-1);return 'He hangs above the granary door. Every steward in Arden checks his books twice that night.';},
+   b:()=>{CS.grain+=200;return 'He sells his house, his horses and his wife’s jewels. Two hundred sacks of grain come back into your stores.';},
+   c:()=>{addH(2);CS.grain=Math.max(0,CS.grain-50);return 'He kisses your hand and swears he will never steal again. Within a season, fifty more sacks have gone missing.';}},
+  ng:()=>{CS.grain=Math.max(0,CS.grain-100);addH(-1);return 'You never dealt with the thieving steward. He took that as a blessing, and a hundred more sacks of grain are gone.';}},
+ {id:'kb_church',img:'ev_preacher',when:()=>CS.turn>=4,t:'The bishop’s plea',
+  x:()=>'The Bishop of Aurenhall begs you to spare the church from your war levy. The abbeys feed the poor, he says, and the poor are many this year.\n\nYour treasurer reminds you that the church owns a fifth of the land in Arden.',
+  o:()=>[['Spare the church (+Honour)','a','pri'],['Make them pay like everyone else (+150 silver)','b'],['Make them pay double: God can afford it (+300 silver, +Dread)','c']],
+  r:{a:()=>{addH(3);return 'The bishop blesses you from the pulpit on Sunday. The abbeys keep their bread lines open all winter.';},
+   b:()=>{CS.silver+=150;addH(-1);return 'The church pays, slowly and loudly. The bishop’s sermons grow noticeably shorter when he mentions you.';},
+   c:()=>{CS.silver+=300;addD(3);addH(-4);CS.church=(CS.church||0)-1;return 'Your men carry silver plate out of the cathedral treasury. The bishop does not bless you again.';}},
+  ng:()=>{addH(-2);return 'You never answered the bishop. He has told every pulpit in Arden that the king is too busy for God.';}},
+ {id:'kb_widow',img:'ev_widow',when:()=>CS.turn>=6&&CS.lastWin!=null,t:'Sir Roland’s widow',
+  x:()=>'Sir Roland died for you at the last battle. Now his brother claims Roland’s lands, and Roland’s widow begs you to keep them for her son, who is seven.\n\nThe brother is a hard soldier with thirty swords of his own. He promises them all to you.',
+  o:()=>[['Keep the lands for the boy (+Honour)','a','pri'],['Give them to the brother and take his swordsmen','b'],['Take the lands for the crown (+250 silver, +Dread)','c']],
+  r:{a:()=>{addH(4);return 'The widow and her son kneel in your hall. The brother rides home angry, but the lords note that you keep faith with the families of your dead.';},
+   b:()=>{const ok=evAdd('Swordsmen');addH(-2);return (ok?'The brother’s swordsmen join your army. ':'The brother takes the lands; your army is too full for his men. ')+'The widow and her son go to live with her sister in the hills.';},
+   c:()=>{CS.silver+=250;addD(3);addH(-4);return 'Roland’s lands go into the royal rolls. His widow curses you in the street, and his old comrades hear about it.';}},
+  ng:()=>{addH(-3);return 'You never answered Sir Roland’s widow. The brother took the lands by force, and the boy was sent away. Your soldiers know how you treat the families of men who die for you.';}},
+ {id:'kb_veterans',img:'ev_deserter',when:()=>CS.turn>=5,t:'Your father’s veterans',
+  x:()=>'Forty old soldiers wait in the yard, some on crutches, some with one arm. They fought in your father’s wars and were promised pensions that were never paid. Now they ask you to keep his word.',
+  o:()=>[['Pay their pensions (−200 silver, +Honour)','a',CS.silver>=200?'pri':'dis'],['Give them land instead (−100 grain, +Honour)','b',CS.grain>=100?'':'dis'],['Send them away','c']],
+  r:{a:()=>{CS.silver=Math.max(0,CS.silver-200);addH(4);return 'Old men who have not cheered in years cheer your name in the yard. They will tell every young soldier in Arden what kind of king you are.';},
+   b:()=>{CS.grain=Math.max(0,CS.grain-100);addH(3);return 'They are given fields at the edge of the royal lands, and seed to plant them. They are not rich, but they are home.';},
+   c:()=>{addH(-4);addD(1);return 'The veterans limp away. One of them spits on your gate. Your soldiers watch, and wonder what will happen to them when they are old.';}},
+  ng:()=>{addH(-3);return 'The old soldiers waited in your yard for three days and then went home. They tell everyone that Halvard’s son forgets his father’s debts.';}},
+ {id:'kb_smuggler',img:'raids',when:()=>CS.turn>=6,t:'The smuggler’s offer',
+  x:()=>'A smuggler with gold rings on every finger offers you a share of his trade: 300 silver a year if your patrols turn their eyes from his wagons on the coast road. He swears he carries only wine and wool.\n\nYour captain swears he also carries swords for your enemies.',
+  o:()=>[['Take his silver (+300 silver)','a'],['Arrest him and seize his wagons (+150 silver, +Dread)','b','pri'],['Let him go, but make him your spy','c']],
+  r:{a:()=>{CS.silver+=300;addH(-3);return 'The silver arrives on time. So, your captain notes, do fresh swords in your enemies’ hands.';},
+   b:()=>{CS.silver+=150;addD(2);addH(1);return 'His wagons hold wine, wool, and two hundred swords. He hangs; his wagons pay for a season of your own soldiers.';},
+   c:()=>{addH(-1);CS.spyN=(CS.spyN||0)+1;return 'He bows and swears to tell you everything he hears on the roads. Some of it might even be true.';}},
+  ng:()=>{addH(-1);return 'You never answered the smuggler, so he took your silence for a yes. His wagons roll on the coast road, and men say the king is paid to look away.';}},
+ {id:'kb_minstrel',img:'feast',when:()=>CS.turn>=4,t:'The mocking song',
+  x:()=>'A minstrel has been singing a song in every tavern in Aurenhall. It is about a boy king who hides behind his marshal’s cloak. The whole city knows the tune. Your guards have brought the minstrel to you.',
+  o:()=>[['Throw him in the dungeon (+Dread)','a'],['Laugh, and pay him to write a better one (−50 silver, +Honour)','b',CS.silver>=50?'pri':'dis'],['Let him go and ignore it','c']],
+  r:{a:()=>{addD(3);addH(-2);return 'The minstrel goes into the dark. The song stops in the taverns, and goes on in the kitchens, more quietly.';},
+   b:()=>{CS.silver=Math.max(0,CS.silver-50);addH(3);return 'Within a month the taverns are singing about a young king who laughed at a song and paid the singer. It is a much better song.';},
+   c:()=>{addH(-1);return 'The song goes on. Your soldiers hum it on the march when they think you cannot hear.';}},
+  ng:()=>{addH(-2);return 'You never dealt with the minstrel. His song has spread to every town in Arden, with three new verses.';}},
+ {id:'kb_bridge',img:'calder',when:()=>CS.turn>=5,t:'The broken bridge',
+  x:()=>'The great bridge at Hollin was burned in the war. The townsmen beg you to rebuild it: without it their market is dead and the farmers cannot cross. The masons want 250 silver.',
+  o:()=>[['Pay for it from the treasury (−250 silver, +Honour)','a',CS.silver>=250?'pri':'dis'],['Make the town pay with a special tax','b'],['Refuse: the war comes first','c']],
+  r:{a:()=>{CS.silver=Math.max(0,CS.silver-250);addH(4);CS.grain+=60;return 'By autumn the carts are rolling over a new stone bridge with your name cut into the keystone. The market at Hollin sends you sixty sacks of grain in thanks.';},
+   b:()=>{CS.taxH=(CS.taxH||0)+1;addH(-1);return 'The townsmen pay for their own bridge, and complain about it every time they cross.';},
+   c:()=>{addH(-2);return 'The burned bridge stands in the river all winter. The farmers on the far bank sell their grain to your brothers instead.';}},
+  ng:()=>{addH(-2);return 'You never answered the men of Hollin. The bridge is still a blackened stump, and the town has stopped asking.';}},
+ {id:'kb_knights',img:'joust',when:()=>CS.turn>=7&&CS.lastWin!=null,t:'The young squires',
+  x:()=>'Six squires who fought well in your last campaign kneel before you and ask to be knighted. A knight needs a horse, armour and lands, and the custom is that the king provides them.',
+  o:()=>[['Knight them all and arm them (−300 silver, gain heavy cavalry)','a',CS.silver>=300?'pri':'dis'],['Knight them, but they must arm themselves (+Honour)','b'],['Tell them to earn it in the next war','c']],
+  r:{a:()=>{CS.silver=Math.max(0,CS.silver-300);const ok=evAdd('Heavy cavalry');addH(2);return ok?'Six new knights ride in your army, in new armour, ready to die for the king who made them.':'They are knighted and armed, but your army is full; they ride home to wait for your call.';},
+   b:()=>{addH(1);return 'They are knighted in the chapel. Two of them sell their fathers’ lands to buy horses.';},
+   c:()=>{addH(-2);return 'They rise and leave without a word. One of them joins your brother’s army a month later.';}},
+  ng:()=>{addH(-2);return 'The squires waited for your answer and never got one. Two of them have gone over to your brothers.';}}
+];
+// what happens when the king never answers a matter from the older list
+const KBNG={famine:()=>{CS.taxH=(CS.taxH||0)+2;addH(-3);return 'You never answered the starving villages. The army ate, and by spring there were fresh graves south of the river.';},
+ plague:()=>{CS.armies.filter(z=>z.o==='caelan').slice(0,2).forEach(z=>z.u.forEach(x=>{x.n=Math.max(1,Math.round(x.n*.85));}));addH(-2);return 'No one gave an order about the sick tents. The flux ran through two companies before the cold killed it.';}};
+function kbList(){CS.kb=CS.kb||[];return CS.kb;}
+function kbEv(id){return SEV.find(e=>e.id===id)||KBM.find(e=>e.id===id)||SEV64.find(e=>e.id===id);}
+function kbLeft(q){return q.due-CS.turn+1;}
+async function kbExpire(){const L=kbList(),gone=L.filter(q=>CS.turn>q.due);if(!gone.length)return;CS.kb=L.filter(q=>CS.turn<=q.due);
+ const out=[];for(const q of gone){const e=kbEv(q.id);(CS.sevC=CS.sevC||{})[q.id]='ignored';let t;
+  try{t=e&&e.ng?e.ng():KBNG[q.id]?KBNG[q.id]():null;}catch(err){t=null;}if(!t){addH(-3);t='You never gave judgement on “'+(e?e.t:q.id)+'”. Your silence was taken as an answer, and not a kind one.';}
+  out.push('<b>'+(e?e.t:'')+'</b><br>'+t);}
+ cSave();cPanel();await cDlg('Matters left unanswered',out.join('<br><br>')+'<br><br><small>A king who does not judge is judged himself. Honour '+hon()+' · Dread '+(CS.dread||0)+'</small>',[['Continue','ok','pri']]);}
+function kbAdd(e){const L=kbList();if(L.some(q=>q.id===e.id))return;CS.sev[e.id]=1;L.push({id:e.id,due:CS.turn+(e.days||2)});CS.kbT=CS.turn;cPanel();cToast('A new matter waits for your judgement: '+e.t+'. Open King’s business.');}
+async function kbDecide(q){const e=kbEv(q.id);if(!e){CS.kb=kbList().filter(z=>z!==q);return;}
  await sceneHere([{img:e.img,fx:['dust'],cam:[.5,.5,1.06,.5,.48,1.14],t:e.t,x:e.x(),bg:'dirt',tint:'rgba(10,5,0,.4)'}]);
- const v=await cDlg(e.t,'What will you do, '+lord()+'?',e.o());const f=e.r[v];if(!f)return;(CS.sevC=CS.sevC||{})[e.id]=v;const out=f();cSave();cPanel();
+ const v=await cDlg(e.t,'What will you do, '+lord()+'? <small>('+(kbLeft(q)>1?kbLeft(q)+' seasons left to decide':'this is the last season to decide')+')</small>',[...e.o(),['Decide later','later']]);
+ const f=e.r[v];if(!f)return;CS.kb=kbList().filter(z=>z!==q);(CS.sevC=CS.sevC||{})[e.id]=v;const out=f();cSave();cPanel();
  await cDlg(e.t,out+'<br><br><small>Honour '+hon()+' · Dread '+(CS.dread||0)+'</small>',[['Continue','ok','pri']]);}
+async function cKB(){if(CBUSY||!CS)return;for(;;){const L=kbList();
+ if(!L.length){await cDlg('King’s business','No one is waiting for your judgement this season. Petitions, quarrels and prisoners will be brought to you as the seasons pass.',[['Close','no','pri']]);return;}
+ const v=await cDlg('King’s business','These matters wait for your judgement. Each must be settled before its time runs out, or it will be settled without you, and badly.',[...L.map((q,i)=>{const e=kbEv(q.id),k=kbLeft(q);return [(e?e.t:q.id)+' · '+(k>1?k+' seasons left':'last season'),'k'+i,k<=1?'pri':''];}),['Close','no']]);
+ if(!v||v==='no')return;const q=L[+v.slice(1)];if(q)await kbDecide(q);}}
+function kbBtn(){const b=$('cKB');if(!b||!CS)return;const L=kbList(),urg=L.some(q=>kbLeft(q)<=1);b.textContent=(innerWidth<900?'Business':'King’s business')+(L.length?' ('+L.length+')':'');b.classList.toggle('kbUrg',urg);b.classList.toggle('kbHas',L.length>0);}
+// these must be answered at once: they depend on a battle just fought, a town just taken, a siege or an army's position right now
+KBNOW.push('deserter','woundedlord','looters','widowbran','eve');
+// matters about something that already happened stay valid even after the moment has passed
+const KBSTAY=['massacre','widow','isoldesons'];
+function kbValid(e){if(!e)return false;if(KBSTAY.includes(e.id)||e.id.startsWith('kb_'))return true;try{return !!e.when();}catch(err){return false;}}
+async function kbLapse(){const L=kbList(),bad=L.filter(q=>!kbValid(kbEv(q.id)));if(!bad.length)return;CS.kb=L.filter(q=>!bad.includes(q));
+ for(const q of bad)(CS.sevC=CS.sevC||{})[q.id]='passed';cSave();cPanel();
+ await cDlg('Matters overtaken by events',bad.map(q=>{const e=kbEv(q.id);return '<b>'+(e?e.t:q.id)+'</b>: the war has moved on, and this no longer waits on you.';}).join('<br>'),[['Continue','ok','pri']]);}
+async function storyEv(){if(!CS||CS.done)return;CS.sev=CS.sev||{};if(!SEV.added64){SEV.push(...SEV64,...KBM);SEV.added64=1;}
+ await kbLapse();await kbExpire();
+ const ready=SEV.filter(e=>!CS.sev[e.id]&&!kbList().some(q=>q.id===e.id)&&(()=>{try{return e.when();}catch(err){return false;}})());if(!ready.length)return;
+ // story moments and matters tied to this very moment still interrupt the turn
+ const now=ready.filter(q=>q.pri||KBNOW.includes(q.id));
+ let e=now.find(q=>q.pri);if(!e&&now.length&&CS.turn>=(CS.sevT||0)+2&&Math.random()<.45)e=now[(Math.random()*now.length)|0];
+ if(e){CS.sev[e.id]=1;CS.sevT=CS.turn;if(e.id==='starving'||e.id==='well')CS.sevSg=evSiege();cSave();
+  await sceneHere([{img:e.img,fx:['dust'],cam:[.5,.5,1.06,.5,.48,1.14],t:e.t,x:e.x(),bg:'dirt',tint:'rgba(10,5,0,.4)'}]);
+  const v=await cDlg(e.t,'What will you do, '+lord()+'?',e.o());const f=e.r[v];if(!f)return;(CS.sevC=CS.sevC||{})[e.id]=v;const out=f();cSave();cPanel();
+  await cDlg(e.t,out+'<br><br><small>Honour '+hon()+' · Dread '+(CS.dread||0)+'</small>',[['Continue','ok','pri']]);return;}
+ // everything else waits in King's business: at most one new matter a season, and no more than four waiting
+ const later=ready.filter(q=>!q.pri&&!KBNOW.includes(q.id));
+ if(later.length&&kbList().length<4&&CS.turn>(CS.kbT||0)&&Math.random()<.6)kbAdd(later[(Math.random()*later.length)|0]);}
 // heavy taxes kept too long: the peasants rise, and the king must ride out and put them down
 // Dread holds the peasants down: the more they fear the king, the longer they bear heavy taxes before they rise
 async function taxRevolt(){const h=CS.taxH||0,d=CS.dread||0,need=3+Math.floor(d/20);if(h<need)return;
@@ -1770,7 +1890,7 @@ const TIERX={d:['','Revolts take longer to start, and beaten armies surrender a 
  h:['','Lords listen when you speak. Some choices open up to you.','Kingdoms warm to you a little each season, and your men stand firmer in battle.','Your men will die before they run, and volunteers come to you unasked.']};
 function tierNote(){const d=tierOf(CS.dread||0),h=tierOf(hon());let s='';if(d)s+='<b>'+TIERN.d[d]+'</b> (Dread '+(CS.dread||0)+'): '+TIERX.d[d]+'<br>';if(h)s+='<b>'+TIERN.h[h]+'</b> (Honour '+hon()+'): '+TIERX.h[h]+'<br>';return s;}
 // quivers: two fifths fewer arrows for everyone except Ormana, whose steppe archers keep full quivers
-function ammoOf(type,n,side){if(!n)return n;const f=(typeof CB!=='undefined'&&CB)?(side===0?CB.mine:CB.foe):null;if((f&&f.o==='ormana')||/^Steppe|^Ormana|Masked/.test(type))return n;return Math.max(1,Math.round(n*.6));}
+function ammoOf(type,n,side){if(!n)return n;const f=(typeof CB!=='undefined'&&CB)?(side===0?CB.mine:CB.foe):null;if((f&&f.o==='ormana')||/^Steppe|^Ormana|Masked/.test(type))return n;return n;}
 function moraleMod(side){if(typeof CS==='undefined'||!CS||!CB)return 0;const h=tierOf(hon()),d=tierOf(CS.dread||0);return side===0?(h>=2?.5:0)+(h>=3?1:0):-((d>=2?.5:0)+(d>=3?1:0));}
 function remember(o,h,d){if(!o)return;CS.mem=CS.mem||{};const m=CS.mem[o]=CS.mem[o]||{h:0,d:0,p:{}};m.h+=h||0;m.d+=d||0;}
 function promise(o,k){remember(o,2,0);CS.mem[o].p[k]=CS.turn;}
@@ -1849,12 +1969,12 @@ async function afterBattle(win,foe){CS.q=CS.q||{};const Q=CS.q;
 // ---- moral choices in the middle of a battle with the brothers ----
 let BDT=0;
 function bFoe(){return CB&&CB.foe;}
-function bOn(id){CS.bd=CS.bd||{};return !CS.bd[id];}
+function bOn(id){if(id==='monks'||id==='turncoat')return false;CS.bd=CS.bd||{};return !CS.bd[id];}
 async function bAsk(id,img,t,x,opts){CS.bd[id]=1;paused=true;try{$('bPause')&&$('bPause').classList.add('on');}catch(e){}
  const v=await cDlg(t,x,opts);paused=false;try{$('bPause')&&$('bPause').classList.remove('on');}catch(e){}return v;}
 function gUnit(side){return units.find(u=>u.side===side&&u.general&&!u.gone);}
 function aliveOf(u){return u.men.filter(m=>m.alive&&!m.esc);}
-function bDilTick(dt){BDT+=dt;if(BDT<1)return;BDT=0;if(!CB||over||!started||paused||typeof CS==='undefined'||!CS||CS.part===2)return;{const dp=document.getElementById('dep');if(dp&&getComputedStyle(dp).display!=='none')return;}const f=bFoe();if(!f||!BROS.includes(f.o))return;CS.bd=CS.bd||{};
+function bDilTick(dt){return;BDT+=dt;if(BDT<1)return;BDT=0;if(!CB||over||!started||paused||typeof CS==='undefined'||!CS||CS.part===2)return;{const dp=document.getElementById('dep');if(dp&&getComputedStyle(dp).display!=='none')return;}const f=bFoe();if(!f||!BROS.includes(f.o))return;CS.bd=CS.bd||{};
  const eu=units.filter(u=>u.side===1&&!u.gone),pu=units.filter(u=>u.side===0&&!u.gone);
  const eMen=eu.reduce((s,u)=>s+aliveOf(u).length,0),eN0=eu.reduce((s,u)=>s+u.n0,0);
  // Osric exposed
@@ -2175,8 +2295,9 @@ async function p2Turn(){const P=CS.p2;
   {img:'spear',fx:['dust'],cam:[.5,.5,1.12,.5,.45,1.02],t:'Those who came for your father',x:'“Those who came for your father will come for you. Do not destroy these kingdoms, little king. Make peace with them as soon as they will take it. When the black sails come, you will need their strength, or you will fight on every shore alone.”',bg:'dirt',tint:'rgba(0,0,0,.6)'}]);}
  // Ormana lands
  if(!P.orm&&CS.turn>=P.ormT){if(!P.w1){P.ormT=CS.turn+1;await ormWarn();}else await p2Landing();}
- if(P.orm===1&&!P.mainClear&&(P.wave||1)<3&&CS.turn>=P.waveT&&ormMain().length){await ormWave();P.waveT=CS.turn+6;}
- if(P.orm===1&&!P.mainClear&&!ormMain().length&&!natArmies('ormana').some(a=>!PROV[PI[a.prov]].isl)){P.mainClear=CS.turn;await cDlg('The mainland is free','The last Ormana host on the mainland is broken. Their ships are gone from our shores, '+lord()+'. Now finish it: cross the sea and take Maskhold.',[['Continue','ok','pri']]);}
+ if(P.orm===1&&P.mainClear&&(P.wave||1)<3&&CS.prov.maskhold==='ormana'){P.mainClear=0;P.waveT=Math.min(P.waveT||0,CS.turn);}
+ if(P.orm===1&&!P.mainClear&&(P.wave||1)<3&&CS.turn>=P.waveT){await ormWave();P.waveT=CS.turn+4;}
+ if(P.orm===1&&!P.mainClear&&(P.wave||1)>=3&&!ormMain().length&&!natArmies('ormana').some(a=>!PROV[PI[a.prov]].isl)){P.mainClear=CS.turn;await cDlg('The mainland is free','The last Ormana host on the mainland is broken. Their ships are gone from our shores, '+lord()+'. Now finish it: cross the sea and take Maskhold.',[['Continue','ok','pri']]);}
  if(P.orm===1&&!P.mainClear&&CS.turn>P.ormT+32&&ormMain().length){CS.done=1;cSave();await p2Scene([{img:'rising',fx:['embers'],cam:[.5,.5,1.05,.5,.5,1.15],t:'Black sails over Ethrann',x:'Ormana’s grip closes on the mainland, one town at a time. The black sails fill every harbour, and Arden kneels to the Iron Mask.',bg:'sand',tint:'rgba(0,0,0,.6)'}]);try{localStorage.removeItem('tbt_save');}catch(e){}cExit();return false;}
  return true;}
 async function p2Landing(){const P=CS.p2;P.orm=1;PIX=null;CIMG=null;
@@ -2185,7 +2306,7 @@ async function p2Landing(){const P=CS.p2;P.orm=1;PIX=null;CIMG=null;
  const L=coast.length?coast:['sunmere'];CS.prov[L[0]]='ormana';
  mkArmy('ormana',L[0],'The Iron Mask’s host',ORM_ARMY);
  for(const q of L.slice(1,3)){CS.prov[q]='ormana';mkArmy('ormana',q,'Ormana raiders',ORM_WAVE);}
- CS.bs.ormana=2000;P.wave=1;P.waveT=CS.turn+6;
+ CS.bs.ormana=2000;P.wave=1;P.waveT=CS.turn+4;
  // former enemies who would rather fight Ormana than serve it
  const allies=NATIONS.filter(k=>!P.war[k]&&P.gone[k]!=='conq'&&natProvs(k).length);P.ally={};
  allies.forEach(k=>{P.ally[k]=1;CS.bs[k]=(CS.bs[k]||0)+1200;const seat=natProvs(k).find(p=>p.seat===k)||natProvs(k)[0];if(seat&&!natArmies(k).length)mkArmy(k,seat.id,OWN[k].n+"'s host",NARMY[k]);});
@@ -2531,10 +2652,10 @@ const AFTER=[
 // ---- animated story scenes ----
 // Each scene: {t,x, img: key in INTROIMG (painting), bg: fallback texture, tint,
 //   cam:[x0,y0,z0, x1,y1,z1] (centre as fraction of picture, zoom), fx:[effects]}
-const INTROIMG={"q_bandit":"art/q_bandit.webp","pl_m_unmask":"art/pl_m_unmask.webp","pl_c_defiant":"art/pl_c_defiant.webp","ev_revolt":"art/ev_revolt.webp","ev_crushed":"art/ev_crushed.webp","ev_banner":"art/ev_banner.webp","ev_village":"art/ev_village.webp","ev_deserter":"art/ev_deserter.webp","ev_preacher":"art/ev_preacher.webp","ev_eve":"art/ev_eve.webp","ev_envoy":"art/ev_envoy.webp","ev_widow":"art/ev_widow.webp","ev_spy":"art/ev_spy.webp","ev_starving":"art/ev_starving.webp","ev_woundedlord":"art/ev_woundedlord.webp","ev_looters":"art/ev_looters.webp","ev_refugees":"art/ev_refugees.webp","calder":"art/calder.webp","chains":"art/chains.webp","crowns":"art/crowns.webp","decree":"art/decree.webp","ethrann":"art/ethrann.webp","fall":"art/fall.webp","fire":"art/fire.webp","holm":"art/holm.webp","hunt":"art/hunt.webp","rising":"art/rising.webp","seer":"art/seer.webp","seernight":"art/seernight.webp","spear":"art/spear.webp","brotherswar":"art/brotherswar.webp","calderholds":"art/calderholds.webp","coronation":"art/coronation.webp","feast":"art/feast.webp","letter":"art/letter.webp","prophecy":"art/prophecy.webp","watched":"art/watched.webp","part2":"art/part2.webp","blacksails":"art/blacksails.webp","coalition":"art/coalition.webp","gather":"art/gather.webp","holmdefects":"art/holmdefects.webp","kingeth":"art/kingeth.webp","lastbanner":"art/lastbanner.webp","truth":"art/truth.webp","seerlast":"art/seerlast.webp","raids":"art/raids.webp","tribute":"art/tribute.webp","granary":"art/granary.webp","natdeath_terfein":"art/natdeath_terfein.webp","aldousfate":"art/aldousfate.webp","ironmask":"art/ironmask.webp","defeat":"art/defeat.webp","knife":"art/knife.webp","ormwins":"art/ormwins.webp","seatakes":"art/seatakes.webp","seerwarn":"art/seerwarn.webp","thorne1":"art/thorne1.webp","thorne2":"art/thorne2.webp","trevstrikes":"art/trevstrikes.webp","cameforfather":"art/cameforfather.webp","highking":"art/highking.webp","joust":"art/joust.webp","theend":"art/theend.webp","fallen_bran":"art/fallen_bran.webp","fallen_varen":"art/fallen_varen.webp","holmcounsel":"art/holmcounsel.webp","holmtrain":"art/holmtrain.webp","surrender":"art/surrender.webp","natdeath_odei":"art/natdeath_odei.webp","natdeath_vaskar":"art/natdeath_vaskar.webp","natdeath_yova":"art/natdeath_yova.webp","natfall_odei":"art/natfall_odei.webp","natfall_terfein":"art/natfall_terfein.webp","natfall_trevelle":"art/natfall_trevelle.webp","natfall_vaskar":"art/natfall_vaskar.webp","natfall_yova":"art/natfall_yova.webp","natpeace_odei":"art/natpeace_odei.webp","natpeace_terfein":"art/natpeace_terfein.webp","natpeace_trevelle":"art/natpeace_trevelle.webp","natpeace_vaskar":"art/natpeace_vaskar.webp","natpeace_yova":"art/natpeace_yova.webp","osricplot":"art/osricplot.webp","pike":"art/pike.webp","thornelast":"art/thornelast.webp","wedding":"art/wedding.webp"};const SCIMG={};
-const SCALIAS={betrothal:'wedding',te_wedding:'wedding',te_knife:'knife',te_assassin:'knife',te_hunt:'thorne1',te_ship:'blacksails',te_mask:'ironmask',pa_unmask:'ironmask',pl_wide:'ironmask',pl_m_contempt:'ironmask',pl_m_chuckle:'ironmask',pl_m_bitter:'ironmask',pl_m_cold:'ironmask',pl_c_take:'gather',fs_walls:'calderholds',fs_keep:'fire',fs_stand:'lastbanner',fs_end:'coronation',q_hostage:'letter',q_heir:'decree',bd_osric:'osricplot',bd_monks:'ev_preacher',bd_bridge:'fire',bd_turncoat:'raids',bd_surrender:'surrender',dl_famine:'granary',dl_plague:'defeat',dl_massacre:'raids',dl_well:'ev_starving',dl_confession:'holmcounsel',dl_ormbargain:'ironmask',dl_widow:'natfall_trevelle',dl_mother:'letter',dl_miracle:'ev_preacher',dl_boy:'defeat',dl_granary:'granary',ev_revolt:'raids',ev_crushed:'surrender',truth:'seernight',seerlast:'seerwarn',seer:'seerwarn',ev_banner:'holm',ev_village:'raids',ev_deserter:'defeat',ev_preacher:'seerwarn',ev_eve:'gather',ev_envoy:'letter',ev_widow:'natfall_trevelle',ev_spy:'ironmask',ev_starving:'surrender',ev_woundedlord:'defeat',ev_looters:'fire',ev_refugees:'blacksails'};
+const INTROIMG={"fs_stand":"art/fs_stand.webp","q_hostage":"art/q_hostage.webp","te_ship":"art/te_ship.webp","pl_c_take":"art/pl_c_take.webp","pl_m_cold":"art/pl_m_cold.webp","pl_m_bitter":"art/pl_m_bitter.webp","pl_m_chuckle":"art/pl_m_chuckle.webp","pl_m_contempt":"art/pl_m_contempt.webp","q_bandit":"art/q_bandit.webp","pl_m_unmask":"art/pl_m_unmask.webp","pl_c_defiant":"art/pl_c_defiant.webp","ev_revolt":"art/ev_revolt.webp","ev_crushed":"art/ev_crushed.webp","ev_banner":"art/ev_banner.webp","ev_village":"art/ev_village.webp","ev_deserter":"art/ev_deserter.webp","ev_preacher":"art/ev_preacher.webp","ev_eve":"art/ev_eve.webp","ev_envoy":"art/ev_envoy.webp","ev_widow":"art/ev_widow.webp","ev_spy":"art/ev_spy.webp","ev_starving":"art/ev_starving.webp","ev_woundedlord":"art/ev_woundedlord.webp","ev_looters":"art/ev_looters.webp","ev_refugees":"art/ev_refugees.webp","calder":"art/calder.webp","chains":"art/chains.webp","crowns":"art/crowns.webp","decree":"art/decree.webp","ethrann":"art/ethrann.webp","fall":"art/fall.webp","fire":"art/fire.webp","holm":"art/holm.webp","hunt":"art/hunt.webp","rising":"art/rising.webp","seer":"art/seer.webp","seernight":"art/seernight.webp","spear":"art/spear.webp","brotherswar":"art/brotherswar.webp","calderholds":"art/calderholds.webp","coronation":"art/coronation.webp","feast":"art/feast.webp","letter":"art/letter.webp","prophecy":"art/prophecy.webp","watched":"art/watched.webp","part2":"art/part2.webp","blacksails":"art/blacksails.webp","coalition":"art/coalition.webp","gather":"art/gather.webp","holmdefects":"art/holmdefects.webp","kingeth":"art/kingeth.webp","lastbanner":"art/lastbanner.webp","truth":"art/truth.webp","seerlast":"art/seerlast.webp","raids":"art/raids.webp","tribute":"art/tribute.webp","granary":"art/granary.webp","natdeath_terfein":"art/natdeath_terfein.webp","aldousfate":"art/aldousfate.webp","ironmask":"art/ironmask.webp","defeat":"art/defeat.webp","knife":"art/knife.webp","ormwins":"art/ormwins.webp","seatakes":"art/seatakes.webp","seerwarn":"art/seerwarn.webp","thorne1":"art/thorne1.webp","thorne2":"art/thorne2.webp","trevstrikes":"art/trevstrikes.webp","cameforfather":"art/cameforfather.webp","highking":"art/highking.webp","joust":"art/joust.webp","theend":"art/theend.webp","fallen_bran":"art/fallen_bran.webp","fallen_varen":"art/fallen_varen.webp","holmcounsel":"art/holmcounsel.webp","holmtrain":"art/holmtrain.webp","surrender":"art/surrender.webp","natdeath_odei":"art/natdeath_odei.webp","natdeath_vaskar":"art/natdeath_vaskar.webp","natdeath_yova":"art/natdeath_yova.webp","natfall_odei":"art/natfall_odei.webp","natfall_terfein":"art/natfall_terfein.webp","natfall_trevelle":"art/natfall_trevelle.webp","natfall_vaskar":"art/natfall_vaskar.webp","natfall_yova":"art/natfall_yova.webp","natpeace_odei":"art/natpeace_odei.webp","natpeace_terfein":"art/natpeace_terfein.webp","natpeace_trevelle":"art/natpeace_trevelle.webp","natpeace_vaskar":"art/natpeace_vaskar.webp","natpeace_yova":"art/natpeace_yova.webp","osricplot":"art/osricplot.webp","pike":"art/pike.webp","thornelast":"art/thornelast.webp","wedding":"art/wedding.webp"};const SCIMG={};
+const SCALIAS={betrothal:'wedding',te_wedding:'wedding',te_knife:'knife',te_assassin:'knife',te_hunt:'thorne1',te_mask:'ironmask',pa_unmask:'ironmask',pl_wide:'ironmask',fs_walls:'calderholds',fs_keep:'fire',fs_end:'coronation',q_heir:'decree',bd_osric:'osricplot',bd_monks:'ev_preacher',bd_bridge:'fire',bd_turncoat:'raids',bd_surrender:'surrender',dl_famine:'granary',dl_plague:'defeat',dl_massacre:'raids',dl_well:'ev_starving',dl_confession:'holmcounsel',dl_ormbargain:'ironmask',dl_widow:'natfall_trevelle',dl_mother:'letter',dl_miracle:'ev_preacher',dl_boy:'defeat',dl_granary:'granary',ev_revolt:'raids',ev_crushed:'surrender',truth:'seernight',seerlast:'seerwarn',seer:'seerwarn',ev_banner:'holm',ev_village:'raids',ev_deserter:'defeat',ev_preacher:'seerwarn',ev_eve:'gather',ev_envoy:'letter',ev_widow:'natfall_trevelle',ev_spy:'ironmask',ev_starving:'surrender',ev_woundedlord:'defeat',ev_looters:'fire',ev_refugees:'blacksails'};
 // build in which each painting last changed: an online update fetches only paintings newer than the installed app
-const ARTB={"q_bandit":68,"pl_m_unmask":68,"pl_c_defiant":68,"ev_revolt":58,"ev_crushed":58,"ev_banner":55,"ev_village":55,"ev_deserter":55,"ev_preacher":55,"ev_eve":55,"ev_envoy":55,"ev_widow":55,"ev_spy":55,"ev_starving":55,"ev_woundedlord":55,"ev_looters":55,"ev_refugees":55,"lastbanner":44,"truth":44,"seerlast":44,"aldousfate":37,"blacksails":52,"brotherswar":44,"calder":33,"calderholds":37,"cameforfather":43,"chains":33,"coalition":51,"coronation":33,"crowns":28,"decree":26,"defeat":37,"ethrann":25,"fall":26,"fallen_bran":28,"fallen_varen":28,"feast":51,"fire":26,"gather":37,"granary":41,"highking":26,"holm":25,"holmcounsel":28,"holmdefects":33,"holmtrain":28,"hunt":25,"ironmask":37,"joust":26,"kingeth":43,"knife":43,"letter":46,"natdeath_odei":38,"natdeath_terfein":37,"natdeath_vaskar":38,"natdeath_yova":33,"natfall_odei":38,"natfall_terfein":33,"natfall_trevelle":33,"natfall_vaskar":38,"natfall_yova":38,"natpeace_odei":38,"natpeace_terfein":38,"natpeace_trevelle":38,"natpeace_vaskar":38,"natpeace_yova":38,"ormwins":52,"osricplot":33,"part2":46,"pike":32,"prophecy":46,"raids":41,"rising":25,"seatakes":38,"seer":18,"seernight":38,"seerwarn":38,"spear":26,"surrender":28,"theend":43,"thorne1":33,"thorne2":33,"thornelast":33,"trevstrikes":44,"tribute":41,"watched":43,"wedding":33};let BUNDLEDB=null;
+const ARTB={"fs_stand":69,"q_hostage":69,"te_ship":69,"pl_c_take":69,"pl_m_cold":69,"pl_m_bitter":69,"pl_m_chuckle":69,"pl_m_contempt":69,"q_bandit":68,"pl_m_unmask":68,"pl_c_defiant":68,"ev_revolt":58,"ev_crushed":58,"ev_banner":55,"ev_village":55,"ev_deserter":55,"ev_preacher":55,"ev_eve":55,"ev_envoy":55,"ev_widow":55,"ev_spy":55,"ev_starving":55,"ev_woundedlord":55,"ev_looters":55,"ev_refugees":55,"lastbanner":44,"truth":44,"seerlast":44,"aldousfate":37,"blacksails":52,"brotherswar":44,"calder":33,"calderholds":37,"cameforfather":43,"chains":33,"coalition":51,"coronation":33,"crowns":28,"decree":26,"defeat":37,"ethrann":25,"fall":26,"fallen_bran":28,"fallen_varen":28,"feast":51,"fire":26,"gather":37,"granary":41,"highking":26,"holm":25,"holmcounsel":28,"holmdefects":33,"holmtrain":28,"hunt":25,"ironmask":37,"joust":26,"kingeth":43,"knife":43,"letter":46,"natdeath_odei":38,"natdeath_terfein":37,"natdeath_vaskar":38,"natdeath_yova":33,"natfall_odei":38,"natfall_terfein":33,"natfall_trevelle":33,"natfall_vaskar":38,"natfall_yova":38,"natpeace_odei":38,"natpeace_terfein":38,"natpeace_trevelle":38,"natpeace_vaskar":38,"natpeace_yova":38,"ormwins":52,"osricplot":33,"part2":46,"pike":32,"prophecy":46,"raids":41,"rising":25,"seatakes":38,"seer":18,"seernight":38,"seerwarn":38,"spear":26,"surrender":28,"theend":43,"thorne1":33,"thorne2":33,"thornelast":33,"trevstrikes":44,"tribute":41,"watched":43,"wedding":33};let BUNDLEDB=null;
 function artP(){try{return window.parent!==window&&window.parent.TBT;}catch(e){return null;}}
 (function(){const P=artP();if(P&&P.source==='downloaded'){fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{BUNDLEDB=v.build|0;}).catch(()=>{BUNDLEDB=0;});}else BUNDLEDB=1e9;})();
 function scImg(key,alt){if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])key=alt;if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])return null;if(!SCIMG[key]){const im=new Image();const P=artP();const f=INTROIMG[key].replace(/^art\/|\.webp$/g,'');const online=!!(P&&P.remote&&P.source==='downloaded'&&BUNDLEDB!=null&&(ARTB[f]||999)>BUNDLEDB);
@@ -2794,7 +2915,7 @@ function boot(){
  {const tb=$('cTre');if(tb)tb.onclick=()=>{buzz();cTreasury();};}
  ['bMus','cMus','tMus'].forEach(id=>{const b=$(id);if(b)b.onclick=e=>{e.stopPropagation();buzz();musToggle();};});musLabel();
  {const te=$('tErr');if(te)te.onclick=e=>{e.stopPropagation();buzz();errShow();};}
- {const cm=$('cmap');cm.addEventListener('pointerdown',e=>{cm.setPointerCapture(e.pointerId);cPtrDown(e);});cm.addEventListener('pointermove',cPtrMove);cm.addEventListener('pointerup',cPtrUp);cm.addEventListener('pointercancel',e=>{CPTR.delete(e.pointerId);CPINCH=null;});cm.addEventListener('wheel',cWheel,{passive:false});}$('cMrg').onclick=()=>{buzz();cMergeBtn();};$('cEnd').onclick=()=>{buzz();cEndTurn();};$('cRaise').onclick=()=>{buzz();cRaise();};$('cDip').onclick=()=>{buzz();cDiplo();};$('cRec').onclick=()=>{buzz();cRecruit();};
+ {const cm=$('cmap');cm.addEventListener('pointerdown',e=>{cm.setPointerCapture(e.pointerId);cPtrDown(e);});cm.addEventListener('pointermove',cPtrMove);cm.addEventListener('pointerup',cPtrUp);cm.addEventListener('pointercancel',e=>{CPTR.delete(e.pointerId);CPINCH=null;});cm.addEventListener('wheel',cWheel,{passive:false});}$('cMrg').onclick=()=>{buzz();cMergeBtn();};$('cEnd').onclick=()=>{buzz();cEndTurn();};$('cRaise').onclick=()=>{buzz();cRaise();};$('cKB').onclick=()=>{buzz();cKB();};$('cDip').onclick=()=>{buzz();cDiplo();};$('cRec').onclick=()=>{buzz();cRecruit();};
  $('cMenu').onclick=async()=>{buzz();cSave();const msg=STORE_OK?'Your campaign is saved after every move, battle and turn.':'<b>This browser is not keeping saves.</b> Your progress lasts only while this page stays open. Copy your save code and keep it somewhere safe (notes, a message to yourself). Paste it into “Load a save code” on the title screen to carry on.';const v=await cDlg('Menu',msg,[['Resume','r','pri'],['Save to file','f'],['Music on/off','m'],['Copy save code','c'],['Problem report','e'],['Back to title','t']]);if(v==='f')$('cSaveB').click();if(v==='m')$('cMus').click();if(v==='t')cExit();if(v==='c')showCode();if(v==='e')errShow();};
 
 async function saveFile(){const c=saveCode();const n='broken-thrones-'+(['Spring','Summer','Autumn','Winter'][(CS.turn-1)%4]||'')+'-year'+(Math.floor((CS.turn-1)/4)+1)+'.tbt';
