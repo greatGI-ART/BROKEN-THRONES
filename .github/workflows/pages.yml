@@ -1,9 +1,8 @@
 name: Publish web version
 
+# The laptop (web) version is frozen: it no longer updates on every release.
+# It can still be published by hand from the Actions tab (Run workflow).
 on:
-  push:
-    branches: [main]
-    paths: ['www/**', 'web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
