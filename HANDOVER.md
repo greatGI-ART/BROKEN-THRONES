@@ -1,0 +1,66 @@
+# The Broken Thrones: handover notes
+
+Read this first if you are picking the project up in a new Claude account or a new chat.
+State as of 21 December 2026, build 72.
+
+## What the game is
+
+A Total War style medieval strategy game for Android: campaign map, real-time battles and sieges with about 300 men, a story told in painted scenes, dilemmas, and diplomacy. The player is Caelan, the young king of Arden, fighting his three brothers (Osric, Bran, Varen) and later the Iron Mask of Ormana. Other nations: Terfein, Odei, Trevelle, Yova.
+
+## Where everything lives
+
+- GitHub repo: https://github.com/greatGI-ART/BROKEN-THRONES (GitHub account: greatGI-ART). The repo is the only home of the game. Chats and Claude accounts are not.
+- `www/game.html`: the whole game in one file (all code, story and logic).
+- `www/art/`: paintings as .webp. They are listed in `INTROIMG` inside game.html, and `ARTB` records the build in which each painting last changed, so phones download only new paintings.
+- `www/music/`: 32 music tracks.
+- `www/index.html`: the phone loader. It checks `www/version.json` for updates and downloads the new game.html.
+- `www/version.json`: the current build number and the update notes that players see.
+- `android/`: the Capacitor Android project. Signing key: `android/app/brokenthrones.keystore` (store and key password `android`, alias `androiddebugkey`). Keep this key: phones only accept updates signed with it.
+- `tools/release.sh`: copies a new game.html in and bumps the build number.
+- `tools/check.py`: pulls the scripts out of game.html into /tmp/all.js so they can be syntax-checked.
+- `.github/workflows/build.yml`: builds the APK on every push and puts it on the release tagged `latest` as `TheBrokenThrones.apk`.
+- `.github/workflows/pages.yml`: the laptop (web) version. It now runs by hand only. The web version is frozen at build 70.
+
+## How phone updates work (important)
+
+The app downloads updates from `raw.githubusercontent.com/greatGI-ART/BROKEN-THRONES/main/www/`. If the repo is made private, phone updates stop working. Before making it private, the update source must move somewhere else, or the Play Store must take over updates.
+
+## How to release a new build
+
+1. Edit game.html.
+2. `python3 tools/check.py game.html && node --check /tmp/all.js`
+3. `bash tools/release.sh /path/to/game.html "What changed"`
+4. Commit `www/` (and any android changes) and push to `main`.
+5. Wait for the build workflow, then download `TheBrokenThrones.apk` from the `latest` release and send it to the owner.
+
+Rules: saved games must always survive an update (add migrations for old saves). Bundle the approved changes into one release rather than many small ones.
+
+## The owner's rules
+
+- Build only what the owner has approved.
+- No em dashes. Keep explanations short and plain.
+- No underscores in file names given for download.
+- Never type the owner's passwords. They sign into ChatGPT, Gemini and GitHub themselves.
+- Don't script or automate ChatGPT (it breaks OpenAI's terms). The owner makes pictures from prompts Claude writes.
+- If Claude gets something wrong, apologise plainly.
+
+## Decisions already made
+
+- Selling: Part 1 is free. Part 2 is a one-time unlock (₦3,000 / $2.99), with no ads. The paywall goes right after the Seer's prophecy and Aldous's letter.
+- No sellswords. Corvin's outlaw band exists as a story army only.
+- All in-battle decisions are removed. Archers carry 35 arrows. Ormana lands in three waves.
+- King's business panel (11 matters) is on the campaign map.
+- Peaceful-king ending and the secret chronicle are in; the five other extra story moments were scrapped.
+- The weeping statue dilemma is removed (owner felt it could offend Catholics).
+- War record: deaths and prisoners after each campaign battle, totals under Menu > War record and in the chronicle.
+- Music: final siege scenes use k_demon, the ending uses k_lament throughout, and everything else keeps its default.
+- Arden soldiers: plain red surcoats, no emblem, open-faced helmets. Arden's banner: two crossed white spears on red.
+
+## Still to do
+
+1. Google Play developer account (owner's step: $25, ID check).
+2. Part 2 paywall with Google Play billing.
+3. A new private signing key for the Play Store version.
+4. Close the free routes: public repo (see the phone update warning above), the frozen web version, and the public APK on the releases page.
+5. Store listing: icon, screenshots, descriptions, privacy policy page.
+6. A full playthrough from the first scene to the ending before release.
