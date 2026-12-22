@@ -4,10 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>The Broken Thrones</title>
+<script>
+// older phones (Android 7 to 12 with an older browser engine) miss a few things the game uses
+(function(){var C=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;
+if(C&&!C.roundRect)C.roundRect=function(x,y,w,h,r){if(Array.isArray(r))r=r[0];r=Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};
+var v=/Chrome\/(\d+)/.exec(navigator.userAgent);if(v&&+v[1]<84){var st=document.createElement('style');st.textContent='#cdF button{margin:0 6px 6px 0}.card,.cmd,#top .ic{margin-right:4px}.uic,.shield{margin-right:6px}#ctop button{margin-left:5px}.cu,.chip{margin:0 4px 4px 0}';document.addEventListener('DOMContentLoaded',function(){document.head.appendChild(st);});}
+if(!Array.prototype.flatMap)Array.prototype.flatMap=function(f,t){return Array.prototype.concat.apply([],this.map(f,t));};
+})();
+</script>
 <style>
 :root{--gold:#e8c766;--ink:#f3ead3;--edge:#8a6a2a}
 html,body{margin:0;height:100%;background:#1b1d18;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block}
 button{font-family:inherit;cursor:pointer}
 #top{position:fixed;top:0;left:0;right:0;height:42px;display:flex;align-items:center;gap:8px;padding:0 8px;background:linear-gradient(#33261a,#1a130c);border-bottom:2px solid var(--edge);box-shadow:0 2px 10px rgba(0,0,0,.55);z-index:2;color:var(--ink)}
 .side{display:flex;align-items:center;gap:6px;font:700 13px Cinzel,Georgia,serif;letter-spacing:.5px}
@@ -27,7 +35,7 @@ button{font-family:inherit;cursor:pointer}
 #bot::-webkit-scrollbar{display:none}
 .card{position:relative;flex:0 0 auto;width:112px;height:50px;display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:9px;background:linear-gradient(#4d3a27,#2a1e14);border:1px solid #6e5432;color:var(--ink);text-align:left;transition:transform .15s,box-shadow .25s,opacity .3s,filter .3s;box-sizing:border-box}
 .card.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 12px rgba(232,199,102,.55);transform:translateY(-3px)}
-.card.fight::after{content:'';position:absolute;inset:-1px;border-radius:9px;pointer-events:none;animation:fight 1s infinite}
+.card.fight::after{content:'';position:absolute;top:-1px;right:-1px;bottom:-1px;left:-1px;border-radius:9px;pointer-events:none;animation:fight 1s infinite}
 @keyframes fight{0%,100%{box-shadow:inset 0 0 0 1px rgba(230,80,60,.15)}50%{box-shadow:inset 0 0 0 2px rgba(240,90,70,.95),0 0 10px rgba(240,90,70,.5)}}
 .card.rout{filter:grayscale(1);opacity:.5}
 .card.gone{opacity:.25}
@@ -57,8 +65,8 @@ button{font-family:inherit;cursor:pointer}
 .tpanel{text-align:center;color:#f3e6c4;padding:24px}.tlogo{font:700 44px Georgia,serif;letter-spacing:.12em;color:#f1d58a;text-shadow:0 3px 18px #000}.tsub{font:italic 18px Georgia,serif;margin:2px 0 26px;opacity:.85}
 .tbtn{display:block;margin:10px auto;min-width:240px;padding:12px 18px;font:600 17px Georgia,serif;border:2px solid #b08a46;border-radius:6px;background:rgba(40,28,16,.85);color:#f3e6c4}.tbtn.main{background:linear-gradient(#8a3322,#5a1e12);border-color:#e0b25c}.tfoot{margin-top:22px;font-size:12px;opacity:.6}
 #title{background:radial-gradient(ellipse at 50% 40%,rgba(60,40,20,.55),rgba(0,0,0,.92));z-index:6}
-#scene{position:fixed;inset:0;z-index:7;background:#000;overflow:hidden}#sbg{position:absolute;inset:-6%;background-size:420px;filter:blur(1px) brightness(.95) saturate(.9);animation:kb 18s linear infinite alternate}@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08) translate(-1%,1%)}}
-#stint{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(0,0,0,.85))}#sbox{position:absolute;left:8%;right:8%;bottom:9%;color:#f3e6c4;text-shadow:0 2px 8px #000,0 0 18px rgba(0,0,0,.8)}#sprog{position:absolute;left:0;bottom:0;height:3px;background:rgba(241,213,138,.7);width:0}
+#scene{position:fixed;top:0;right:0;bottom:0;left:0;z-index:7;background:#000;overflow:hidden}#sbg{position:absolute;top:-6%;right:-6%;bottom:-6%;left:-6%;background-size:420px;filter:blur(1px) brightness(.95) saturate(.9);animation:kb 18s linear infinite alternate}@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08) translate(-1%,1%)}}
+#stint{position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(0,0,0,.85))}#sbox{position:absolute;left:8%;right:8%;bottom:9%;color:#f3e6c4;text-shadow:0 2px 8px #000,0 0 18px rgba(0,0,0,.8)}#sprog{position:absolute;left:0;bottom:0;height:3px;background:rgba(241,213,138,.7);width:0}
 #stitle{font:700 30px Georgia,serif;color:#f1d58a;margin-bottom:10px;letter-spacing:.04em}#stext{font:19px/1.55 Georgia,serif;max-width:760px;white-space:pre-line}#shint{margin-top:14px;font-size:12px;opacity:.6}
 #sbox.in{animation:fin .9s ease}@keyframes fin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #sskip{position:absolute;top:12px;right:14px;background:rgba(0,0,0,.4);color:#f3e6c4;border:1px solid #b08a46;border-radius:16px;padding:6px 14px;font:600 13px system-ui}
@@ -66,7 +74,7 @@ button{font-family:inherit;cursor:pointer}
 #advp{flex:0 0 42px;height:42px;border-radius:50%;background:radial-gradient(#8a3322,#4a160c);color:#f1d58a;font:700 20px Georgia,serif;display:flex;align-items:center;justify-content:center;border:2px solid #b08a46}
 #advn{font:700 12px system-ui;text-transform:uppercase;letter-spacing:.06em;opacity:.7}#advt{font:14px/1.35 Georgia,serif;margin-top:2px}#advbtn{margin-top:6px;display:flex;gap:6px}#advbtn button{font:600 12px system-ui;padding:4px 10px;border-radius:12px;border:1px solid #8a6a3a;background:#f3e6c4;color:#3a2a14}
 #adv.warn{border-color:#a8321f}
-#camp{position:fixed;inset:0;z-index:5;background:#1d150d}#cmap{position:absolute;left:0;top:0;touch-action:none}
+#camp{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;background:#1d150d}#cmap{position:absolute;left:0;top:0;touch-action:none}
 #ctop{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 10px;background:linear-gradient(#33261a,#1a130c);border-bottom:2px solid var(--edge);color:#f3e6c4;font:14px Georgia,serif}
 #ctop .res{font-size:13px;opacity:.9}#ctop button,#cpan button{font:600 13px Georgia,serif;padding:6px 12px;border-radius:6px;border:1px solid #b08a46;background:#2a1d10;color:#f3e6c4}#ctop button.pri,#cpan button.pri{background:linear-gradient(#8a3322,#5a1e12);border-color:#e0b25c}
 #cpan{position:absolute;left:0;right:0;bottom:0;min-height:56px;opacity:.96;display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(#2a1d10,#140e08);border-top:2px solid var(--edge);color:#f3e6c4}
@@ -74,12 +82,12 @@ button{font-family:inherit;cursor:pointer}
 .cdp{max-width:520px}#cdB{margin-bottom:10px}#cdF{display:flex;flex-wrap:wrap;gap:6px}#cdF button{font:600 13px Georgia,serif;padding:7px 12px;border-radius:6px;border:1px solid #8a6a3a;background:#f3e6c4;color:#3a2a14}#cdF button.pri{background:linear-gradient(#8a3322,#5a1e12);color:#fff;border-color:#5a1e12}#cdF button:disabled{opacity:.4}
 .gw{display:flex;align-items:center;gap:8px;margin:5px 0}.gw b{width:80px}.gw .bar{flex:1;height:10px;background:rgba(0,0,0,.15);border-radius:5px;overflow:hidden}.gw .bar i{display:block;height:100%}
 .prow{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.plab{font-weight:bold;font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}.chip{padding:5px 11px;border:2px solid #8a6a3a;border-radius:16px;background:#f3e6c4;color:#3a2a14;font:inherit;font-size:13px}.chip.on{background:#7a2e1e;border-color:#5a1e12;color:#fff}#pDesc{font-style:italic;margin:2px 0 10px}
-.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:4}
+.ov{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:4}
 .panel{background:linear-gradient(#f2e5c2,#dcc791);color:#3a2a14;border:3px solid var(--edge);border-radius:6px;padding:16px 18px;max-width:470px;margin:12px;font-size:14px;line-height:1.5;max-height:85vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 .panel h2{margin:0 0 6px;font:700 20px Cinzel,Georgia,serif}
 .panel ul{padding-left:18px;margin:6px 0 12px}
 .panel button{background:radial-gradient(circle at 50% 30%,#c49a35,#5a4318);color:#fff6d8;border:1px solid var(--edge);border-radius:8px;padding:8px 16px;font:700 14px Cinzel,serif}
-#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#f3ead3;background:#1b1d18;z-index:5;font:700 16px Cinzel,Georgia,serif}
+#load{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;color:#f3ead3;background:#1b1d18;z-index:5;font:700 16px Cinzel,Georgia,serif}
 @media (max-width:560px){.side b{display:none}.cmd{width:40px}.cmd span{display:none}.card{width:96px}}
 .backbtn{float:left;margin:-4px 10px 6px -4px;background:transparent;border:1px solid rgba(240,192,96,.6);color:inherit;border-radius:8px;padding:5px 10px;font:600 13px Georgia,serif}
 #bmenu button{padding:10px 14px;font-size:15px}
@@ -213,7 +221,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
  <div id="cpan"><div style="flex:1;min-width:0"><div id="cpn"></div><div id="cpu"></div></div><button id="cMrg">Merge</button><button id="cRec">Recruit</button></div>
 </div>
 <div id="cdlg" class="ov" style="display:none;z-index:8"><div class="panel cdp"><h2 id="cdT"></h2><div id="cdB"></div><div id="cdF"></div></div></div>
-<div id="scene" style="display:none"><div id="sbg"></div><canvas id="scv" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div id="stint"></div>
+<div id="scene" style="display:none"><div id="sbg"></div><canvas id="scv" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"></canvas><div id="stint"></div>
   <div id="sbox"><div id="stitle"></div><div id="stext"></div><div id="shint">Tap to continue</div></div>
   <button id="sskip">Skip ›</button><div id="sprog"></div></div>
 <div id="adv" style="display:none"><div id="advp">H</div><div id="advb"><div id="advn">Marshal Holm</div><div id="advt"></div>
@@ -2429,7 +2437,7 @@ const MUSCRED={k_lament:['Fantasy: Lament for a Warrior’s Soul','RandomMind','
  k_melancholy:['Melancholy RPG','Alexandr Zhelanov','CC-BY 3.0'],k_defeat:['Medieval: Defeat Theme','RandomMind','CC0'],k_depressed:['Depressed of Happytown','Alexandr Zhelanov','CC-BY 3.0']};
 function musUsed(){const L=[MUSF.title,MUSF.victory,MUSF.defeat,MUSF.finale,...MUSF.orm,...MUSF.battle,...MUSF.map,...MUSF.boss,...Object.values(SCMUS)];return [...new Set(L)].filter(k=>MUSCRED[k]);}
 function showCredits(){return new Promise(res=>{const by={};for(const k of musUsed()){const [t,a,l]=MUSCRED[k];(by[a]=by[a]||{t:[]}).t.push('“'+t+'”'+(l==='CC0'||l==='Public domain'?'':' ('+l+')'));}
- const d=document.createElement('div');d.id='credits';d.style.cssText='position:fixed;inset:0;z-index:20;background:#0d0b09;color:#ece3d0;overflow:hidden;font-family:Georgia,serif;text-align:center';
+ const d=document.createElement('div');d.id='credits';d.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:#0d0b09;color:#ece3d0;overflow:hidden;font-family:Georgia,serif;text-align:center';
  const rows=Object.entries(by).map(([a,v])=>'<div style="margin:0 0 26px"><div style="font-size:22px;color:#f0c674">'+a+'</div><div style="font-size:16px;opacity:.85;margin-top:4px">'+v.t.join('<br>')+'</div></div>').join('');
  d.innerHTML='<div id="crol" style="position:absolute;left:0;right:0;top:100%;padding:0 20px"><div style="font-size:34px;letter-spacing:.06em;margin-bottom:8px">THE BROKEN THRONES</div><div style="opacity:.6;margin-bottom:60px">Thank you for playing</div><div style="font-size:15px;letter-spacing:.3em;opacity:.7;margin-bottom:26px">MUSIC</div>'+rows+'<div style="font-size:13px;opacity:.55;margin:50px 0 10px">All music from OpenGameArt.org, used with thanks. Tracks without a licence shown are public domain (CC0).</div><div style="margin-top:60px;opacity:.6">Tap to return to the title screen</div></div>';
  document.body.appendChild(d);const el=d.querySelector('#crol');const H=()=>el.offsetHeight+innerHeight;const T0=performance.now(),dur=Math.max(40000,H()*30);MUS.res=MUSF.finale;MUS.resT=performance.now()+600000;musTick();
