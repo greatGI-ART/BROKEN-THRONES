@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 21 December 2026, build 72.
+State as of 22 December 2026, build 81.
 
 ## What the game is
 
@@ -55,6 +55,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - War record: deaths and prisoners after each campaign battle, totals under Menu > War record and in the chronicle.
 - Music: final siege scenes use k_demon, the ending uses k_lament throughout, and everything else keeps its default.
 - Arden soldiers: plain red surcoats, no emblem, open-faced helmets. Arden's banner: two crossed white spears on red.
+
+- Build 80: every kingdom fights Ormana; a kingdom merely at peace helps Arden only against Ormana; only sworn allies join other wars.
+- Build 81: kingdoms go to war with each other before Ormana lands (natQuarrel, natFight), and the One Banner mission unites them (bannerDlg, bnJoin). Paintings `council` and `onebanner` still use stand-ins through SCALIAS until the owner makes them.
+- `www/index.html` must always be the small loader (tools/loader.html); release.sh copies it in.
 
 ## Still to do
 
