@@ -65,6 +65,11 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - City defence battles (build 83): when an enemy storms a walled city Arden holds, Arden fights from inside (`CB.defend`, `SG.def===0`, `aiAssault`, `initDefence`). STORM and `stormCh` decide who storms and when; Osric and Trevelle prefer to starve you out, Ormana almost always storms.
 - Arrows hit charging horsemen about 1 time in 10 (build 83). Nothing else about archers changed.
 
+- Kingdoms in danger (build 84): `helpTurn`, `danger`, `callEv`, `recallEv`. A kingdom about to be overrun calls on Caelan through King's business and offers silver or land it really has; Yova offers Maren's hand against Ormana. Promises live in `CS.p2.plg` (four seasons). Council kingdoms call their soldiers home instead and send survivors back when safe (`CS.p2.rec`).
+- Friendly roads: `guest(k)` lets Arden march through sworn, promised and saved kingdoms without war.
+- Allied units fight in their own colours (`banOf`, `sprU`, `teamS`).
+- Pictures waiting (stand-ins in SCALIAS): plea_yova, recall, saved, council, onebanner, fs_stand. The pardon picture also needs redoing because Osric looks slim.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).

@@ -1020,6 +1020,12 @@ function sprTint(im,hex){const c=document.createElement('canvas');c.width=im.wid
 function sprTeam(side,team){team=TEAMC[team]?team:(side?'terfein':'caelan');SIDE[side].team=team;for(const t in SPRT)if(t!==team&&t!==(SIDE[1-side]&&SIDE[1-side].team))delete SPRT[t];
  if(!SPRT[team]){const T={inf:{},atk:{},die:{},cav:{}};for(const cat in SPRB)for(const k in SPRB[cat]){const im=SPRB[cat][k];T[cat][k]=k.startsWith('o_')?im:sprTint(im,TEAMC[team]);}SPRT[team]=T;}
  const T=SPRT[team];for(const cat of ['inf','atk','die','cav']){for(const k in T[cat]){(SPR[cat][k]=SPR[cat][k]||[])[side]=T[cat][k];}}}
+// allied and enemy-allied soldiers fight in their own kingdom's colours, not the colours of the army they march with
+let SPRA={};
+function banOf(u){return u.ban&&TEAMC[u.ban]&&!(SIDE[u.side]&&SIDE[u.side].team===u.ban)?u.ban:null;}
+function sprU(u,cat,k){const b=banOf(u),im=SPRB[cat]&&SPRB[cat][k];if(!b||!im||k.startsWith('o_'))return SPR[cat][k]&&SPR[cat][k][u.side];const T=SPRA[b]=SPRA[b]||{},id=cat+k;return T[id]||(T[id]=sprTint(im,TEAMC[b]));}
+function sprWarm(){SPRA={};for(const u of units)if(banOf(u)){const k=kitOf(u);if(u.cls==='cav')sprU(u,'cav',SPRB.cav[k]?k:'light');else for(const c of ['inf','atk','die'])if(SPRB[c][k])sprU(u,c,k);}}
+function teamS(u){const b=banOf(u);if(!b||typeof OWN==='undefined'||!OWN[b])return SIDE[u.side];return u._S||(u._S=Object.assign({},SIDE[u.side],{name:OWN[b].n,col:OWN[b].c}));}
 const OKIT={"General's guard":'o_noble','Masked nobles':'o_noble','Heavy cavalry':'o_noble','Light cavalry':'o_noble','Horse archers':'o_hbow','Steppe archers':'o_hbow'};
 function kitFor(type,side){if(SIDE[side]&&SIDE[side].team==='ormana')return OKIT[type]||(UT[type]&&UT[type][0]==='cav'?'o_noble':'o_foot');return KIT[type];}
 function kitOf(u){return u.kit||(u.kit=kitFor(u.type,u.side));}
@@ -1116,8 +1122,8 @@ function decorate(){
 function bakeBody(m){if(!TILES.length)return;const RV=Array.from({length:16},Math.random);const px=m.x*R,py=m.y*R,mg=6*R;const keep=tx;
  for(const t of TILES){if(px+mg<t.x0||px-mg>t.x0+t.w||py+mg<t.y0||py-mg>t.y0+t.h)continue;let ri=0;tx=t.g;bakeBodyOn(m,t.x0,t.y0,()=>RV[ri++%16]);}tx=keep;}
 function bakeBodyOn(m,ox0,oy0,rnd){
-const u=m.u,col=SIDE[u.side].col,cav=u.cls=='cav';
- if(m._dk&&SPR.die&&SPR.die[m._dk]){const im=SPR.die[m._dk][u.side];tx.save();tx.setTransform(R,0,0,R,m.x*R-ox0,m.y*R-oy0);tx.rotate(m._da);tx.scale(1.5,1.5);tx.globalAlpha=.95;tx.drawImage(im,6*288,0,288,288,-2,-2,4,4);tx.globalAlpha=1;tx.restore();return;}
+const u=m.u,col=teamS(u).col,cav=u.cls=='cav';
+ if(m._dk&&SPR.die&&SPR.die[m._dk]){const im=sprU(u,'die',m._dk);tx.save();tx.setTransform(R,0,0,R,m.x*R-ox0,m.y*R-oy0);tx.rotate(m._da);tx.scale(1.5,1.5);tx.globalAlpha=.95;tx.drawImage(im,6*288,0,288,288,-2,-2,4,4);tx.globalAlpha=1;tx.restore();return;}
  tx.save();tx.setTransform(R,0,0,R,m.x*R-ox0,m.y*R-oy0);tx.rotate(rnd()*6.283);tx.scale(1.5,1.5);
  const body=(ox,oy,rot)=>{tx.save();tx.translate(ox,oy);tx.rotate(rot);tx.lineCap='round';
   tx.fillStyle='rgba(0,0,0,.22)';tx.beginPath();tx.ellipse(.08,.4,.38,.95,0,0,7);tx.fill();
@@ -1148,9 +1154,9 @@ function el(x,y,rx,ry){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,6.283);ctx.fill
 const shadeCache={};
 function shade(hex,t){const k=hex+t.toFixed(2);if(shadeCache[k])return shadeCache[k];const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;const f=1+t;r=Math.min(255,r*f);g=Math.min(255,g*f);b=Math.min(255,b*f);return shadeCache[k]='rgb('+(r|0)+','+(g|0)+','+(b|0)+')';}
 function drawShadow(m){const cav=m.u.cls=='cav';ctx.save();ctx.translate(m.x+.22,m.y+.28);ctx.rotate(m.a);ctx.fillStyle='rgba(0,0,0,.22)';if(cav)el(.1,0,1.8,.75);else el(0,0,.3,.45);ctx.restore();
- ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);ctx.globalAlpha=cav?.3:.4;ctx.fillStyle=SIDE[m.u.side].col;if(cav)el(.1,0,1.75,.75);else el(0,0,.6,.6);ctx.globalAlpha=1;ctx.restore();}
+ ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);ctx.globalAlpha=cav?.3:.4;ctx.fillStyle=teamS(m.u).col;if(cav)el(.1,0,1.75,.75);else el(0,0,.6,.6);ctx.globalAlpha=1;ctx.restore();}
 function drawMan(m){
- const u=m.u,S=SIDE[u.side],z=cam.z;const inF=tAt(m.x,m.y)==1;
+ const u=m.u,S=teamS(u),z=cam.z;const inF=tAt(m.x,m.y)==1;
  ctx.globalAlpha=inF?.62:1;
  if(z<3.2){ctx.fillStyle=S.col;const s=u.cls=='cav'?1.6:1;ctx.fillRect(m.x-s/2,m.y-s/2,s,s);ctx.globalAlpha=1;return;}
  ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);ctx.scale(1.5,1.5);
@@ -1170,8 +1176,8 @@ function drawMan(m){
   ctx.fillStyle='#4f3d2b';el(sw*.22+.05,-.1,.12,.08);el(-sw*.22+.05,.1,.12,.08);
  }
  if(spr){let fr=0;if(m.spd>.25&&!fight){const runn=m.spd>u.walk*1.35;fr=(runn?9:1)+(Math.floor(m.wk*8/6.283)%8+8)%8;}
-  if(cav){const sh=(SPR.cav[kitOf(u)]||SPR.cav.light)[u.side],FS=sh.height;const f2=m.spd>.25?1+(Math.floor(m.wk*8/6.283)%8+8)%8:0;ctx.drawImage(sh,f2*FS,0,FS,FS,-2.2,-2.2,4.4,4.4);if(WINTER&&!kitOf(u).startsWith('o_'))drawCloak(m,-.14,.7,sh,f2*FS,0,FS,FS,-2.2,-2.2,4.4,4.4);}
-  else{const kk=SPR.inf[kitOf(u)]?kitOf(u):'spear',ak=SPR.atk&&SPR.atk[kk]&&SPR.atk[kk][u.side];if(ak&&m.thr>0){const af=Math.max(0,Math.min(7,Math.floor((1-m.thr/.35)*8)));ctx.drawImage(ak,af*192,0,192,192,-1,-1,2,2);if(WINTER&&!kitOf(u).startsWith('o_'))drawCloak(m,-.04,1,ak,af*192,0,192,192,-1,-1,2,2);}else{const sh=SPR.inf[kk][u.side],FS=sh.height;ctx.drawImage(sh,fr*FS,0,FS,FS,-1+thr*.6,-1,2,2);if(WINTER&&!kitOf(u).startsWith('o_'))drawCloak(m,-.04+thr*.6,1,sh,fr*FS,0,FS,FS,-1+thr*.6,-1,2,2);}}}
+  if(cav){const sh=sprU(u,'cav',SPR.cav[kitOf(u)]?kitOf(u):'light'),FS=sh.height;const f2=m.spd>.25?1+(Math.floor(m.wk*8/6.283)%8+8)%8:0;ctx.drawImage(sh,f2*FS,0,FS,FS,-2.2,-2.2,4.4,4.4);if(WINTER&&!kitOf(u).startsWith('o_'))drawCloak(m,-.14,.7,sh,f2*FS,0,FS,FS,-2.2,-2.2,4.4,4.4);}
+  else{const kk=SPR.inf[kitOf(u)]?kitOf(u):'spear',ak=SPR.atk&&SPR.atk[kk]&&sprU(u,'atk',kk);if(ak&&m.thr>0){const af=Math.max(0,Math.min(7,Math.floor((1-m.thr/.35)*8)));ctx.drawImage(ak,af*192,0,192,192,-1,-1,2,2);if(WINTER&&!kitOf(u).startsWith('o_'))drawCloak(m,-.04,1,ak,af*192,0,192,192,-1,-1,2,2);}else{const sh=sprU(u,'inf',kk),FS=sh.height;ctx.drawImage(sh,fr*FS,0,FS,FS,-1+thr*.6,-1,2,2);if(WINTER&&!kitOf(u).startsWith('o_'))drawCloak(m,-.04+thr*.6,1,sh,fr*FS,0,FS,FS,-1+thr*.6,-1,2,2);}}}
  ctx.lineCap='round';ctx.strokeStyle='#7d5a36';ctx.lineWidth=.075;ctx.beginPath();
  const w=u.wpn,tx0=thr;
  if(w=='spear'){ctx.moveTo(-.4+tx0,.22);ctx.lineTo((cav?2.2:2.0)+tx0,.22);}
@@ -1208,7 +1214,7 @@ function render(){
  else if(DEPLOY){ctx.fillStyle='rgba(110,230,110,.22)';ctx.beginPath();ctx.moveTo(0,0);for(let yy=0;yy<=MH;yy+=6)ctx.lineTo(depMax(yy),yy);ctx.lineTo(0,MH);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(150,250,150,.85)';ctx.lineWidth=2/z;ctx.setLineDash([8/z,5/z]);ctx.beginPath();for(let yy=0;yy<=MH;yy+=6)yy?ctx.lineTo(depMax(yy),yy):ctx.moveTo(depMax(0),0);ctx.stroke();ctx.setLineDash([]);}
  const x0=cam.x-VW/2/z-4,x1=cam.x+VW/2/z+4,y0=cam.y-VH/2/z-4,y1=cam.y+VH/2/z+4;
  const vis=[];for(const m of men){if(!m.alive||m.esc)continue;if(m.u.side==1&&m.u.hid)continue;if(m.x<x0||m.x>x1||m.y<y0||m.y>y1)continue;vis.push(m);}
- for(let i=DYING.length-1;i>=0;i--){const d=DYING[i],m=d.m,el=time-d.t0;if(el>=.7||over){DYING.splice(i,1);bakeBody(m);continue;}if(m.x<x0||m.x>x1||m.y<y0||m.y>y1)continue;const f=Math.min(6,Math.floor(el/.1));ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m._da);ctx.scale(1.5,1.5);ctx.drawImage(SPR.die[m._dk][m.u.side],f*288,0,288,288,-2,-2,4,4);ctx.restore();}
+ for(let i=DYING.length-1;i>=0;i--){const d=DYING[i],m=d.m,el=time-d.t0;if(el>=.7||over){DYING.splice(i,1);bakeBody(m);continue;}if(m.x<x0||m.x>x1||m.y<y0||m.y>y1)continue;const f=Math.min(6,Math.floor(el/.1));ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m._da);ctx.scale(1.5,1.5);ctx.drawImage(sprU(m.u,'die',m._dk),f*288,0,288,288,-2,-2,4,4);ctx.restore();}
  drawParts(false);
  if(z>=3.2)for(const m of vis)drawShadow(m);
  for(const m of vis)drawMan(m);
@@ -1531,7 +1537,11 @@ async function cMergeAsk(src,dst){const near=src.prov!==dst.prov;
 function cMergeInto(src,dst){while(src.u.length&&dst.u.length<10)dst.u.push(src.u.shift());if(!src.u.length){CS.armies=CS.armies.filter(z=>z!==src);CSEL=dst.id;}
  const gen=dst.u.findIndex(x=>x.t==="General's guard");if(gen>0)dst.u.unshift(dst.u.splice(gen,1)[0]);if(dst.name!=="Caelan's army"&&dst.u.some(x=>x.t==="General's guard"))dst.name="Caelan's army";
  cToast(src.u.length?'Armies merged; '+src.u.length+' units did not fit (10 is the most).':'Armies merged.');cSave();cPanel();}
-async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)),ko=fo?fo.o:CS.prov[pid];if(isNation(ko)&&!CS.p2.war[ko]&&!(await p2Declare(ko)))return;await lentReturn();if(!CS.armies.includes(a))return;}
+async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)),ko=fo?fo.o:CS.prov[pid];
+  if(guest(ko)){const v=await cDlg('The roads of '+OWN[ko].n+' are open',OWN[ko].n+' lets your army pass through '+PROV[PI[pid]].n+' in peace.',[['March through','go','pri'],['Attack '+OWN[ko].n,'war'],['Cancel','no']]);
+   if(v==='go'){CSEL=a.id;CBUSY=true;a.mv=true;await cWalk(a,pid);CBUSY=false;const m=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(m)cMergeInto(a,m);await plgNow();cPanel();cSave();return;}
+   if(v!=='war')return;}
+  if(isNation(ko)&&!CS.p2.war[ko]&&!(await p2Declare(ko)))return;await lentReturn();if(!CS.armies.includes(a))return;}
  let foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x));CSEL=a.id;
  if(foe.length){const f=foe[0],P=PROV[PI[pid]],th=power(a)+cNearby(pid,a,f.o).filter(z=>!z.mv).reduce((q,z)=>q+power(z),0);
   const w=!inOwnWalls(f)&&f.o!=='ormana'&&power(f)<power(a)*.6&&wallsNear(f,f.o).filter(q=>q.id!==a.prov)[0];
@@ -1543,9 +1553,9 @@ async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===
   const r1=power(a)/(power(a)+ep),v=await cDlg('Attack '+f.name+'?','Your '+armyMen(a)+' men against '+armyMen(f)+'.'+(efar.length?' <b style="color:#ff8a6e">Enemy reinforcements will join them: '+efar.map(z=>z.name+(z.o!==f.o?' ('+OWN[z.o].n+')':'')+', '+armyMen(z)+' men').join('; ')+'.</b>':'')+' Odds: '+(r1>.6?'in your favour':r1>.45?'even':'against you')+'.'+(near.length?' With all reinforcements: '+tot+' men, odds '+(rr>.6?'in your favour':rr>.45?'even':'against you')+'.':'')+(PROV[PI[pid]].walls?' Their army is behind the walls of '+PROV[PI[pid]].n+'. <b>Storm</b> the walls now, or <b>besiege</b> the city and starve them out: its granary holds about '+sgLeft(pid)+' season'+(sgLeft(pid)===1?'':'s')+' of food for the men inside.':'')+cRfHtml(near,true),[[PROV[PI[pid]].walls?'Storm the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],...(PROV[PI[pid]].walls&&CS.prov[pid]===f.o?[[isBesieged(pid)?'Keep up the siege':'Besiege (starve them out)','siege']]:[]),['Cancel','no']]);
   if(v==='no')return;
   if(v==='siege'){a.mv=true;CS.sg=CS.sg||{};if(!isBesieged(pid))CS.sg[pid]={a:a.id,h:0};else CS.sg[pid].a=a.id;cRender();cToast('You lay siege to '+PROV[PI[pid]].n+'. Keep this army next to the city.');cSave();cPanel();return;}const rf=near.length?cRfPick():[];a.mv=true;rf.forEach(z=>z.mv=true);await cBattle(a,f,pid,v==='auto',true,rf);}
- else{CBUSY=true;a.mv=true;await cWalk(a,pid);CBUSY=false;const o=CS.prov[pid];if(o!=='caelan'){CS.prov[pid]='caelan';cRender();cToast(PROV[PI[pid]].n+' is yours.');cCheckBros();SACKQ.push([pid,o]);await sackFlush();}
+ else{CBUSY=true;a.mv=true;await cWalk(a,pid);CBUSY=false;const o=CS.prov[pid];if(o!=='caelan'&&!cede(pid,o)){CS.prov[pid]='caelan';cRender();cToast(PROV[PI[pid]].n+' is yours.');cCheckBros();SACKQ.push([pid,o]);await sackFlush();}
   const mate=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(mate)cMergeInto(a,mate);}
- await broFallQ();cPanel();cSave();cCheckEnd();}
+ await broFallQ();await plgNow();cPanel();cSave();cCheckEnd();}
 function cToast(t){toast(t);}
 // ---- battles ----
 function isPasser(z){return isAllyArmy(z)&&CS.prov[z.prov]!==z.o;}
@@ -1556,7 +1566,7 @@ function isAllyArmy(z){return !!(CS.part===2&&CS.p2&&(sworn(z.o)||CS.p2.ally&&CS
 function helpsVs(z,foe){return isAllyArmy(z)&&(foe==='ormana'||sworn(z.o));}
 function foeSide(a,b){if(a===b)return true;if(CS.part!==2||!CS.p2)return false;const P=CS.p2;if(isNation(a)&&isNation(b))return !!(P.coal&&P.war[a]&&P.war[b]);return false;}
 function cFoeNear(pid,foe){return CS.armies.filter(z=>z!==foe&&z.o!=='caelan'&&!isAllyArmy(z)&&!z.anim&&z.u.length&&foeSide(z.o,foe.o)&&(z.prov===pid||CADJ[PI[pid]].has(PI[z.prov]))).slice(0,2);}
-function cNearby(pid,main,foe){return CS.armies.filter(z=>z!==main&&(z.o==='caelan'||helpsVs(z,foe))&&!z.anim&&z.prov!==pid&&CADJ[PI[pid]].has(PI[z.prov])&&z.u.length);}
+function cNearby(pid,main,foe){return CS.armies.filter(z=>z!==main&&(z.o==='caelan'||helpsVs(z,foe))&&!z.anim&&(z.prov!==pid&&CADJ[PI[pid]].has(PI[z.prov])||z.prov===pid&&z.o!=='caelan')&&z.u.length);}
 function cRfHtml(list,attack){if(!list.length)return '';return '<div style="margin-top:8px"><b>Reinforcements</b> nearby'+(attack?' (they use up their move)':'')+':'+list.map(z=>'<label style="display:block;margin:4px 0"><input type="checkbox" class="rf" value="'+z.id+'" checked> '+z.name+(z.o!=='caelan'?' ('+OWN[z.o].n+(sworn(z.o)?', your ally)':', also at war with Ormana)'):'')+' at '+PROV[PI[z.prov]].n+' · '+armyMen(z)+' men</label>').join('')+'</div>';}
 function cRfPick(){return (window._rf||[]).map(id=>CS.armies.find(z=>z.id===id)).filter(Boolean);}
 
@@ -1588,12 +1598,13 @@ function cBattle0(att,def,pid,auto,playerAtt,rf){return new Promise(res=>{const 
   // Bran or Varen whose own guard was wiped out (even when he only came to reinforce) dies on the field
   for(const o of ['bran','varen'])if(o!==fell&&BG0[o]&&CS.bros[o]==='free'&&!CS.armies.some(z=>z.o===o&&z.u.some(x=>x.t==="General's guard"&&x.n>0)))broTake(o);
   loser.u=loser.u.filter(x=>x.n>0);winner.u=winner.u.filter(x=>x.n>0);
-  const back=[...CADJ[PI[loser.prov]]].map(j2=>PROV[j2].id).find(q=>CS.prov[q]===loser.o&&!CS.armies.some(z=>z.prov===q&&z.o!==loser.o));
+  const back=[...CADJ[PI[loser.prov]]].map(j2=>PROV[j2].id).find(q=>(CS.prov[q]===loser.o||loser.o==='caelan'&&guest(CS.prov[q]))&&!CS.armies.some(z=>z.prov===q&&z.o!==loser.o));
   if(loser.u.length&&loser===att&&loser.prov!==pid){/* beaten attacker falls back to where it came from */}
   else if(loser.u.length&&back&&(loser.prov===pid||loser!==att)){loser.prov=back;}
   else{CS.armies=CS.armies.filter(z=>z!==loser);if(loser.o!=='caelan'&&CS.bros[loser.o]==='free')broTake(loser.o);}
-  if(win&&att===mine){mine.prov=pid;if(CS.prov[pid]!=='caelan'){SACKQ.push([pid,CS.prov[pid]]);CS.prov[pid]='caelan';}}
-  if(!win&&att===foe){foe.prov=pid;if(CS.prov[pid]==='caelan')lootBy(foe.o,pid);CS.prov[pid]=foe.o;}
+  if(win&&att===mine){mine.prov=pid;if(CS.prov[pid]!=='caelan'&&!guest(CS.prov[pid])&&!cede(pid,CS.prov[pid])){SACKQ.push([pid,CS.prov[pid]]);CS.prov[pid]='caelan';}}
+  if(win)plgWon(foe.o);
+  if(!win&&att===foe){foe.prov=pid;if(CS.prov[pid]==='caelan')lootBy(foe.o,pid);CS.prov[pid]=foe.o;for(const z of CS.armies.slice())if(z.prov===pid&&isNation(z.o)&&z.o!==foe.o){const h=[...CADJ[PI[pid]]].map(j=>PROV[j].id).find(q=>CS.prov[q]===z.o&&!CS.armies.some(y=>y.prov===q));if(h){z.prov=h;z._x=null;}else CS.armies=CS.armies.filter(y=>y!==z);}}
   CS.armies.forEach(z=>z.u=z.u.filter(x=>x.n>0));CS.armies=CS.armies.filter(z=>z.u.length);
   if(CS.sg)for(const q of Object.keys(CS.sg)){const s=CS.sg[q];if(s.a===loser.id||!CS.armies.some(z=>z.id===s.a)){delete CS.sg[q];cToast('The siege of '+PROV[PI[q]].n+' is lifted.');}}
   if(hadGen&&!(CS.armies.includes(mine)&&mine.u.some(x=>x.t==="General's guard"&&x.n>0))){cRender();caelanDies('battle').then(()=>res(false));return;}
@@ -1799,22 +1810,23 @@ const KBM=[
 const KBNG={famine:()=>{CS.taxH=(CS.taxH||0)+2;addH(-3);return 'You never answered the starving villages. The army ate, and by spring there were fresh graves south of the river.';},
  plague:()=>{CS.armies.filter(z=>z.o==='caelan').slice(0,2).forEach(z=>z.u.forEach(x=>{x.n=Math.max(1,Math.round(x.n*.85));}));addH(-2);return 'No one gave an order about the sick tents. The flux ran through two companies before the cold killed it.';}};
 function kbList(){CS.kb=CS.kb||[];return CS.kb;}
-function kbEv(id){return SEV.find(e=>e.id===id)||KBM.find(e=>e.id===id)||SEV64.find(e=>e.id===id);}
+function kbEv(id){return helpEv(id)||SEV.find(e=>e.id===id)||KBM.find(e=>e.id===id)||SEV64.find(e=>e.id===id);}
 function kbLeft(q){return q.due-CS.turn+1;}
 async function kbExpire(){const L=kbList(),gone=L.filter(q=>CS.turn>q.due);if(!gone.length)return;CS.kb=L.filter(q=>CS.turn<=q.due);
  const out=[];for(const q of gone){const e=kbEv(q.id);(CS.sevC=CS.sevC||{})[q.id]='ignored';let t;
   try{t=e&&e.ng?e.ng():KBNG[q.id]?KBNG[q.id]():null;}catch(err){t=null;}if(!t){addH(-3);t='You never gave judgement on “'+(e?e.t:q.id)+'”. Your silence was taken as an answer, and not a kind one.';}
   out.push('<b>'+(e?e.t:'')+'</b><br>'+t);}
  cSave();cPanel();await cDlg('Matters left unanswered',out.join('<br><br>')+'<br><br><small>A king who does not judge is judged himself. Honour '+hon()+' · Dread '+(CS.dread||0)+'</small>',[['Continue','ok','pri']]);}
-function kbAdd(e){const L=kbList();if(L.some(q=>q.id===e.id))return;CS.sev[e.id]=1;L.push({id:e.id,due:CS.turn+(e.days||2)});CS.kbT=CS.turn;cPanel();cToast('A new matter waits for your judgement: '+e.t+'. Open King’s business.');tipOnce('kb','A matter waits for your judgement in King’s business, at the top of the map. Settle it before its time runs out, or it will be settled without you.');}
+function kbAdd(e){const L=kbList();if(L.some(q=>q.id===e.id))return;CS.sev=CS.sev||{};CS.sev[e.id]=1;L.push({id:e.id,due:CS.turn+(e.days||2)});CS.kbT=CS.turn;cPanel();cToast('A new matter waits for your judgement: '+e.t+'. Open King’s business.');tipOnce('kb','A matter waits for your judgement in King’s business, at the top of the map. Settle it before its time runs out, or it will be settled without you.');}
 async function kbDecide(q){const e=kbEv(q.id);if(!e){CS.kb=kbList().filter(z=>z!==q);return;}
  await sceneHere([{img:e.img,run:'ev_'+e.id,fx:['dust'],cam:[.5,.5,1.06,.5,.48,1.14],t:e.t,x:e.x(),bg:'dirt',tint:'rgba(10,5,0,.4)'}]);
  const v=await cDlg(e.t,'What will you do, '+lord()+'? <small>('+(kbLeft(q)>1?kbLeft(q)+' seasons left to decide':'this is the last season to decide')+')</small>',[...e.o(),['Decide later','later']]);
+ if(e.go){if(v==='later'||!v)return;CS.kb=kbList().filter(z=>z!==q);const t=await e.go(v);cSave();cPanel();await cDlg(e.t,t+'<br><br><small>Honour '+hon()+' · Dread '+(CS.dread||0)+'</small>',[['Continue','ok','pri']]);return;}
  const f=e.r[v];if(!f)return;CS.kb=kbList().filter(z=>z!==q);(CS.sevC=CS.sevC||{})[e.id]=v;(CS.sevAt=CS.sevAt||{})[e.id]=CS.turn;const out=f();cSave();cPanel();
  await cDlg(e.t,out+'<br><br><small>Honour '+hon()+' · Dread '+(CS.dread||0)+'</small>',[['Continue','ok','pri']]);}
 async function cKB(){if(CBUSY||!CS)return;for(;;){const L=kbList();
- if(!L.length){await cDlg('King’s business','No one is waiting for your judgement this season. Petitions, quarrels and prisoners will be brought to you as the seasons pass.',[['Close','no','pri']]);return;}
- const v=await cDlg('King’s business','These matters wait for your judgement. Each must be settled before its time runs out, or it will be settled without you, and badly.',[...L.map((q,i)=>{const e=kbEv(q.id),k=kbLeft(q);return [(e?e.t:q.id)+' · '+(k>1?k+' seasons left':'last season'),'k'+i,k<=1?'pri':''];}),['Close','no']]);
+ if(!L.length){await cDlg('King’s business','No one is waiting for your judgement this season. Petitions, quarrels and prisoners will be brought to you as the seasons pass.'+plgLine(),[['Close','no','pri']]);return;}
+ const v=await cDlg('King’s business','These matters wait for your judgement. Each must be settled before its time runs out, or it will be settled without you, and badly.'+plgLine(),[...L.map((q,i)=>{const e=kbEv(q.id),k=kbLeft(q);return [(e?e.t:q.id)+' · '+(k>1?k+' seasons left':'last season'),'k'+i,k<=1?'pri':''];}),['Close','no']]);
  if(!v||v==='no')return;const q=L[+v.slice(1)];if(q)await kbDecide(q);}}
 function kbBtn(){const b=$('cKB');if(!b||!CS)return;const L=kbList(),urg=L.some(q=>kbLeft(q)<=1);b.textContent=(innerWidth<900?'Business':'King’s business')+(L.length?' ('+L.length+')':'');b.classList.toggle('kbUrg',urg);b.classList.toggle('kbHas',L.length>0);}
 // these must be answered at once: they depend on a battle just fought, a town just taken, a siege or an army's position right now
@@ -1907,7 +1919,7 @@ async function cAI(a){if(a.o==='rebels')return;if(a.o==='ormana'&&a.name==='Mask
  if(sgp){const t=mine.find(m=>m.prov===sgp),s=CS.sg[sgp];s.n=(s.n||0)+1;if(!t||CS.prov[sgp]!=='caelan'||Math.random()>=stormCh(a,t,sgp))return;delete CS.sg[sgp];storm=sgp;}
  if(await aiSally(a))return;
  if(CS.part===2&&CS.p2.orm===1&&isNation(a.o)&&await ormFight(a))return;
- if(CS.part===2&&!CS.p2.orm&&nwOf(a.o)&&await natFight(a))return;
+ if(CS.part===2&&!CS.p2.orm&&nwOf(a.o)&&!(Object.keys(CS.p2.plg||{}).some(q=>CS.p2.plg[q].f===a.o)&&[...CADJ[PI[a.prov]]].some(j=>CS.armies.some(z=>z.o==='caelan'&&z.prov===PROV[j].id)))&&await natFight(a))return;
  if(await aiShelter(a))return;
  const bold=CS.part===2?(a.o==='ormana'?.8:isNation(a.o)?1.0:1.15):(CS.turn<6?1.15:a.o==='bran'?.95:a.o==='varen'?1.05:1.0);
  for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id,t=mine.find(m=>m.prov===pid);
@@ -1915,13 +1927,13 @@ async function cAI(a){if(a.o==='rebels')return;if(a.o==='ormana'&&a.name==='Mask
   if(city&&storm!==pid&&power(a)<power(t)*bold*1.25){if(power(a)>=power(t)*.7&&!isBesieged(pid)){CS.sg=CS.sg||{};CS.sg[pid]={a:a.id,h:0};cRender();cSave();
    await cDlg(a.name+' besieges '+PROV[j2].n,a.name+' surrounds '+PROV[j2].n+' and settles down to starve your army out. The city’s granary holds '+cityGr(pid)+' grain, about '+sgLeft(pid)+' season'+(sgLeft(pid)===1?'':'s')+' of food for the men inside. Attack the besiegers to break the siege, or hold out.',[['Continue','ok','pri']]);return;}continue;}
   if(t&&(storm===pid||power(a)>=power(t)*bold)){
-  const safe=[...CADJ[j2]].map(k=>PROV[k].id).filter(q=>CS.prov[q]==='caelan'&&!isBesieged(q)&&!CS.armies.some(z=>z.prov===q&&z.o!=='caelan')&&q!==a.prov).sort((x,y)=>(PROV[PI[y]].walls?1:0)-(PROV[PI[x]].walls?1:0));const sw=safe.length&&PROV[PI[safe[0]]].walls;
+  const safe=[...CADJ[j2]].map(k=>PROV[k].id).filter(q=>(CS.prov[q]==='caelan'||guest(CS.prov[q]))&&!isBesieged(q)&&!CS.armies.some(z=>z.prov===q&&z.o!=='caelan')&&q!==a.prov).sort((x,y)=>(CS.prov[y]==='caelan')-(CS.prov[x]==='caelan')||(PROV[PI[y]].walls?1:0)-(PROV[PI[x]].walls?1:0));const sw=safe.length&&PROV[PI[safe[0]]].walls;
   const tp=power(t)*(city?1.3:1),rr=tp/(tp+power(a)),odds=rr>.6?'in your favour':rr>.45?'even':'against you';
   const v=await cDlg(city?OWN[a.o].n+' storms '+PROV[j2].n+'!':OWN[a.o].n+' attacks!',(city?a.name+' will not wait for hunger. They come at the walls of '+PROV[j2].n+' with a ram, a catapult and ladders. You will fight from your own walls. ':a.name+' marches on your army at '+PROV[j2].n+'. ')+armyMen(a)+' men against your '+armyMen(t)+'. Odds: '+odds+'.<br><br>'+(safe.length?'<b>Retreat</b>: your army falls back '+(sw?'behind the walls of ':'to ')+PROV[PI[safe[0]]].n+'. The rearguard loses about 1 man in 10, and '+PROV[j2].n+' falls to '+OWN[a.o].n+'.':'<b>No retreat possible</b>: there is no safe province of yours next to '+PROV[j2].n+'.')+cRfHtml(cNearby(pid,t,a.o),false),
    [[city?'Defend the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],[sw?'Retreat behind the walls':'Retreat','ret',safe.length?'':'dis']]);
   if(v==='ret'){t.u.forEach(x=>{x.n=Math.max(1,Math.round(x.n*(.86+Math.random()*.08)));});const to=safe[0];
    await cWalk(t,to);const mate=CS.armies.find(z=>z!==t&&z.o==='caelan'&&z.prov===to);if(mate)cMergeInto(t,mate);
-   await cWalk(a,pid);if(CS.prov[pid]==='caelan'){lootBy(a.o,pid);CS.prov[pid]=a.o;}cRender();cToast('Your army falls back to '+PROV[PI[to]].n+'. '+PROV[j2].n+' is lost.');cSave();cPanel();return;}
+   await cWalk(a,pid);if(CS.prov[pid]==='caelan')lootBy(a.o,pid);if(CS.prov[pid]==='caelan'||guest(CS.prov[pid]))CS.prov[pid]=a.o;cRender();cToast('Your army falls back to '+PROV[PI[to]].n+'. '+PROV[j2].n+' is lost.');cSave();cPanel();return;}
   await cBattle(a,t,pid,v==='auto',false,cRfPick());return;}}
  if(CS.part===2){await p2AI(a);return;}
  for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id;if(CS.prov[pid]==='caelan'&&!mine.some(m=>m.prov===pid)&&power(a)>200){await cWalk(a,pid);lootBy(a.o,pid);CS.prov[pid]=a.o;cRender();cToast(OWN[a.o].n+' takes '+PROV[j2].n+'!');return;}}
@@ -2464,7 +2476,7 @@ async function natWarStart(a,b,k,x){const P=CS.p2,A=OWN[a].n,B=OWN[b].n;P.nw[k]=
 // a kingdom's army fighting another kingdom. No kingdom can take another's capital or its last two regions
 async function natFight(a){const e=nwOf(a.o);if(!e||!a.u.length)return false;const safe=pid=>natProvs(e).length<=2||PROV[PI[pid]].seat===e;
  const adj=[...CADJ[PI[a.prov]]].map(j=>PROV[j]);
- for(const p of adj){const d=CS.armies.find(z=>z.prov===p.id&&z.o===e);if(d&&power(a)>=power(d)*.95){const from=a.prov,hold=safe(p.id)||CS.prov[p.id]!==e,was=CS.prov[p.id];aiClash(a,d,p.id);if(hold&&a.prov===p.id&&CS.armies.includes(a)){a.prov=from;a._x=null;CS.prov[p.id]=was;cRender();}return true;}}
+ for(const p of adj){const d=CS.armies.some(z=>z.prov===p.id&&z.o==='caelan')?null:CS.armies.find(z=>z.prov===p.id&&z.o===e);if(d&&power(a)>=power(d)*.95){const from=a.prov,hold=safe(p.id)||CS.prov[p.id]!==e,was=CS.prov[p.id];aiClash(a,d,p.id);if(hold&&a.prov===p.id&&CS.armies.includes(a)){a.prov=from;a._x=null;CS.prov[p.id]=was;cRender();}return true;}}
  for(const p of adj)if(CS.prov[p.id]===e&&!safe(p.id)&&!CS.armies.some(z=>z.prov===p.id)){await cWalk(a,p.id);CS.prov[p.id]=a.o;cRender();cToast(OWN[a.o].n+' takes '+p.n+' from '+OWN[e].n+'.');return true;}
  if(adj.some(p=>CS.prov[p.id]===e))return true;
  const st=marchTo(a,p=>CS.prov[p.id]===e);if(st&&CS.prov[st]===a.o){await cWalk(a,st);}return true;}
@@ -2501,12 +2513,113 @@ async function bannerDlg(){const P=CS.p2;
   const v=await cDlg('One Banner','Unite the kingdoms against Ormana. Each one that joins becomes your ally and sends an army under your own command.<br><br><b>Strength:</b> '+(strong?'<span style="color:#6fce7c">the kings respect your power</span>':'<span style="color:#ff8a6e">not enough. You need 10 regions, or the strongest army on the mainland</span>')+'<br><b>Trust:</b> goodwill 60 with a kingdom, or Honour 60. Dread 70 also works, but they may leave if you lose a big battle.<br><br>'+rows.join('<br>')+'<br><br>Silver: '+(CS.silver|0)+' · Grain: '+(CS.grain|0),[...B,['Close','no']]);
   if(!v||v==='no')return;const k=v.slice(2),how=bnTrust(k);if(!how)continue;const pr=bnPrice(k,how);if(!pr.ok())continue;pr.pay();await bnJoin(k,how);}}
 // every season: late contingents, kings who followed only out of fear, and the first call to council
-async function bnTurn(){const P=CS.p2;if(P.bnQ&&P.bnQ.length){const k=P.bnQ[0],at=P.bn&&P.bn[k]?bnArmy(k):null;if(at){P.bnQ.shift();cToast(OWN[k].n+'’s soldiers arrive at '+at.n+'.');}else if(!P.bn||!P.bn[k])P.bnQ.shift();}
+async function bnTurn(){const P=CS.p2;await helpTurn();if(P.bnQ&&P.bnQ.length){const k=P.bnQ[0],at=P.bn&&P.bn[k]?bnArmy(k):null;if(at){P.bnQ.shift();cToast(OWN[k].n+'’s soldiers arrive at '+at.n+'.');}else if(!P.bn||!P.bn[k])P.bnQ.shift();}
  if(P.bnLost){P.bnLost=0;for(const k of NATIONS)if(P.bn&&P.bn[k]==='fear'&&Math.random()<.5){bnLeave(k);await cDlg(OWN[k].n+' leaves the banner','News of your defeat has travelled fast. '+OWN[k].n+' followed you out of fear, and today it fears you less. Its soldiers strike their tents and go home.',[['Continue','ok','pri']]);}}
  if(bnOpen()&&!P.bnA&&NATIONS.some(k=>natProvs(k).length&&P.gone[k]!=='conq')){P.bnA=1;cSave();const v=await cDlg('One Banner',voice()+' spreads a map across the table. “No single kingdom can stop Ormana, '+lord()+'. Not even ours. But if every king on the mainland marched under one banner, there would be no sea wide enough to hide them.”<br><br>Call the kings to council from <b>Diplomacy</b> whenever you are ready. You must be strong enough for them to follow, and trusted enough for them to listen.',[['Call the council now','y','pri'],['Later','no']]);if(v==='y')await bannerDlg();}}
+// ================= kingdoms in danger: they call on Caelan, or call their own soldiers home =================
+const PLEA={trevelle:'“The highlands are burning, and I am too old to carry a pike,” King Aldous writes. “I once traded you an army. Now I am the one who begs for one.”',
+ terfein:'“I have never asked a southern king for anything,” says Sigvald’s jarl, and he does not look at you when he says it. “I am asking now.”',
+ odei:'“Arslan’s riders have nowhere left to ride,” the envoy says. His horse dropped dead at your gate. “Come, or there will be no Odei to thank you.”',
+ yova:'“The Deepwood is falling tree by tree,” Queen Maren writes. The letter is short and the ink has run.',
+ vaskar:'“Vaskar bows to no crown,” says Huntmaster Bror. Then he kneels. “But we will remember the one who came.”'};
+function hSeat(k){return PROV.find(p=>p.seat===k);}
+function hArm(f){return CS.armies.filter(z=>z.o===f&&z.u.length&&!PROV[PI[z.prov]].isl);}
+function hNear(pid,f){const N=CADJ[PI[pid]];return hArm(f).filter(z=>z.prov===pid||N.has(PI[z.prov]));}
+function hFoes(k){return [CS.p2.orm===1?'ormana':null,nwOf(k)].filter(Boolean);}
+// is a kingdom about to be overrun? down to its last regions, its capital taken, or an army it cannot beat at its capital
+function danger(k){const P=CS.p2,L=natProvs(k);if(!L.length||P.gone[k]==='conq')return null;const best=Math.max(0,...natArmies(k).map(power)),st=hSeat(k);
+ for(const f of hFoes(k)){const lost=!!st&&CS.prov[st.id]===f,last=L.length<=2,look=lost||last||!st||CS.prov[st.id]!==k?L:[st],near=look.flatMap(p=>hNear(p.id,f));
+  if(near.length&&(lost||last||Math.max(...near.map(power))>best*(f==='ormana'?1.15:1.5)))return {f,lost,last};}
+ return null;}
+function hHeart(k,f){const st=hSeat(k);return st&&(CS.prov[st.id]===k||CS.prov[st.id]===f)?st.id:(natProvs(k)[0]||{}).id;}
+// kingdoms that let Arden's armies pass through their land
+function guest(k){const P=CS.p2;return !!(CS.part===2&&P&&isNation(k)&&!P.war[k]&&P.gone[k]!=='conq'&&(sworn(k)||P.plg&&P.plg[k]||P.road&&P.road[k]));}
+// a kingdom waiting for an answer, or for Caelan to arrive, holds its last region until the time runs out
+function lastStand(k){const P=CS.p2;return isNation(k)&&natProvs(k).length===1&&!!(P.plg&&P.plg[k]||kbList().some(q=>q.id==='call_'+k));}
+// land taken back from the enemy goes home to the kingdom Caelan promised to save
+function cede(pid,prev){const P=CS.p2;if(CS.part!==2||!P||!P.plg)return false;for(const k in P.plg){const g=P.plg[k];if(g.f===prev&&g.lands.includes(pid)&&!P.war[k]){CS.prov[pid]=k;g.did=1;cRender();cToast(PROV[PI[pid]].n+' is free again, and goes back to '+OWN[k].n+'.');return true;}}return false;}
+function plgWon(foe){const P=CS.p2;if(CS.part!==2||!P||!P.plg)return;for(const k in P.plg)if(P.plg[k].f===foe)P.plg[k].did=1;}
+function hSilver(k){const s=Math.min(1200,Math.floor((CS.bs[k]||0)*.6/50)*50);return s>=200?s:0;}
+function hLand(k){const L=natProvs(k);if(L.length<2)return null;return L.find(p=>p.seat!==k&&[...CADJ[PI[p.id]]].some(j=>CS.prov[PROV[j].id]==='caelan'))||null;}
+function hHand(k,f){return k==='yova'&&f==='ormana'&&!CS.p2.wed&&marenAlive();}
+function plgLine(){const P=CS.part===2&&CS.p2;if(!P||!P.plg)return '';const L=Object.keys(P.plg).map(k=>{const g=P.plg[k],n=g.due-CS.turn+1;return '<b style="color:#e8c766">You promised to save '+OWN[k].n+'.</b> Drive '+OWN[g.f].n+' away from '+PROV[PI[g.h]].n+': '+(n>1?n+' seasons left':'last season')+'.';});return L.length?'<br><br>'+L.join('<br>'):'';}
+function helpEv(id){const m=/^(call|recall)_(\w+)$/.exec(id||'');if(!m||!NATIONS.includes(m[2]))return null;return m[1]==='call'?callEv(id,m[2]):recallEv(id,m[2]);}
+function callEv(id,k){const N=OWN[k].n,P=CS.p2;return {id,days:1,t:k==='yova'?'Queen Maren’s plea':N+' begs for help',
+  get img(){const d=danger(k);return d&&hHand(k,d.f)?'plea_yova':'natpeace_'+k;},
+  when:()=>!!danger(k)&&!(P.plg&&P.plg[k]),
+  x:()=>{const d=danger(k)||{f:'ormana'},F=OWN[d.f].n,h=PROV[PI[hHeart(k,d.f)]],s=hSilver(k),l=hLand(k);
+   return (d.lost?'The capital of '+N+' has fallen to '+F+'.':d.last?N+' is down to its last lands, and '+F+' is at the border.':'An army of '+F+' stands before '+h.n+', and '+N+' cannot stop it.')+'\n\n'+PLEA[k]+(P.war[k]?'\n\n'+N+' is at war with you. It asks for peace in the same breath.':'')+'\n\n'+
+    (hHand(k,d.f)?'“Save my people, Caelan of Arden, and I will marry you. You have my word, before my gods and yours.”':k==='yova'&&P.wed?'“You are to be my husband. I should not have to beg.”':s||l?'It offers '+[s?s+' silver from its treasury':'',l?'the region of '+l.n:''].filter(Boolean).join(', or ')+'.':'It has nothing left to offer you but its thanks.');},
+  o:()=>{const d=danger(k)||{f:'ormana'},s=hSilver(k),l=hLand(k),w=d.f!=='ormana'?' (war with '+OWN[d.f].n+')':'';
+   const L=[];if(hHand(k,d.f))L.push(['Save Yova, for Maren’s hand','hand','pri']);if(!(k==='yova'&&P.wed)){if(s)L.push(['Save '+N+' for '+s+' silver'+w,'sil',L.length?'':'pri']);if(l)L.push(['Save '+N+' for '+l.n+w,'land',L.length?'':'pri']);}
+   if(!L.length)L.push(['Ride to save '+N+w,'free','pri']);L.push(['Refuse','ref']);return L;},
+  go:v=>v==='ref'?callRefuse(k):plgTake(k,v),
+  ng:()=>{CS.gw[k]=Math.max(0,(CS.gw[k]||0)-15);addH(-3);return 'You never answered '+N+'. Its envoy waited at your gate until the news from home told him there was no reason to wait.';}};}
+async function callRefuse(k){CS.gw[k]=Math.max(0,(CS.gw[k]||0)-15);addH(k==='yova'&&CS.p2.wed?-8:-2);return 'The envoy of '+OWN[k].n+' bows, very slowly, and rides home with nothing. Whatever happens there now, they will remember who was asked.';}
+async function plgTake(k,how){const P=CS.p2,d=danger(k);if(!d)return 'The danger to '+OWN[k].n+' has already passed.';const f=d.f,g={f,how,due:CS.turn+3,h:hHeart(k,f),was:P.war[f]?1:0,did:0,sil:0,land:null};
+ g.lands=[...new Set([...natProvs(k).map(p=>p.id),...PROV.filter(p=>p.o===k&&CS.prov[p.id]===f).map(p=>p.id)])];
+ if(how==='sil'){g.sil=hSilver(k);CS.bs[k]-=g.sil;}if(how==='land'){const l=hLand(k);g.land=l&&l.id;}
+ let ex='';if(P.war[k]){P.war[k]=0;P.gone[k]='surr';(P.treaty=P.treaty||{})[k]=1;ex=' The war between you is over.';
+  if(P.holm&&P.holm.o===k){const a=CS.armies.find(z=>z.id===P.holm.army),o2=NATIONS.find(n=>n!==k&&P.war[n]);if(a&&o2){a.o=o2;P.holm.o=o2;}}}
+ if(f==='ormana'){P.ally=P.ally||{};P.ally[k]=1;}else{P.war[f]=1;if(P.ally)P.ally[f]=0;ex+=' '+OWN[f].n+' is now your enemy.';}
+ P.plg=P.plg||{};P.plg[k]=g;promise(k,'help');addH(2);cRender();
+ return 'You give '+OWN[k].n+' your word.'+ex+'<br><br><b>Drive every army of '+OWN[f].n+' away from '+PROV[PI[g.h]].n+' within four seasons.</b> '+OWN[k].n+' opens its roads to you: your armies may march through its land. Any of its regions you take back go home to it.<br><br>If you come too late, men will say your word is worth nothing.';}
+function plgSafe(k){const g=CS.p2.plg[k];return CS.prov[g.h]===k&&!hNear(g.h,g.f).length;}
+function plgDrop(k){const P=CS.p2,g=P.plg[k];delete P.plg[k];if(g.f!=='ormana'){if(!g.was)P.war[g.f]=0;if(P.nw&&P.nw[nk(k,g.f)]!=null)nwEnd(nk(k,g.f));}if(CS.mem&&CS.mem[k]&&CS.mem[k].p)delete CS.mem[k].p.help;return g;}
+async function plgPay(k){const P=CS.p2,N=OWN[k].n;keepPromise(k,'help');const g=plgDrop(k);(P.road=P.road||{})[k]=1;CS.gw[k]=Math.min(100,(CS.gw[k]||0)+30);addH(8);P.saved=P.saved||[];if(!P.saved.includes(k))P.saved.push(k);
+ let pay='';if(g.how==='sil'){CS.silver+=g.sil;pay=N+' pays what it promised: '+g.sil+' silver.';}
+ else if(g.how==='land'){const l=g.land&&CS.prov[g.land]===k&&natProvs(k).length>1?PROV[PI[g.land]]:hLand(k);if(l){CS.prov[l.id]='caelan';pay=N+' keeps its word. '+l.n+' is yours.';}else{const s=Math.min(500,Math.floor(CS.bs[k]||0));CS.bs[k]-=s;CS.silver+=s;pay=N+' has no land left to give, so it pays '+s+' silver instead.';}}
+ else if(g.how==='free')pay=N+' has nothing to pay you with, and it will never forget that you came anyway.';
+ cRender();cSave();cPanel();
+ await sceneHere([{img:'saved',fx:['dust','birds'],cam:[.5,.5,1.04,.5,.48,1.14],t:N+' is saved',x:'The siege fires go out one by one, and the gates of '+PROV[PI[g.h]].n+' open. People who had said their last prayers come out into the road to see who came for them.\n\nThey are shouting your name.'+(pay?'\n\n'+pay:''),bg:'grass',tint:'rgba(20,15,0,.3)'}]);
+ if(g.how==='hand'&&!P.wed&&marenAlive())await marenWed('saved');cSave();cPanel();}
+async function plgFail(k,fell){const N=OWN[k].n,g=plgDrop(k);if(!fell&&g.sil)CS.bs[k]=(CS.bs[k]||0)+g.sil;addH(fell?-8:-5);CS.gw[k]=Math.max(0,(CS.gw[k]||0)-20);for(const n of NATIONS)if(n!==k)CS.gw[n]=Math.max(0,(CS.gw[n]||0)-5);cRender();cSave();cPanel();
+ await cDlg(fell?N+' has fallen':'Too late for '+N,(fell?'You gave '+N+' your word, and it fell waiting for your banners.':'Four seasons have passed, and '+OWN[g.f].n+' still stands at '+PROV[PI[g.h]].n+'. '+N+' has stopped looking down the road for you. The promise between you is over.')+' Every court on the mainland will hear of it.<br><br><small>Honour '+hon()+' · Dread '+(CS.dread||0)+'</small>',[['Continue','ok','pri']]);}
+async function plgNow(){const P=CS.p2;if(CS.part!==2||!P||!P.plg||P._pn)return;P._pn=1;try{for(const k of Object.keys(P.plg)){const g=P.plg[k];if(!g||P.war[k])continue;if(natProvs(k).length&&g.did&&plgSafe(k))await plgPay(k);}}finally{delete P._pn;}}
+// ---- the council: a kingdom in danger calls home the soldiers it gave to Caelan ----
+function bnMen(k){return CS.armies.filter(a=>a.o==='caelan').flatMap(a=>a.u.filter(x=>x.bn===k&&x.n>0));}
+function recallEv(id,k){const N=OWN[k].n;return {id,days:1,t:N+' calls its soldiers home',img:'recall',when:()=>!!danger(k)&&!!(CS.p2.bn&&CS.p2.bn[k])&&bnMen(k).length>0,
+  x:()=>{const d=danger(k)||{f:'ormana'},n=bnMen(k).reduce((q,x)=>q+x.n,0);return (d.lost?'The capital of '+N+' has fallen to '+OWN[d.f].n+'.':OWN[d.f].n+' is about to overrun '+N+'.')+' The '+n+' soldiers it swore to your banner have heard the news. They stand outside your tent with their packs already on their backs.\n\n“We swore to follow you, '+lord()+',” their captain says. “But our children are there.”';},
+  o:()=>[['Let them go home and fight','go','pri'],['Refuse: they stay with your army (−Honour; '+N+' may leave the council)','stay']],
+  go:v=>v==='go'?recGo(k):recStay(k),ng:()=>{const t=recGo(k);return 'You gave them no answer, so they gave themselves one. '+t;}};}
+function recGo(k){const P=CS.p2,N=OWN[k].n,M=bnMen(k);for(const a of CS.armies)if(a.o==='caelan')a.u=a.u.filter(x=>x.bn!==k);CS.armies=CS.armies.filter(a=>a.o!=='caelan'||a.u.length);if(CSEL&&!CS.armies.some(z=>z.id===CSEL))CSEL=null;
+ M.forEach(x=>x.rec=1);const h=hHeart(k,(danger(k)||{}).f),free=[PROV[PI[h]],...natProvs(k)].find(p=>p&&CS.prov[p.id]===k&&!CS.armies.some(z=>z.prov===p.id));
+ if(free){const a=mkArmy(k,free.id,N+'’s returning soldiers',[]);a.u=M;}else{const a=natArmies(k)[0];if(a)a.u.push(...M);}
+ (P.rec=P.rec||{})[k]=CS.turn;CS.gw[k]=Math.min(100,(CS.gw[k]||0)+10);addH(3);cRender();
+ return 'The soldiers of '+N+' march home through the night. Those who live will come back to your banner when '+N+' is safe.';}
+function recStay(k){const P=CS.p2,N=OWN[k].n,how=P.bn[k];(P.recNo=P.recNo||{})[k]=CS.turn;addH(-6);CS.gw[k]=Math.max(0,(CS.gw[k]||0)-25);
+ if(Math.random()<(how==='fear'?.35:.5)){bnLeave(k);cRender();return 'You order them to stay. In the morning their tents are empty. '+N+' has left the council, and taken its soldiers with it.';}
+ return 'You order them to stay, and they obey. Nobody from '+N+' sings at the fires that night.';}
+function recCalm(k){const L=natProvs(k),st=hSeat(k),look=L.length<=2||!st||CS.prov[st.id]!==k?L:[st];return !hFoes(k).some(f=>look.some(p=>hNear(p.id,f).length));}
+async function recTurn(){const P=CS.p2;if(!P.rec)return;for(const k of Object.keys(P.rec)){if(!P.bn||!P.bn[k]){delete P.rec[k];continue;}
+  const M=natArmies(k).flatMap(a=>a.u.filter(x=>x.rec&&x.n>0)),fell=!natProvs(k).length||P.gone[k]==='conq';
+  if(!M.length){delete P.rec[k];if(!fell)cToast('None of the soldiers who went home to '+OWN[k].n+' are left to come back.');continue;}
+  if(!fell&&(CS.turn<P.rec[k]+2||!recCalm(k)))continue;await recBack(k,M,fell);}}
+async function recBack(k,M,fell){const P=CS.p2;const own=PROV.filter(p=>CS.prov[p.id]==='caelan'&&!CS.armies.some(z=>z.prov===p.id)),at=own.find(p=>[...CADJ[PI[p.id]]].some(j=>CS.prov[PROV[j].id]===k))||own[0];
+ let to=at?null:CS.armies.find(z=>z.o==='caelan'&&z.u.length+M.length<=10);if(!at&&!to)return;
+ for(const a of natArmies(k))a.u=a.u.filter(x=>!x.rec);CS.armies=CS.armies.filter(a=>a.u.length);M.forEach(x=>{delete x.rec;x.bn=k;});
+ if(at){const a=mkArmy('caelan',at.id,OWN[k].n+'’s banner',[]);a.u=M;}else to.u.push(...M);
+ delete P.rec[k];cRender();cSave();cPanel();const n=M.reduce((q,x)=>q+x.n,0);
+ await cDlg('The soldiers of '+OWN[k].n+' return',(fell?OWN[k].n+' is gone, and '+n+' of its soldiers have come back to you. They have no other home now.':OWN[k].n+' is safe, and '+n+' of its soldiers march back to your banner, as they swore to.')+' They wait at <b>'+PROV[PI[at?at.id:to.prov]].n+'</b>.',[['Continue','ok','pri']]);}
+// every season: promises kept or broken, soldiers returning, and new calls for help
+async function helpTurn(){const P=CS.p2;if(!P||CS.done)return;P.plg=P.plg||{};P.callT=P.callT||{};
+ for(const k of Object.keys(P.plg)){const g=P.plg[k];
+  if(P.war[k]){delete P.plg[k];breakPromise(k,'help');continue;}
+  if(!natProvs(k).length||P.gone[k]==='conq'){await plgFail(k,true);continue;}
+  const over=g.f!=='ormana'&&nwOf(k)!==g.f;
+  if((plgSafe(k)||over)&&g.did){await plgPay(k);continue;}
+  if(over||CS.turn>g.due&&plgSafe(k)){if(g.sil)CS.bs[k]+=g.sil;plgDrop(k);await cDlg('The danger to '+OWN[k].n+' has passed',OWN[k].n+' was saved without your swords. It owes you nothing, and it thanks you for your promise all the same.',[['Continue','ok','pri']]);continue;}
+  if(CS.turn>g.due)await plgFail(k,false);}
+ await recTurn();
+ const L=NATIONS.filter(k=>natProvs(k).length&&P.gone[k]!=='conq'&&!P.plg[k]).sort((a,b)=>(b==='yova')-(a==='yova'));
+ for(const k of L){const bn=!!(P.bn&&P.bn[k]),d=danger(k);if(!d)continue;
+  if(bn){const id='recall_'+k;if(P.rec&&P.rec[k]!=null||kbList().some(q=>q.id===id)||!bnMen(k).length||CS.turn<((P.recNo&&P.recNo[k])||-9)+6)continue;kbAdd(helpEv(id));continue;}
+  if(P.war[k]&&d.f!=='ormana'||guest(d.f)||kbList().some(q=>q.id==='call_'+k)||CS.turn<(P.callT[k]||-9)+8)continue;
+  P.callT[k]=CS.turn;kbAdd(helpEv('call_'+k));break;}
+ cSave();}
 async function p2AI(a){const o=a.o;if(isNation(o)&&!CS.p2.war[o])return 'skip';
- if(o==='ormana'){for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2],e=CS.armies.find(z=>z.prov===p.id&&isNation(z.o));if(e&&!CS.armies.some(z=>z.prov===p.id&&z.o==='caelan')&&power(a)>=power(e)*.9){aiClash(a,e,p.id);return 'done';}}
-  for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2];const ow=CS.prov[p.id];if(isNation(ow)&&!CS.armies.some(z=>z.prov===p.id)&&!p.isl){await cWalk(a,p.id);CS.prov[p.id]='ormana';cRender();cToast('Ormana takes '+p.n+' from '+OWN[ow].n+'.');return 'done';}}}
+ if(o==='ormana'){for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2],e=CS.armies.find(z=>z.prov===p.id&&isNation(z.o));if(e&&!lastStand(CS.prov[p.id])&&!CS.armies.some(z=>z.prov===p.id&&z.o==='caelan')&&power(a)>=power(e)*.9){aiClash(a,e,p.id);return 'done';}}
+  for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2];const ow=CS.prov[p.id];if(isNation(ow)&&!lastStand(ow)&&!CS.armies.some(z=>z.prov===p.id)&&!p.isl){await cWalk(a,p.id);CS.prov[p.id]='ormana';cRender();cToast('Ormana takes '+p.n+' from '+OWN[ow].n+'.');return 'done';}}}
  const mine=CS.armies.filter(x=>x.o==='caelan');const bold=o==='ormana'?.8:isNation(o)?1.0:1.15;
  for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id,t=mine.find(m=>m.prov===pid);if(t&&power(a)>=power(t)*bold)return 'fight';}
  for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id;if(CS.prov[pid]==='caelan'&&!mine.some(m=>m.prov===pid)&&power(a)>180){await cWalk(a,pid);CS.prov[pid]=o;cRender();cToast(OWN[o].n+' takes '+PROV[j2].n+'!');return 'done';}}
@@ -2667,9 +2780,9 @@ function bribeG(k){return Math.round(bribeS(k)*2.5/50)*50;}
 // ---- Queen Maren of Yova: marriage and alliance ----
 function marenAlive(){const P=CS.p2;return P&&P.gone.yova!=='conq'&&natProvs('yova').length>0;}
 function marenCan(){const P=CS.p2;return marenAlive()&&!P.wed&&CS.turn>=(P.wedT||0);}
-async function marenWed(how){const P=CS.p2;P.wed=1;P.war.yova=0;if(P.ally)P.ally.yova=1;CS.gw.yova=100;addH(10);CS.silver=Math.max(0,CS.silver-500);
+async function marenWed(how){const P=CS.p2;P.wed=1;P.war.yova=0;if(P.ally)P.ally.yova=1;CS.gw.yova=100;if(how!=='saved'){addH(10);CS.silver=Math.max(0,CS.silver-500);}
  if(P.holm&&P.holm.o==='yova'){const a=CS.armies.find(z=>z.id===P.holm.army),o2=NATIONS.find(n=>n!=='yova'&&P.war[n]);if(a&&o2){a.o=o2;P.holm.o=o2;}}
- promise('yova','wed');await sceneHere([{img:'betrothal',run:'betrothal',fx:['candles','dust'],cam:[.5,.5,1.04,.5,.46,1.14],t:'A royal betrothal',x:(how==='offer'?'You accept Queen Maren’s hand. ':'Queen Maren accepts your hand. ')+'In the great hall of Aurenhall, Caelan of Arden and Maren of Yova are betrothed before the lords of both kingdoms.\n\n“I will marry you when there is peace in Ethrann,” she says. Until then, Yova is bound to Arden in war.',bg:'grass',tint:'rgba(40,30,0,.4)'}]);
+ promise('yova','wed');await sceneHere([{img:'betrothal',run:'betrothal',fx:['candles','dust'],cam:[.5,.5,1.04,.5,.46,1.14],t:'A royal betrothal',x:(how==='saved'?'You came when the forest was burning, and Queen Maren keeps her word. ':how==='offer'?'You accept Queen Maren’s hand. ':'Queen Maren accepts your hand. ')+'In the great hall of Aurenhall, Caelan of Arden and Maren of Yova are betrothed before the lords of both kingdoms.\n\n“I will marry you when there is peace in Ethrann,” she says. Until then, Yova is bound to Arden in war.',bg:'grass',tint:'rgba(40,30,0,.4)'}]);
  cRender();cSave();cPanel();p2Say('Yova is your ally now, and Maren your betrothed. Yova will never join a coalition against you, and when the black sails come, Maren’s army will fight beside yours.');}
 async function marenPropose(){const P=CS.p2,war=!!P.war.yova,h=hon(),d=CS.dread||0;
  const yes=war?(h>=75&&d<40):(h>=60&&(CS.gw.yova||0)>=50&&d<50);
@@ -2684,7 +2797,7 @@ async function marenOffer(){const P=CS.p2;if(P.marenOffer||P.wed||!marenAlive()|
 async function p2Diplo(){const P=CS.p2;const peace=NATIONS.filter(k=>P.gone[k]!=='conq'&&!P.war[k]&&natProvs(k).length),war=NATIONS.filter(k=>P.war[k]&&natProvs(k).length&&(P.coal||k!=='trevelle'));
  const rows=peace.map(k=>'<div class="gw"><b>'+OWN[k].n+'</b><span class="bar"><i style="width:'+CS.gw[k]+'%;background:'+(CS.gw[k]<25?'#d33':CS.gw[k]<50?'#e9a21a':'#4cba58')+'"></i></span><span>'+CS.gw[k]+'</span></div>').join('');
  const st=NATIONS.map(k=>OWN[k].n+': '+(!natProvs(k).length?'<b style="color:#e8c766">'+(q=>q&&CS.prov[q.id]==='ormana'?'fallen to Ormana':'conquered')(PROV.find(q=>q.seat===k))+'</b>':P.war[k]?'<b style="color:#d33">at war</b>'+(P.orm===1?' (also fighting Ormana)':''):sworn(k)?'<b style="color:#6fce7c">your ally</b> '+(P.bn&&P.bn[k]?'(sworn to your banner)':'(Queen Maren’s oath)'):P.orm===1?'at peace, not an ally. Helps you only against Ormana':P.gone[k]==='surr'?(P.treaty&&P.treaty[k]?'at peace (treaty)':'at peace (surrendered)'):P.war[k]?'<b style="color:#d33">at war</b>':'at peace')).join('<br>');
- const nws=Object.keys(P.nw||{});const v=await cDlg('Kingdoms',st+(nws.length?'<br><br>'+nws.map(q=>{const [a,b]=q.split('|');return '<b style="color:#e9a21a">'+OWN[a].n+' and '+OWN[b].n+' are at war with each other.</b>';}).join('<br>'):'')+'<br><br>'+(peace.length?'Arden pays no more tribute. A gift of 100 grain still raises a kingdom’s goodwill by 20.'+rows:'')+(war.length?'<br>Bribe a coalition member to leave the war. The price depends on its size, and every bribe you pay makes the next one cost half as much again.<br>'+war.map(k=>OWN[k].n+' ('+natProvs(k).length+' regions): '+bribeS(k).toLocaleString()+' silver or '+bribeG(k).toLocaleString()+' grain').join('<br>'):'')+'<br>Silver: '+(CS.silver|0)+' · Grain: '+(CS.grain|0),
+ const nws=Object.keys(P.nw||{});const v=await cDlg('Kingdoms',st+plgLine()+(nws.length?'<br><br>'+nws.map(q=>{const [a,b]=q.split('|');return '<b style="color:#e9a21a">'+OWN[a].n+' and '+OWN[b].n+' are at war with each other.</b>';}).join('<br>'):'')+'<br><br>'+(peace.length?'Arden pays no more tribute. A gift of 100 grain still raises a kingdom’s goodwill by 20.'+rows:'')+(war.length?'<br>Bribe a coalition member to leave the war. The price depends on its size, and every bribe you pay makes the next one cost half as much again.<br>'+war.map(k=>OWN[k].n+' ('+natProvs(k).length+' regions): '+bribeS(k).toLocaleString()+' silver or '+bribeG(k).toLocaleString()+' grain').join('<br>'):'')+'<br>Silver: '+(CS.silver|0)+' · Grain: '+(CS.grain|0),
   [...(bnOpen()?[['One Banner: unite the kingdoms','b:1','pri']]:[]),...nws.map(q=>{const [a,b]=q.split('|');return ['Make peace between '+OWN[a].n+' and '+OWN[b].n,'q:'+q,canMed(a,b)?'':'dis'];}),...peace.map(k=>['Gift grain to '+OWN[k].n,'g:'+k,CS.grain>=100?'':'dis']),...(marenCan()?[['Ask for Queen Maren’s hand (feast: 500 silver)','m:yova',CS.silver>=500?'':'dis']]:[]),...war.map(k=>['Offer peace to '+OWN[k].n,'p:'+k]),...war.map(k=>['Bribe '+OWN[k].n+' ('+bribeS(k).toLocaleString()+' silver)','s:'+k,CS.silver>=bribeS(k)?'':'dis']),...war.map(k=>['Bribe '+OWN[k].n+' ('+bribeG(k).toLocaleString()+' grain)','r:'+k,CS.grain>=bribeG(k)?'':'dis']),['Close','no']]);
  if(!v||v==='no')return;const [t,k]=v.split(':');
  if(t==='m'){await marenPropose();}
@@ -2848,6 +2961,7 @@ const GUIDE=[
  ['Silver and grain','Silver comes from taxes on the regions you hold, and pays for new units and their wages. Grain feeds your armies every season; cavalry eats more than foot soldiers.<br><br>Recruit new units from the army panel when your army stands in one of your towns. Grain is harvested once a year, in autumn. If silver or grain runs out, a tenth of every unit deserts.<br><br>Open Treasury to see what comes in and goes out, and to buy or sell grain.'],
  ['Taxes and revolts','In the Treasury you set taxes to Light, Fair or Heavy. Heavy taxes fill your coffers but anger your people. Keep them Heavy for too many seasons and a region will rise in revolt, and you will have to march out and put it down.<br><br>The more your people fear you, the longer they will bear heavy taxes before they rise.'],
  ['Dread and Honour','Your choices build two reputations. Dread is fear: cruelty, executions, burning. Honour is trust: mercy, keeping your word, feeding the hungry.<br><br>Both grow slowly and fade if you do nothing. Each one gives its own strengths as it grows, and you can spend them in Dread &amp; Honour: Dread raises a levy of fear, Honour brings volunteers. Break a promise and you will be called two-faced.'],
+ ['Kingdoms in danger','In the second part of the war, a kingdom about to be overrun may beg Arden for help. It offers silver or land, and never more than it has. Accept, and you have four seasons to drive the enemy away from its capital.<br><br>If the kingdom has joined your council, it calls its own soldiers home instead. They come back when it is safe.'],
  ['King’s business','Petitions, quarrels, prisoners and envoys come to you as the seasons pass. They wait under King’s business at the top of the map. The button turns red when a matter is on its last season.<br><br>Each must be judged before its time runs out, or it will be settled without you, and badly. Every judgement moves your Dread or Honour.'],
  ['Diplomacy','Open Diplomacy to see every kingdom and how much it trusts you. Gifts of grain raise goodwill. Kingdoms that like you leave you in peace; kingdoms that fear or hate you may join against you.'],
  ['Defending your cities','When the enemy storms one of your walled cities, you fight from the walls. Put archers on the wall and good soldiers above the gate, where they pour burning oil. Keep a reserve in the town. If the enemy holds the town square for a minute, the city falls.<br><br>Some enemies prefer to starve you out, but the longer a siege lasts, the likelier they are to attack.'],
@@ -2942,7 +3056,7 @@ const AFTER=[
 // Each scene: {t,x, img: key in INTROIMG (painting), bg: fallback texture, tint,
 //   cam:[x0,y0,z0, x1,y1,z1] (centre as fraction of picture, zoom), fx:[effects]}
 const INTROIMG={"part2":"art/part2.webp","q_corvin":"art/q_corvin.webp","q_hostage":"art/q_hostage.webp","te_ship":"art/te_ship.webp","pl_m_unmask":"art/pl_m_unmask.webp","pl_m_contempt":"art/pl_m_contempt.webp","pl_m_chuckle":"art/pl_m_chuckle.webp","pl_m_bitter":"art/pl_m_bitter.webp","pl_m_cold":"art/pl_m_cold.webp","pl_c_defiant":"art/pl_c_defiant.webp","pl_c_take":"art/pl_c_take.webp","dl_mother":"art/dl_mother.webp","dl_well":"art/dl_well.webp","dl_confession":"art/dl_confession.webp","dl_ormbargain":"art/dl_ormbargain.webp","dl_widow":"art/dl_widow.webp","dl_boy":"art/dl_boy.webp","dl_granary":"art/dl_granary.webp","te_mask":"art/te_mask.webp","dl_famine":"art/dl_famine.webp","dl_plague":"art/dl_plague.webp","dl_massacre":"art/dl_massacre.webp","q_heir":"art/q_heir.webp","fs_end":"art/fs_end.webp","fs_keep":"art/fs_keep.webp","fs_walls":"art/fs_walls.webp","pardon":"art/pardon.webp","q_bandit":"art/q_bandit.webp","ev_revolt":"art/ev_revolt.webp","ev_crushed":"art/ev_crushed.webp","ev_banner":"art/ev_banner.webp","ev_village":"art/ev_village.webp","ev_deserter":"art/ev_deserter.webp","ev_preacher":"art/ev_preacher.webp","ev_eve":"art/ev_eve.webp","ev_envoy":"art/ev_envoy.webp","ev_widow":"art/ev_widow.webp","ev_spy":"art/ev_spy.webp","ev_starving":"art/ev_starving.webp","ev_woundedlord":"art/ev_woundedlord.webp","ev_looters":"art/ev_looters.webp","ev_refugees":"art/ev_refugees.webp","calder":"art/calder.webp","chains":"art/chains.webp","crowns":"art/crowns.webp","decree":"art/decree.webp","ethrann":"art/ethrann.webp","fall":"art/fall.webp","fire":"art/fire.webp","holm":"art/holm.webp","hunt":"art/hunt.webp","rising":"art/rising.webp","seer":"art/seer.webp","seernight":"art/seernight.webp","spear":"art/spear.webp","brotherswar":"art/brotherswar.webp","calderholds":"art/calderholds.webp","coronation":"art/coronation.webp","feast":"art/feast.webp","letter":"art/letter.webp","watched":"art/watched.webp","blacksails":"art/blacksails.webp","coalition":"art/coalition.webp","gather":"art/gather.webp","holmdefects":"art/holmdefects.webp","kingeth":"art/kingeth.webp","lastbanner":"art/lastbanner.webp","truth":"art/truth.webp","seerlast":"art/seerlast.webp","raids":"art/raids.webp","tribute":"art/tribute.webp","granary":"art/granary.webp","natdeath_terfein":"art/natdeath_terfein.webp","aldousfate":"art/aldousfate.webp","ironmask":"art/ironmask.webp","defeat":"art/defeat.webp","knife":"art/knife.webp","ormwins":"art/ormwins.webp","seatakes":"art/seatakes.webp","seerwarn":"art/seerwarn.webp","thorne1":"art/thorne1.webp","thorne2":"art/thorne2.webp","trevstrikes":"art/trevstrikes.webp","cameforfather":"art/cameforfather.webp","highking":"art/highking.webp","joust":"art/joust.webp","theend":"art/theend.webp","fallen_bran":"art/fallen_bran.webp","fallen_varen":"art/fallen_varen.webp","holmcounsel":"art/holmcounsel.webp","holmtrain":"art/holmtrain.webp","surrender":"art/surrender.webp","natdeath_odei":"art/natdeath_odei.webp","natdeath_vaskar":"art/natdeath_vaskar.webp","natdeath_yova":"art/natdeath_yova.webp","natfall_odei":"art/natfall_odei.webp","natfall_terfein":"art/natfall_terfein.webp","natfall_trevelle":"art/natfall_trevelle.webp","natfall_vaskar":"art/natfall_vaskar.webp","natfall_yova":"art/natfall_yova.webp","natpeace_odei":"art/natpeace_odei.webp","natpeace_terfein":"art/natpeace_terfein.webp","natpeace_trevelle":"art/natpeace_trevelle.webp","natpeace_vaskar":"art/natpeace_vaskar.webp","natpeace_yova":"art/natpeace_yova.webp","osricplot":"art/osricplot.webp","pike":"art/pike.webp","thornelast":"art/thornelast.webp","wedding":"art/wedding.webp"};const SCIMG={};
-const SCALIAS={fs_stand:'fs_keep',council:'gather',onebanner:'coronation',x_people:'gather',betrothal:'wedding',te_wedding:'wedding',te_knife:'knife',te_assassin:'knife',te_hunt:'thorne1',pa_unmask:'ironmask',pl_wide:'ironmask',bd_osric:'osricplot',bd_monks:'ev_preacher',bd_bridge:'fire',bd_turncoat:'raids',bd_surrender:'surrender',dl_well:'ev_starving',dl_confession:'holmcounsel',dl_ormbargain:'ironmask',dl_widow:'natfall_trevelle',dl_mother:'letter',dl_miracle:'ev_preacher',dl_boy:'defeat',dl_granary:'granary',ev_revolt:'raids',ev_crushed:'surrender',truth:'seernight',seerlast:'seerwarn',seer:'seerwarn',ev_banner:'holm',ev_village:'raids',ev_deserter:'defeat',ev_preacher:'seerwarn',ev_eve:'gather',ev_envoy:'letter',ev_widow:'natfall_trevelle',ev_spy:'ironmask',ev_starving:'surrender',ev_woundedlord:'defeat',ev_looters:'fire',ev_refugees:'blacksails'};
+const SCALIAS={plea_yova:'natpeace_yova',recall:'gather',saved:'fs_end',fs_stand:'fs_keep',council:'gather',onebanner:'coronation',x_people:'gather',betrothal:'wedding',te_wedding:'wedding',te_knife:'knife',te_assassin:'knife',te_hunt:'thorne1',pa_unmask:'ironmask',pl_wide:'ironmask',bd_osric:'osricplot',bd_monks:'ev_preacher',bd_bridge:'fire',bd_turncoat:'raids',bd_surrender:'surrender',dl_well:'ev_starving',dl_confession:'holmcounsel',dl_ormbargain:'ironmask',dl_widow:'natfall_trevelle',dl_mother:'letter',dl_miracle:'ev_preacher',dl_boy:'defeat',dl_granary:'granary',ev_revolt:'raids',ev_crushed:'surrender',truth:'seernight',seerlast:'seerwarn',seer:'seerwarn',ev_banner:'holm',ev_village:'raids',ev_deserter:'defeat',ev_preacher:'seerwarn',ev_eve:'gather',ev_envoy:'letter',ev_widow:'natfall_trevelle',ev_spy:'ironmask',ev_starving:'surrender',ev_woundedlord:'defeat',ev_looters:'fire',ev_refugees:'blacksails'};
 // build in which each painting last changed: an online update fetches only paintings newer than the installed app
 const ARTB={"part2":76,"q_corvin":76,"q_hostage":75,"te_ship":75,"pl_m_unmask":75,"pl_m_contempt":75,"pl_m_chuckle":75,"pl_m_bitter":75,"pl_m_cold":75,"pl_c_defiant":75,"pl_c_take":75,"dl_mother":73,"dl_well":73,"dl_confession":73,"dl_ormbargain":73,"dl_widow":73,"dl_boy":73,"dl_granary":73,"pardon":71,"letter":71,"seernight":71,"fs_walls":71,"fs_end":71,"dl_plague":71,"dl_famine":71,"q_heir":71,"feast":71,"te_mask":70,"dl_massacre":70,"fs_keep":70,"q_bandit":68,"ev_revolt":58,"ev_crushed":58,"ev_banner":55,"ev_village":55,"ev_deserter":55,"ev_preacher":55,"ev_eve":55,"ev_envoy":55,"ev_widow":55,"ev_spy":55,"ev_starving":55,"ev_woundedlord":55,"ev_looters":55,"ev_refugees":55,"lastbanner":44,"truth":44,"seerlast":44,"aldousfate":37,"blacksails":52,"brotherswar":44,"calder":33,"calderholds":37,"cameforfather":43,"chains":33,"coalition":51,"coronation":33,"crowns":28,"decree":26,"defeat":37,"ethrann":25,"fall":26,"fallen_bran":28,"fallen_varen":28,"fire":26,"gather":37,"granary":41,"highking":26,"holm":25,"holmcounsel":28,"holmdefects":33,"holmtrain":28,"hunt":25,"ironmask":37,"joust":26,"kingeth":43,"knife":43,"natdeath_odei":38,"natdeath_terfein":37,"natdeath_vaskar":38,"natdeath_yova":33,"natfall_odei":38,"natfall_terfein":33,"natfall_trevelle":33,"natfall_vaskar":38,"natfall_yova":38,"natpeace_odei":38,"natpeace_terfein":38,"natpeace_trevelle":38,"natpeace_vaskar":38,"natpeace_yova":38,"ormwins":52,"osricplot":33,"pike":32,"raids":41,"rising":25,"seatakes":38,"seer":18,"seerwarn":38,"spear":26,"surrender":28,"theend":43,"thorne1":33,"thorne2":33,"thornelast":33,"trevstrikes":44,"tribute":41,"watched":43,"wedding":33};let BUNDLEDB=null;
 function artP(){try{return window.parent!==window&&window.parent.TBT;}catch(e){return null;}}
@@ -3060,7 +3174,7 @@ function unitAt(sx,sy){
  for(const u of units){if(u.gone||u.bx<-900)continue;if(Math.abs(u.bx-sx)<16&&sy>u.by-14&&sy<u.by+24)return u;}
  const [wx,wy]=s2w(sx,sy);let best=null,bd=Math.max(1.5,12/cam.z);
  for(const m of men){if(!m.alive||m.esc)continue;if(m.u.side==1&&m.u.hid)continue;const d=dist(wx,wy,m.x,m.y);if(d<bd){bd=d;best=m.u;}}return best;}
-function unitInfo(u){const mf=u.M/100;const mo=u.rout?'fleeing':(mf<.3?'breaking':(mf<.6?'shaken':'steady'));return SIDE[u.side].name+' '+u.type.toLowerCase()+' · '+u.alive.length+'/'+u.n0+' men · '+mo+(u.onWall?' · on the wall':'')+(u.rng&&u.ammo?' · '+u.ammo+' shots':'');}
+function unitInfo(u){const mf=u.M/100;const mo=u.rout?'fleeing':(mf<.3?'breaking':(mf<.6?'shaken':'steady'));return teamS(u).name+' '+u.type.toLowerCase()+' · '+u.alive.length+'/'+u.n0+' men · '+mo+(u.onWall?' · on the wall':'')+(u.rng&&u.ammo?' · '+u.ammo+' shots':'');}
 let tipT=0;function showTip(sx,sy,txt,ms){const t=$('tip');if(!t)return;if(!txt){t.style.opacity=0;return;}t.textContent=txt;t.style.left=Math.min(VW-10-t.offsetWidth,Math.max(6,sx+14))+'px';t.style.top=Math.max(48,sy-34)+'px';t.style.opacity=1;clearTimeout(tipT);if(ms)tipT=setTimeout(()=>t.style.opacity=0,ms);}
 function hoverAt(sx,sy){const u=unitAt(sx,sy);if(u)return {txt:unitInfo(u),enemy:u.side===1};if(MODE==='siege'){const [wx,wy]=s2w(sx,sy);const s=siegeInfoAt(wx,wy);if(s)return {txt:s,enemy:false};}return null;}
 function selectUnit(u){
@@ -3090,7 +3204,7 @@ function refreshUI(){
  if(bot.children.length!=mine.length){bot.innerHTML='';mine.forEach(u=>{const b=document.createElement('button');b.className='card';b.addEventListener('pointerdown',buzz);b.onclick=()=>{if(u.gone||u.rout)return;selectUnit(u);if(!multi){cam.x=u.cx;cam.y=u.cy;}};bot.appendChild(b);});}
  mine.forEach((u,i)=>{const b=bot.children[i];const mf=Math.max(0,Math.min(1,u.M/100)),hf=u.alive.length/u.n0;const mc=mf<.3?'#e05a4a':(mf<.6?'#e0b23c':'#9fc7ef');
   const k=[u.alive.length,Math.round(mf*20),u.rout,u.gone,u.group,u.ammo,sel.has(u)].join('|');if(b.dataset.k===k)return;b.dataset.k=k;
-  b.innerHTML='<div class="uic">'+uIcon(u)+'</div><div class="cd"><div class="nm">'+SHORT[u.type]+'</div><div class="bars"><i><b style="width:'+(hf*100)+'%;background:#7fd06a"></b></i><i><b style="width:'+(u.rout?0:mf*100)+'%;background:'+mc+'"></b></i></div><div class="sub">'+(u.gone?'gone':u.alive.length+'/'+u.n0+(u.rng&&!u.rout?' · '+u.ammo+' shots':''))+'</div></div>'+(u.group?'<span class="gb">G'+u.group+'</span>':'')+(u.rout?'<span class="flee">FLEEING</span>':'');
+  b.innerHTML='<div class="uic"'+(banOf(u)?' style="background:'+TEAMC[banOf(u)]+'"':'')+'>'+uIcon(u)+'</div><div class="cd"><div class="nm">'+SHORT[u.type]+'</div><div class="bars"><i><b style="width:'+(hf*100)+'%;background:#7fd06a"></b></i><i><b style="width:'+(u.rout?0:mf*100)+'%;background:'+mc+'"></b></i></div><div class="sub">'+(u.gone?'gone':u.alive.length+'/'+u.n0+(u.rng&&!u.rout?' · '+u.ammo+' shots':''))+'</div></div>'+(u.group?'<span class="gb">G'+u.group+'</span>':'')+(u.rout?'<span class="flee">FLEEING</span>':'');
   b.classList.toggle('on',sel.has(u));b.classList.toggle('rout',u.rout&&!u.gone);b.classList.toggle('gone',u.gone);});
  mine.forEach((u,i)=>bot.children[i].classList.toggle('fight',u.fightN>0&&!u.rout&&!u.gone));
  [0,1].forEach(sd=>{const n=men.filter(m=>m.alive&&!m.esc&&m.u.side==sd).length,el2=$(sd?'cb':'ca');if(n<lastCnt[sd]){el2.classList.add('bump');setTimeout(()=>el2.classList.remove('bump'),180);}lastCnt[sd]=n;el2.textContent=n;});$('tm').textContent=fmtT(time)+(MODE==='siege'&&SG&&SG.hold>0?' · ⚑ '+Math.floor(SG.hold)+'/60':'');
@@ -3222,10 +3336,10 @@ async function showCode(){const c=saveCode();let copied=false;try{await navigato
 $('bCode').onclick=async()=>{buzz();const v=await cDlg('Load a save code','Paste the save code you copied from the Menu.<textarea id="codeIn" style="width:100%;height:90px;margin-top:8px;font-size:11px"></textarea><div id="codeErr" style="color:#e66;margin-top:4px"></div>',[['Load','l','pri'],['Cancel','x']]);
  if(v!=='l')return;const t=window._codeVal||'';try{const o=readCode(t);MEMSAVE=JSON.stringify(o);try{localStorage.setItem('tbt_save',MEMSAVE);}catch(e){}$('title').style.display='none';cStart(false);}catch(e){toast('That save code did not work. Check you copied all of it.');}};
  window.launchBattle=o=>{STORY=false;TUT=null;AIHOLD=false;advHide();WINTER=!!o.winter;WX=WXT[o.wx]||(WINTER?WXT.snow:WXT.clear);TRT=[o.trA?TRAITS[o.trA]:null,o.trB?TRAITS[o.trB]:null];if(/ormana/i.test(o.enemy||''))SIDE[1].cloak='#1c1b1e';else delete SIDE[1].cloak;BDREAD=(CS&&CS.dread)||0;SIDE[1].name=o.enemy;{const ow=Object.values(OWN).find(q=>q.n===o.enemy);{const tk=Object.keys(OWN).find(k=>OWN[k].n===o.enemy);if(SPR.ok)sprTeam(1,tk||'terfein');else SIDE[1].team=tk||'terfein';}if(ow){SIDE[1].col=ow.c;SIDE[1].dark=ow.d;SIDE[1].sym=ow.sym;const sh=$('shB');if(sh){sh.style.setProperty('--c',ow.c);const cv=document.createElement('canvas');cv.width=48;cv.height=48;cv.style.width='100%';cv.style.height='100%';drawSym(cv.getContext('2d'),ow.sym,24,24,3.6,'#fff');sh.innerHTML='';sh.appendChild(cv);}}}$('nB').textContent=o.enemy;
-  const cnt=L=>{const q={};L.forEach(x=>{(q[x.t]=q[x.t]||[]).push(x.n);});return q;};NQ=[cnt(o.A),cnt(o.B)];{const cb=L=>{const q={};L.forEach(x=>{(q[x.t]=q[x.t]||[]).push(x.ban||null);});return q;};NBQ=[cb(o.A),cb(o.B)];}
+  const cnt=L=>{const q={};L.forEach(x=>{(q[x.t]=q[x.t]||[]).push(x.n);});return q;};NQ=[cnt(o.A),cnt(o.B)];{const cb=L=>{const q={};L.forEach(x=>{(q[x.t]=q[x.t]||[]).push(x.ban||x.bn||x.lent||null);});return q;};NBQ=[cb(o.A),cb(o.B)];}
   const tA=o.A.filter(x=>x.n>0&&(o.siege||UT[x.t][0]!=='siege')).map(x=>x.t),tB=o.B.filter(x=>x.n>0&&(o.siege||UT[x.t][0]!=='siege')).map(x=>x.t);
   CB.defend=!!(o.siege&&o.defend);if(o.siege){CB.siegeLists=[tA,tB];CB.lists=null;}else{CB.lists=[tA,tB];CB.siegeLists=null;setMap(o.map);BSIZE='c';}
-  $('load').style.display='flex';setTimeout(()=>{MODE=o.siege?'siege':'field';if(!o.siege)genTerrain();init();NQ=null;NBQ=null;sel=new Set();$('bot').innerHTML='';$('grp').dataset.k='x';refreshUI();$('load').style.display='none';started=true;paused=false;setPause();runKey='camp';if(!o.siege||o.defend)startDeploy();
+  $('load').style.display='flex';setTimeout(()=>{MODE=o.siege?'siege':'field';if(!o.siege)genTerrain();init();sprWarm();NQ=null;NBQ=null;sel=new Set();$('bot').innerHTML='';$('grp').dataset.k='x';refreshUI();$('load').style.display='none';started=true;paused=false;setPause();runKey='camp';if(!o.siege||o.defend)startDeploy();
    if(o.siege&&o.defend){cam.x=SX0+10;cam.y=150;}else if(o.siege){cam.x=Math.max(VW/cam.z/2,150);cam.y=150;}else{cam.x=VW/cam.z/2+60;cam.y=MAP.cy||150;}clampCam();advPre();},30);};
  $('advNext').onclick=()=>{buzz();if(TUT&&TUTS[tutI]&&!TUTS[tutI].last){tutI++;tutShow();}else advHide();};$('advHide').onclick=()=>{buzz();advHide();};
  $('depGo').onclick=()=>{buzz();endDeploy();};
