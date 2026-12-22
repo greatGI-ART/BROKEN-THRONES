@@ -60,6 +60,11 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Build 81: kingdoms go to war with each other before Ormana lands (natQuarrel, natFight), and the One Banner mission unites them (bannerDlg, bnJoin). Paintings `council` and `onebanner` still use stand-ins through SCALIAS until the owner makes them.
 - `www/index.html` must always be the small loader (tools/loader.html); release.sh copies it in.
 
+- Rain has no effect in battle (build 82). It is only for looks.
+- Osric is fat, fair and untrained. He never fights: his champion, Sir Aldric Vane, leads his men and makes the last stand (build 83).
+- City defence battles (build 83): when an enemy storms a walled city Arden holds, Arden fights from inside (`CB.defend`, `SG.def===0`, `aiAssault`, `initDefence`). STORM and `stormCh` decide who storms and when; Osric and Trevelle prefer to starve you out, Ormana almost always storms.
+- Arrows hit charging horsemen about 1 time in 10 (build 83). Nothing else about archers changed.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
