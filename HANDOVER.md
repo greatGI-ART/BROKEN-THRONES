@@ -73,6 +73,8 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Surrender (build 85): accepting gives Honour +2, refusing gives Dread +4 and Honour -2.
 - Ending pictures still to come (stand-ins in SCALIAS): te_slain, te_spared, x_people, te_traitor. thorne1 needs a new face because Thorne looks like Caelan.
 
+- One colour look (build 87): 77 paintings were matched to the Iron Mask close-ups and the ship's hold with `tools/grade.py`. Run `grade()` once on every new painting before adding it, and never twice on the same file. The brighter originals are in git history before build 87.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
