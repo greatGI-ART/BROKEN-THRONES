@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>The Broken Thrones</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--gold:#e8c766;--ink:#f3ead3;--edge:#8a6a2a}
 html,body{margin:0;height:100%;background:#1b1d18;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -207,7 +206,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
   <button id="tMus" class="tbtn" style="font-size:13px;padding:6px 12px">Music: on</button>   <button id="tErr" class="tbtn" style="font-size:13px;padding:6px 12px">Problem report</button>
   <div class="tfoot">Best played with the phone sideways<span id="tVer"></span></div>
 </div></div>
-<script>setTimeout(function(){var t=document.getElementById('title');if(t)t.classList.remove('loading');},20000);</script>
+<script>setTimeout(function(){var t=document.querySelector('#title.loading .tlt');if(t)t.textContent='Still loading. Older phones can take a minute…';},15000);setTimeout(function(){var t=document.getElementById('title');if(t)t.classList.remove('loading');},90000);</script>
 <div id="camp" style="display:none"><canvas id="cmap"></canvas>
  <div id="ctop"><b id="cseason"></b><span class="res" title="Silver"><i class="dot" style="background:#dfe7f2;color:#334">S</i><span class="l">Silver</span><b id="csil"></b></span><span class="res" title="Grain"><i class="dot" style="background:#ffd54a;color:#5a4300">G</i><span class="l">Grain</span><b id="cgr"></b></span><span class="res" title="Dread"><i class="dot" style="background:#ff4d6d;color:#fff">D</i><span class="l">Dread</span><b id="cdr"></b></span><span class="res" title="Honour"><i class="dot" style="background:#38c8ff;color:#033">H</i><span class="l">Honour</span><b id="chon"></b></span><span style="flex:1"></span>
   <button id="cKB">King’s business</button><button id="cRaise">Dread &amp; Honour</button><button id="cDip">Diplomacy</button><button id="cTre">Treasury</button><button id="cEnd" class="pri">End turn</button><button id="cMus" title="Music">♪</button><button id="cSaveB">Save</button><button id="cMenu">Menu</button></div>

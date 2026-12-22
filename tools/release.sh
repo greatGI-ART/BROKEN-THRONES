@@ -5,6 +5,8 @@
 set -e
 cd "$(dirname "$0")/.."
 cp "$1" www/game.html
+# www/index.html must always be the small loader, never a copy of the game
+cp tools/loader.html www/index.html
 python3 - "$2" <<'PY'
 import json,sys
 p='www/version.json';v=json.load(open(p))
