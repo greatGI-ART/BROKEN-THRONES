@@ -1418,7 +1418,7 @@ function cTap(ev){if(!CS)return;
  if(CBUSY){const busyUI=['cdlg','scene','load'].some(id=>{const e=$(id);return e&&getComputedStyle(e).display!=='none';});
   if(!busyUI&&CBUSY0&&performance.now()-CBUSY0>12000){CBUSY=false;CBUSY0=0;errLog('map was stuck busy; unlocked');}else{if(!CBUSY0)CBUSY0=performance.now();cToast('One moment…');return;}}
  CBUSY0=0;const [mx,my]=cTo(ev.clientX,ev.clientY);
- const dA=a=>Math.hypot(a._x-mx,(a._y-45)-my);const hit=CS.armies.filter(a=>!a.anim&&a._x!=null&&dA(a)<58).sort((a,b)=>dA(a)-dA(b))[0];
+ const dA=a=>Math.hypot(a._x-mx,(a._y-45)-my);const hit=CS.armies.filter(a=>!a.anim&&a._x!=null&&dA(a)<58).sort((a,b)=>a.prov===b.prov?(b.o==='caelan')-(a.o==='caelan'):dA(a)-dA(b))[0];
  const sa=CSEL&&CS.armies.find(a=>a.id===CSEL);const pi=cProvAt(mx,my);
  // tapping another of your own armies while one is selected: offer to merge, choosing the units
  if(sa&&sa.o==='caelan'&&hit&&hit.o==='caelan'&&hit!==sa&&(hit.prov===sa.prov||CADJ[PI[sa.prov]].has(PI[hit.prov]))){buzz();cMergeAsk(sa,hit);return;}
@@ -1426,7 +1426,7 @@ function cTap(ev){if(!CS)return;
  if(sa&&sa.o==='caelan'&&pi>=0&&pi!==PI[sa.prov]&&!(hit&&hit.o==='caelan'&&hit!==sa&&hit.prov!==PROV[pi].id&&dA(hit)<30)){
   if(CADJ[PI[sa.prov]].has(pi)){if(sa.mv){buzz();cToast(sa.name+' has already marched this season.');return;}cMove(sa,PROV[pi].id);return;}
   if(!hit){buzz();cToast(PROV[pi].n+' is too far. An army can only march to a neighbouring region.');}}
- if(hit){CSEL=hit.id;buzz();}else if(pi>=0){const own=CS.armies.find(a=>a.prov===PROV[pi].id&&!a.anim);CSEL=own?own.id:null;}else CSEL=null;cPanel();}
+ if(hit){CSEL=hit.id;buzz();}else if(pi>=0){const own=CS.armies.find(a=>a.prov===PROV[pi].id&&!a.anim&&a.o==='caelan')||CS.armies.find(a=>a.prov===PROV[pi].id&&!a.anim);CSEL=own?own.id:null;}else CSEL=null;cPanel();}
 async function cMergeAsk(src,dst){const near=src.prov!==dst.prov;
  const v=await cDlg(src.name+' and '+dst.name,'What do you want '+src.name+' to do?',[['Merge into '+dst.name,'m','pri'],['Select '+dst.name+' instead','s'],['Cancel','x']]);
  if(v==='s'){CSEL=dst.id;cPanel();return;}if(v!=='m')return;
@@ -1446,15 +1446,15 @@ async function cMergeAsk(src,dst){const near=src.prov!==dst.prov;
 function cMergeInto(src,dst){while(src.u.length&&dst.u.length<10)dst.u.push(src.u.shift());if(!src.u.length){CS.armies=CS.armies.filter(z=>z!==src);CSEL=dst.id;}
  const gen=dst.u.findIndex(x=>x.t==="General's guard");if(gen>0)dst.u.unshift(dst.u.splice(gen,1)[0]);if(dst.name!=="Caelan's army"&&dst.u.some(x=>x.t==="General's guard"))dst.name="Caelan's army";
  cToast(src.u.length?'Armies merged; '+src.u.length+' units did not fit (10 is the most).':'Armies merged.');cSave();cPanel();}
-async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===pid&&x.o!=='caelan'),ko=fo?fo.o:CS.prov[pid];if(isNation(ko)&&!CS.p2.war[ko]&&!(await p2Declare(ko)))return;await lentReturn();if(!CS.armies.includes(a))return;}
- let foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan');CSEL=a.id;
- if(foe.length){const f=foe[0],P=PROV[PI[pid]],th=power(a)+cNearby(pid,a).filter(z=>!z.mv).reduce((q,z)=>q+power(z),0);
+async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)),ko=fo?fo.o:CS.prov[pid];if(isNation(ko)&&!CS.p2.war[ko]&&!(await p2Declare(ko)))return;await lentReturn();if(!CS.armies.includes(a))return;}
+ let foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x));CSEL=a.id;
+ if(foe.length){const f=foe[0],P=PROV[PI[pid]],th=power(a)+cNearby(pid,a,f.o).filter(z=>!z.mv).reduce((q,z)=>q+power(z),0);
   const w=!inOwnWalls(f)&&f.o!=='ormana'&&power(f)<power(a)*.6&&wallsNear(f,f.o).filter(q=>q.id!==a.prov)[0];
   if(w){await cDlg(f.name+' falls back',f.name+' will not meet you in the open field. It falls back behind the walls of '+w.n+'.',[['Continue','ok','pri']]);CBUSY=true;await sgJoin(f,w.id);CBUSY=false;cRender();}
   else if(Math.random()<surrOdds(f,th)){a.mv=true;await armySurr(f,'As your army comes over the hill, '+f.name+' sees it cannot win. A rider comes out under a white cloth.',a);}
-  foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan');}
+  foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x));}
  if(foe.length){const f=foe[0],r=power(a)/(power(a)+power(f));
-  const near=cNearby(pid,a).filter(z=>!z.mv),efar=cFoeNear(pid,f),ep=power(f)+efar.reduce((q,z)=>q+power(z),0),tot=armyMen(a)+near.reduce((q,z)=>q+armyMen(z),0),r2=(power(a)+near.reduce((q,z)=>q+power(z),0));const rr=r2/(r2+ep);
+  const near=cNearby(pid,a,f.o).filter(z=>!z.mv),efar=cFoeNear(pid,f),ep=power(f)+efar.reduce((q,z)=>q+power(z),0),tot=armyMen(a)+near.reduce((q,z)=>q+armyMen(z),0),r2=(power(a)+near.reduce((q,z)=>q+power(z),0));const rr=r2/(r2+ep);
   const r1=power(a)/(power(a)+ep),v=await cDlg('Attack '+f.name+'?','Your '+armyMen(a)+' men against '+armyMen(f)+'.'+(efar.length?' <b style="color:#ff8a6e">Enemy reinforcements will join them: '+efar.map(z=>z.name+(z.o!==f.o?' ('+OWN[z.o].n+')':'')+', '+armyMen(z)+' men').join('; ')+'.</b>':'')+' Odds: '+(r1>.6?'in your favour':r1>.45?'even':'against you')+'.'+(near.length?' With all reinforcements: '+tot+' men, odds '+(rr>.6?'in your favour':rr>.45?'even':'against you')+'.':'')+(PROV[PI[pid]].walls?' Their army is behind the walls of '+PROV[PI[pid]].n+'. <b>Storm</b> the walls now, or <b>besiege</b> the city and starve them out: its granary holds about '+sgLeft(pid)+' season'+(sgLeft(pid)===1?'':'s')+' of food for the men inside.':'')+cRfHtml(near,true),[[PROV[PI[pid]].walls?'Storm the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],...(PROV[PI[pid]].walls&&CS.prov[pid]===f.o?[[isBesieged(pid)?'Keep up the siege':'Besiege (starve them out)','siege']]:[]),['Cancel','no']]);
   if(v==='no')return;
   if(v==='siege'){a.mv=true;CS.sg=CS.sg||{};if(!isBesieged(pid))CS.sg[pid]={a:a.id,h:0};else CS.sg[pid].a=a.id;cRender();cToast('You lay siege to '+PROV[PI[pid]].n+'. Keep this army next to the city.');cSave();cPanel();return;}const rf=near.length?cRfPick():[];a.mv=true;rf.forEach(z=>z.mv=true);await cBattle(a,f,pid,v==='auto',true,rf);}
@@ -1463,11 +1463,16 @@ async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===
  await broFallQ();cPanel();cSave();cCheckEnd();}
 function cToast(t){toast(t);}
 // ---- battles ----
-function isAllyArmy(z){return CS.part===2&&CS.p2&&CS.p2.ally&&CS.p2.ally[z.o]&&!CS.p2.war[z.o];}
+function isPasser(z){return isAllyArmy(z)&&CS.prov[z.prov]!==z.o;}
+// at peace and fighting Ormana, or sworn to Arden through Queen Maren
+function sworn(o){return !!(CS.part===2&&CS.p2&&o==='yova'&&CS.p2.wed&&!CS.p2.war.yova);}
+function isAllyArmy(z){return !!(CS.part===2&&CS.p2&&(sworn(z.o)||CS.p2.ally&&CS.p2.ally[z.o])&&!CS.p2.war[z.o]);}
+// only a sworn ally fights your other wars; everyone else joins you against Ormana alone
+function helpsVs(z,foe){return isAllyArmy(z)&&(foe==='ormana'||sworn(z.o));}
 function foeSide(a,b){if(a===b)return true;if(CS.part!==2||!CS.p2)return false;const P=CS.p2;if(isNation(a)&&isNation(b))return !!(P.coal&&P.war[a]&&P.war[b]);return false;}
 function cFoeNear(pid,foe){return CS.armies.filter(z=>z!==foe&&z.o!=='caelan'&&!isAllyArmy(z)&&!z.anim&&z.u.length&&foeSide(z.o,foe.o)&&(z.prov===pid||CADJ[PI[pid]].has(PI[z.prov]))).slice(0,2);}
-function cNearby(pid,main){return CS.armies.filter(z=>z!==main&&(z.o==='caelan'||isAllyArmy(z))&&!z.anim&&z.prov!==pid&&CADJ[PI[pid]].has(PI[z.prov])&&z.u.length);}
-function cRfHtml(list,attack){if(!list.length)return '';return '<div style="margin-top:8px"><b>Reinforcements</b> nearby'+(attack?' (they use up their move)':'')+':'+list.map(z=>'<label style="display:block;margin:4px 0"><input type="checkbox" class="rf" value="'+z.id+'" checked> '+z.name+(z.o!=='caelan'?' ('+OWN[z.o].n+', allied)':'')+' at '+PROV[PI[z.prov]].n+' · '+armyMen(z)+' men</label>').join('')+'</div>';}
+function cNearby(pid,main,foe){return CS.armies.filter(z=>z!==main&&(z.o==='caelan'||helpsVs(z,foe))&&!z.anim&&z.prov!==pid&&CADJ[PI[pid]].has(PI[z.prov])&&z.u.length);}
+function cRfHtml(list,attack){if(!list.length)return '';return '<div style="margin-top:8px"><b>Reinforcements</b> nearby'+(attack?' (they use up their move)':'')+':'+list.map(z=>'<label style="display:block;margin:4px 0"><input type="checkbox" class="rf" value="'+z.id+'" checked> '+z.name+(z.o!=='caelan'?' ('+OWN[z.o].n+(sworn(z.o)?', your ally)':', also at war with Ormana)'):'')+' at '+PROV[PI[z.prov]].n+' · '+armyMen(z)+' men</label>').join('')+'</div>';}
 function cRfPick(){return (window._rf||[]).map(id=>CS.armies.find(z=>z.id===id)).filter(Boolean);}
 
 // the parley with the Iron Mask, before the first battle with his own host
@@ -1808,9 +1813,10 @@ async function cEndTurn0(){if(CBUSY)return;CBUSY=true;CSEL=null;cPanel();await l
  await cEvents();repDecay();await partOneThreads();await storyEv();cCheckEnd();}
 function cPath(from,goal){const prev={},q=[PI[from]],seen=new Set(q);while(q.length){const c=q.shift();if(goal(c))break;for(const n of CADJ[c])if(!seen.has(n)){seen.add(n);prev[n]=c;q.push(n);}}
  let t=[...seen].find(goal);if(t==null)return null;while(prev[t]!=null&&prev[t]!==PI[from])t=prev[t];return PROV[t].id;}
-async function cAI(a){if(a.o==='rebels')return;if(a.o==='ormana'&&a.name==='Maskhold guard'){if(a.prov!=='maskhold'){const st=cPath(a.prov,c=>PROV[c].id==='maskhold');if(st&&!CS.armies.some(z=>z.prov===st&&z.o!=='ormana'))await cWalk(a,st);}return;}if(CS.part===2){if(isNation(a.o)&&!CS.p2.war[a.o])return;}else{if(a.o==='osric'&&CS.turn<4)return;if(a.o==='bran'&&CS.turn<3)return;if(a.o==='varen'&&CS.turn<3)return;}const mine=CS.armies.filter(x=>x.o==='caelan');
+async function cAI(a){if(a.o==='rebels')return;if(a.o==='ormana'&&a.name==='Maskhold guard'){if(a.prov!=='maskhold'){const st=cPath(a.prov,c=>PROV[c].id==='maskhold');if(st&&!CS.armies.some(z=>z.prov===st&&z.o!=='ormana'))await cWalk(a,st);}return;}if(CS.part===2){if(isNation(a.o)&&!CS.p2.war[a.o]){if(CS.p2.orm===1)await ormFight(a);return;}}else{if(a.o==='osric'&&CS.turn<4)return;if(a.o==='bran'&&CS.turn<3)return;if(a.o==='varen'&&CS.turn<3)return;}const mine=CS.armies.filter(x=>x.o==='caelan');
  if(CS.sg&&Object.values(CS.sg).some(s=>s.a===a.id))return;
  if(await aiSally(a))return;
+ if(CS.part===2&&CS.p2.orm===1&&isNation(a.o)&&await ormFight(a))return;
  if(await aiShelter(a))return;
  const bold=CS.part===2?(a.o==='ormana'?.8:isNation(a.o)?1.0:1.15):(CS.turn<6?1.15:a.o==='bran'?.95:a.o==='varen'?1.05:1.0);
  for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id,t=mine.find(m=>m.prov===pid);
@@ -1819,7 +1825,7 @@ async function cAI(a){if(a.o==='rebels')return;if(a.o==='ormana'&&a.name==='Mask
   if(t&&power(a)>=power(t)*bold){
   const safe=[...CADJ[j2]].map(k=>PROV[k].id).filter(q=>CS.prov[q]==='caelan'&&!isBesieged(q)&&!CS.armies.some(z=>z.prov===q&&z.o!=='caelan')&&q!==a.prov).sort((x,y)=>(PROV[PI[y]].walls?1:0)-(PROV[PI[x]].walls?1:0));const sw=safe.length&&PROV[PI[safe[0]]].walls;
   const rr=power(t)/(power(t)+power(a)),odds=rr>.6?'in your favour':rr>.45?'even':'against you';
-  const v=await cDlg(OWN[a.o].n+' attacks!',a.name+' marches on your army at '+PROV[j2].n+'. '+armyMen(a)+' men against your '+armyMen(t)+'. Odds: '+odds+'.<br><br>'+(safe.length?'<b>Retreat</b>: your army falls back '+(sw?'behind the walls of ':'to ')+PROV[PI[safe[0]]].n+'. The rearguard loses about 1 man in 10, and '+PROV[j2].n+' falls to '+OWN[a.o].n+'.':'<b>No retreat possible</b>: there is no safe province of yours next to '+PROV[j2].n+'.')+cRfHtml(cNearby(pid,t),false),
+  const v=await cDlg(OWN[a.o].n+' attacks!',a.name+' marches on your army at '+PROV[j2].n+'. '+armyMen(a)+' men against your '+armyMen(t)+'. Odds: '+odds+'.<br><br>'+(safe.length?'<b>Retreat</b>: your army falls back '+(sw?'behind the walls of ':'to ')+PROV[PI[safe[0]]].n+'. The rearguard loses about 1 man in 10, and '+PROV[j2].n+' falls to '+OWN[a.o].n+'.':'<b>No retreat possible</b>: there is no safe province of yours next to '+PROV[j2].n+'.')+cRfHtml(cNearby(pid,t,a.o),false),
    [['Fight the battle','fight','pri'],['Auto-resolve','auto'],[sw?'Retreat behind the walls':'Retreat','ret',safe.length?'':'dis']]);
   if(v==='ret'){t.u.forEach(x=>{x.n=Math.max(1,Math.round(x.n*(.86+Math.random()*.08)));});const to=safe[0];
    await cWalk(t,to);const mate=CS.armies.find(z=>z!==t&&z.o==='caelan'&&z.prov===to);if(mate)cMergeInto(t,mate);
@@ -2306,26 +2312,44 @@ async function p2Declare(k){if(CS.p2.war[k])return true;
   setTimeout(()=>p2Say('Trevelle is at war with you. Take Trevelle’s six regions, and above all King Aldous’s capital, Aldmoor. Their mines will pay for what comes next.'),400);}
  else{addH(-5);for(const n of NATIONS)if(n!==k)CS.gw[n]=Math.max(0,CS.gw[n]-10);}cSave();cRender();return true;}
 // AI for nations, rebels and Ormana in Part 2
-function aiClash(A,D,pid){const wall=PROV[PI[pid]].walls&&CS.prov[pid]===D.o?1.2:1,pa=power(A)*(.85+Math.random()*.3),pb=power(D)*(.85+Math.random()*.3)*wall,win=pa>pb,r=Math.min(pa,pb)/Math.max(pa,pb);
+function aiClash(A,D,pid,help){const wall=PROV[PI[pid]].walls&&CS.prov[pid]===D.o?1.2:1,pa=(power(A)+(help||0))*(.85+Math.random()*.3),pb=power(D)*(.85+Math.random()*.3)*wall,win=pa>pb,r=Math.min(pa,pb)/Math.max(pa,pb);
  const cut=(a,f)=>a.u.forEach(x=>{x.n=Math.max(0,Math.round(x.n*(1-f*(.7+Math.random()*.6))));});const W=win?A:D,L=win?D:A;cut(W,.15+.3*r);cut(L,.55+.3*(1-r));
  [W,L].forEach(z=>z.u=z.u.filter(x=>x.n>0));
  if(L.u.length&&power(L)>80){const back=[...CADJ[PI[L.prov]]].map(j=>PROV[j].id).find(q=>CS.prov[q]===L.o&&!CS.armies.some(z=>z.prov===q&&z!==L));if(back&&L===D)L.prov=back;else if(L===D)CS.armies=CS.armies.filter(z=>z!==L);}
  else CS.armies=CS.armies.filter(z=>z!==L);
  if(win){A.prov=pid;CS.prov[pid]=A.o;}
  cToast(OWN[W.o].n+' defeats '+OWN[L.o].n+' at '+PROV[PI[pid]].n+'.');cRender();}
-async function allyAI(a){const adj=[...CADJ[PI[a.prov]]].map(j=>PROV[j]);
- for(const p of adj){const e=CS.armies.find(z=>z.prov===p.id&&z.o==='ormana');if(e&&power(a)>=power(e)*.8){aiClash(a,e,p.id);return;}}
- for(const p of adj){if(CS.prov[p.id]==='ormana'&&!CS.armies.some(z=>z.prov===p.id)){await cWalk(a,p.id);CS.prov[p.id]=a.o;cRender();cToast(OWN[a.o].n+' retakes '+p.n+' from Ormana.');return;}}
- const step=cPath(a.prov,c=>CS.prov[PROV[c].id]==='ormana'&&!PROV[c].isl);if(step&&!CS.armies.some(z=>z!==a&&z.prov===step)&&CS.prov[step]===a.o){await cWalk(a,step);}}
-async function p2AI(a){const o=a.o;if(CS.p2.ally&&CS.p2.ally[o]&&!CS.p2.war[o]){await allyAI(a);return 'done';}if(isNation(o)&&!CS.p2.war[o])return 'skip';
- if(o==='ormana'&&CS.p2.ally){for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2],e=CS.armies.find(z=>z.prov===p.id&&CS.p2.ally[z.o]&&!CS.p2.war[z.o]);if(e&&power(a)>=power(e)*.9){aiClash(a,e,p.id);return 'done';}}
-  for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2];const ow=CS.prov[p.id];if(CS.p2.ally[ow]&&!CS.armies.some(z=>z.prov===p.id)&&!p.isl){await cWalk(a,p.id);CS.prov[p.id]='ormana';cRender();cToast('Ormana takes '+p.n+' from '+OWN[ow].n+'.');return 'done';}}}
+// Ormana is every kingdom's enemy, whether or not that kingdom is at peace with Arden
+function ormHelp(pid,not){return CS.armies.filter(z=>z!==not&&isNation(z.o)&&z.u.length&&CADJ[PI[pid]].has(PI[z.prov])).reduce((q,z)=>q+power(z)*.6,0);}
+function mayPass(o,pid){const w=CS.prov[pid];return w===o||(isNation(w)&&w!==o)||(w==='caelan'&&!CS.p2.war[o]);}
+function marchTo(a,goal){const st=PI[a.prov],prev={},q=[st],seen=new Set([st]);while(q.length){const c=q.shift();if(c!==st&&goal(PROV[c])){let t=c;while(prev[t]!==st)t=prev[t];return PROV[t].id;}
+  for(const n of CADJ[c]){const p=PROV[n];if(seen.has(n))continue;if(!goal(p)&&!mayPass(a.o,p.id))continue;if(c===st&&CS.armies.some(z=>z!==a&&z.prov===p.id))continue;seen.add(n);prev[n]=c;q.push(n);}}return null;}
+function ormFreed(a,pid){const L=CS.p2.last||{},was=L[pid],n=PROV[PI[pid]].n;
+ if(!CS.p2.war[a.o]&&was&&was!==a.o&&(was==='caelan'||(isNation(was)&&natProvs(was).length))){CS.prov[pid]=was;cToast(OWN[a.o].n+' drives Ormana out of '+n+(was==='caelan'?' and gives it back to Arden.':'.'));}
+ else{CS.prov[pid]=a.o;cToast(OWN[a.o].n+' takes '+n+' from Ormana.');}cRender();}
+async function ormFight(a){if(!a.u.length)return false;const adj=[...CADJ[PI[a.prov]]].map(j=>PROV[j]).filter(p=>!p.isl);
+ const near=adj.map(p=>CS.armies.find(z=>z.prov===p.id&&z.o==='ormana')).filter(Boolean).sort((x,y)=>power(x)-power(y));
+ for(const e of near){const pid=e.prov,help=ormHelp(pid,a);if(power(a)+help>=power(e)*.8){aiClash(a,e,pid,help);if(CS.armies.includes(a)&&a.prov===pid)ormFreed(a,pid);return true;}}
+ for(const p of adj)if(CS.prov[p.id]==='ormana'&&!CS.armies.some(z=>z.prov===p.id)){await cWalk(a,p.id);ormFreed(a,p.id);return true;}
+ if(near.length)return true; // too strong alone: hold here and wait for help
+ if(ormMain().length){const st=marchTo(a,p=>!p.isl&&CS.prov[p.id]==='ormana');if(!st||CS.prov[st]==='ormana')return false;await cWalk(a,st);return true;}
+ if(!CS.p2.war[a.o]&&CS.prov[a.prov]!==a.o){const st=marchTo(a,p=>CS.prov[p.id]===a.o);if(st)await cWalk(a,st);return true;}
+ return false;}
+// every season of the Ormana war: kingdoms at peace with Arden join it, and we note who holds what
+function ormJoin(){const P=CS.p2;if(P.orm!==1)return;P.ally=P.ally||{};P.last=P.last||{};for(const p of PROV)if(CS.prov[p.id]!=='ormana')P.last[p.id]=CS.prov[p.id];
+ for(const k of NATIONS){if(P.war[k]||!natProvs(k).length||P.gone[k]==='conq')continue;const nw=!P.ally[k];P.ally[k]=1;
+  if(nw)CS.bs[k]=(CS.bs[k]||0)+1200;
+  if((nw||!P.ormJ)&&!natArmies(k).length){const seat=natProvs(k).find(p=>p.seat===k)||natProvs(k)[0];if(!CS.armies.some(z=>z.prov===seat.id))mkArmy(k,seat.id,OWN[k].n+"'s host",NARMY[k]);}
+  if(nw)cToast(OWN[k].n+' joins the war against Ormana.');}P.ormJ=1;}
+async function p2AI(a){const o=a.o;if(isNation(o)&&!CS.p2.war[o])return 'skip';
+ if(o==='ormana'){for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2],e=CS.armies.find(z=>z.prov===p.id&&isNation(z.o));if(e&&!CS.armies.some(z=>z.prov===p.id&&z.o==='caelan')&&power(a)>=power(e)*.9){aiClash(a,e,p.id);return 'done';}}
+  for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2];const ow=CS.prov[p.id];if(isNation(ow)&&!CS.armies.some(z=>z.prov===p.id)&&!p.isl){await cWalk(a,p.id);CS.prov[p.id]='ormana';cRender();cToast('Ormana takes '+p.n+' from '+OWN[ow].n+'.');return 'done';}}}
  const mine=CS.armies.filter(x=>x.o==='caelan');const bold=o==='ormana'?.8:isNation(o)?1.0:1.15;
  for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id,t=mine.find(m=>m.prov===pid);if(t&&power(a)>=power(t)*bold)return 'fight';}
  for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id;if(CS.prov[pid]==='caelan'&&!mine.some(m=>m.prov===pid)&&power(a)>180){await cWalk(a,pid);CS.prov[pid]=o;cRender();cToast(OWN[o].n+' takes '+PROV[j2].n+'!');return 'done';}}
- if(power(a)>260||o==='ormana'){const step=cPath(a.prov,c=>CS.prov[PROV[c].id]==='caelan');if(step&&!mine.some(m=>m.prov===step)&&!CS.armies.some(z=>z!==a&&z.prov===step&&z.o!==o)){await cWalk(a,step);if(CS.prov[step]==='caelan'){CS.prov[step]=o;cRender();}}}
+ if(power(a)>260||o==='ormana'){const step=cPath(a.prov,c=>CS.prov[PROV[c].id]==='caelan'||(o==='ormana'&&isNation(CS.prov[PROV[c].id])));if(step&&!mine.some(m=>m.prov===step)&&!CS.armies.some(z=>z!==a&&z.prov===step&&z.o!==o)){await cWalk(a,step);if(CS.prov[step]==='caelan'){CS.prov[step]=o;cRender();}}}
  return 'done';}
-async function p2Turn(){const P=CS.p2;
+async function p2Turn(){const P=CS.p2;ormJoin();
  // recruiting and refilling for everyone at war with Arden
  const foes=[...NATIONS.filter(k=>P.war[k]||(P.ally&&P.ally[k])),'ormana',...['osric','bran','varen'].filter(o=>CS.bros[o]==='free')];
  for(const o of foes){const ar=natArmies(o);for(const a of ar){if(a.u.length<10){const pick=NPICK[o],t=pick[(Math.random()*pick.length)|0];if((CS.bs[o]||0)>=COST[t]){CS.bs[o]-=COST[t];a.u.push(U(t));}}
@@ -2371,7 +2395,7 @@ async function p2Landing(){const P=CS.p2;P.orm=1;PIX=null;CIMG=null;
  if(!CS.armies.some(a=>a.prov==='maskhold'))mkArmy('ormana','maskhold','Maskhold guard',[["General's guard"],['Ormana footmen'],['Ormana footmen'],['Steppe archers'],['Masked nobles']]);
  cRender();cSave();
  await p2Scene([{img:'ethrann',fx:['spray','mist'],cam:[.5,.55,1.0,.5,.5,1.15],t:'Black sails',x:'Out of the morning mist come the black-sailed ships of Ormana. Their riders wear steel faces that never change, and every man of them wears the same black cloak. They have come to take back their old empire.',bg:'sand',tint:'rgba(0,0,0,.55)'},
-  {img:P.holm?'gather':'holm',fx:['dust'],cam:[.5,.5,1.05,.5,.5,1.12],t:'Gather everything',x:allies.length?'Not every kingdom will kneel to Ormana. '+allies.map(k=>OWN[k].n).join(', ')+(allies.length>1?' march':' marches')+' against the invaders on '+(allies.length>1?'their':'its')+' own fronts. Gather every man you have, drive Ormana back into the sea, then follow them across it.':'No kingdom is left to stand beside you. You will fight on every shore alone. Gather every man you have, drive Ormana back into the sea, then follow them across it.',bg:'grass',tint:'rgba(20,10,0,.5)'},
+  {img:P.holm?'gather':'holm',fx:['dust'],cam:[.5,.5,1.05,.5,.5,1.12],t:'Gather everything',x:allies.length?'Not every kingdom will kneel to Ormana. '+allies.map(k=>OWN[k].n).join(', ')+(allies.length>1?' march':' marches')+' against the invaders on '+(allies.length>1?'their':'its')+' own fronts. '+(NATIONS.some(k=>P.war[k]&&natProvs(k).length)?'Even the kingdoms at war with you have turned their spears on the black sails. ':'')+'Gather every man you have, drive Ormana back into the sea, then follow them across it.':NATIONS.some(k=>P.war[k]&&natProvs(k).length)?'No kingdom will stand beside you, but Ormana is their enemy too, and they will fight it on their own shores. Gather every man you have, drive Ormana back into the sea, then follow them across it.':'No kingdom is left to stand beside you. You will fight on every shore alone. Gather every man you have, drive Ormana back into the sea, then follow them across it.',bg:'grass',tint:'rgba(20,10,0,.5)'},
   {t:voice(),x:'“My lord, war is upon us. War such as Ethrann has never seen. The odds are not in your favour. Should you win, men will say you were lucky. But you and I, my lord, will know it was not luck.”',bg:'dirt',tint:'rgba(0,0,0,.6)'}]);
  p2Say('Ormana has landed at '+L.slice(0,3).map(q=>PROV[PI[q]].n).join(', ')+', and more ships will follow. Their masked nobles are the deadliest riders in the world. Destroy every Ormana army, including the waves still at sea, then sail across and take Maskhold, their capital. You have thirty-two seasons.');}
 async function p2Coalition(){const P=CS.p2;P.coal=CS.turn;const mem=NATIONS.filter(k=>!P.gone[k]&&natProvs(k).length&&!(k==='yova'&&P.wed));
@@ -2404,7 +2428,7 @@ function natFallen(k){const n=OWN[k].n,L=[{img:'natfall_'+k,fx:['dust','embers']
 function natPeace(k,x){return sceneHere([{img:'natpeace_'+k,fx:['dust','birds'],cam:[.5,.5,1.04,.5,.48,1.14],t:'Envoys from '+OWN[k].n,x,bg:'grass',tint:'rgba(20,15,0,.35)'}]);}
 async function p2Check(){const P=CS.p2;if(!P||CS.done)return;
  // conquered kingdoms
- for(const k of NATIONS){if(P.gone[k])continue;if(!natProvs(k).length){P.gone[k]='conq';P.war[k]=0;CS.armies=CS.armies.filter(a=>a.o!==k);const seatP=PROV2.find(q=>q.seat===k),byMe=!seatP||CS.prov[seatP.id]==='caelan'||PROV.filter(q=>q.o===k).some(q=>CS.prov[q.id]==='caelan');
+ for(const k of NATIONS){if(P.gone[k]==='conq'||(P.gone[k]&&natProvs(k).length))continue;if(!natProvs(k).length){P.gone[k]='conq';if(P.ally)P.ally[k]=0;P.war[k]=0;CS.armies=CS.armies.filter(a=>a.o!==k);const seatP=PROV2.find(q=>q.seat===k),byMe=!seatP||CS.prov[seatP.id]==='caelan'||CS.prov[seatP.id]!=='ormana'&&PROV.filter(q=>q.o===k).some(q=>CS.prov[q.id]==='caelan');
    if(!byMe){cToast(OWN[k].n+' has fallen to '+OWN[CS.prov[seatP.id]].n+'.');continue;}
    await natFallen(k);
    if(k==='trevelle'){P.plotT=0;const v=await cDlg('King Aldous','Aldmoor has fallen and King Aldous is brought before you in chains. He asks only why.',[['Imprison him','jail','pri'],['Exile him','exile'],['Execute him','exec']]);P.aldous=v;
@@ -2418,7 +2442,7 @@ async function p2Check(){const P=CS.p2;if(!P||CS.done)return;
  // Holm captured
  if(P.holm&&!P.holm.done&&!CS.armies.some(a=>a.id===P.holm.army)){P.holm.done=1;const v=await cDlg('Marshal Holm is taken','Your old marshal is brought before you, wounded but unbowed. “I served your father’s blood,” he says. “Do what you must.”',[['Spare him','spare','pri'],['Execute him','exec']]);P.holm.fate=v;if(v==='exec')deed(-10,10);else deed(8,-3);await noted(v==='exec'?'defeat':'holmdefects',v==='exec'?'Marshal Holm dies as a soldier, standing. The men he trained watch in silence.':'Marshal Holm is sent home to his estates under guard. He does not thank you, and you did not expect him to.');}
  const conq=NATIONS.filter(k=>P.gone[k]==='conq').length;
- if(!P.coal&&conq>=2)await p2Coalition();
+ if(!P.coal&&!P.orm&&conq>=2)await p2Coalition();
  if(P.coal&&!P.coalDone&&!NATIONS.some(k=>P.war[k])&&!['osric','bran','varen'].some(o=>CS.bros[o]==='free')){P.coalDone=CS.turn;
   await cDlg('The coalition is broken','The last of the coalition lays down its arms. Arden is the strongest power on the mainland, but it is exhausted. Arden has time now to rebuild before whatever comes next.',[['Continue','ok','pri']]);}
  if(P.orm===1&&!natArmies('ormana').length&&CS.prov.maskhold&&CS.prov.maskhold!=='ormana')await p2End();
@@ -2493,9 +2517,9 @@ async function marenOffer(){const P=CS.p2;if(P.marenOffer||P.wed||!marenAlive()|
  await sceneHere([{img:'natpeace_yova',fx:['dust','birds'],cam:[.5,.5,1.04,.5,.48,1.14],t:'Envoys from Yova',x:'Envoys of Yova ride in under a flag of truce, carrying a letter sealed with Queen Maren’s own ring. Every tale of you that reaches the Deepwood speaks of honour. The queen offers you her hand, and Yova with it.',bg:'grass',tint:'rgba(20,15,0,.35)'}]);
  const v=await cDlg('Queen Maren’s offer','Betroth yourself to Queen Maren and Yova becomes your ally for good. She will marry you when the wars are over. '+(P.war.yova?'The war with Yova ends at once. ':'')+'The betrothal feast costs 500 silver.',[['Accept her hand','yes','pri'],['Decline politely','no']]);
  if(v==='yes')await marenWed('offer');else{CS.gw.yova=Math.max(0,(CS.gw.yova||0)-10);cToast('Maren’s envoys ride home. She does not offer twice.');}}
-async function p2Diplo(){const P=CS.p2;const peace=NATIONS.filter(k=>!P.gone[k]&&!P.war[k]),war=NATIONS.filter(k=>P.war[k]&&(P.coal||k!=='trevelle'));
+async function p2Diplo(){const P=CS.p2;const peace=NATIONS.filter(k=>!P.gone[k]&&!P.war[k]&&natProvs(k).length),war=NATIONS.filter(k=>P.war[k]&&natProvs(k).length&&(P.coal||k!=='trevelle'));
  const rows=peace.map(k=>'<div class="gw"><b>'+OWN[k].n+'</b><span class="bar"><i style="width:'+CS.gw[k]+'%;background:'+(CS.gw[k]<25?'#d33':CS.gw[k]<50?'#e9a21a':'#4cba58')+'"></i></span><span>'+CS.gw[k]+'</span></div>').join('');
- const st=NATIONS.map(k=>OWN[k].n+': '+(P.gone[k]==='conq'?'conquered':P.gone[k]==='surr'?(P.treaty&&P.treaty[k]?'at peace (treaty)':'at peace (surrendered)'):P.war[k]?'<b style="color:#d33">at war</b>':'at peace')).join('<br>');
+ const st=NATIONS.map(k=>OWN[k].n+': '+(!natProvs(k).length?'<b style="color:#e8c766">'+(q=>q&&CS.prov[q.id]==='ormana'?'fallen to Ormana':'conquered')(PROV.find(q=>q.seat===k))+'</b>':P.war[k]?'<b style="color:#d33">at war</b>'+(P.orm===1?' (also fighting Ormana)':''):sworn(k)?'<b style="color:#6fce7c">your ally</b> (Queen Maren’s oath)':P.orm===1?'at peace, not an ally. Helps you only against Ormana':P.gone[k]==='surr'?(P.treaty&&P.treaty[k]?'at peace (treaty)':'at peace (surrendered)'):P.war[k]?'<b style="color:#d33">at war</b>':'at peace')).join('<br>');
  const v=await cDlg('Kingdoms',st+'<br><br>'+(peace.length?'Arden pays no more tribute. A gift of 100 grain still raises a kingdom’s goodwill by 20.'+rows:'')+(war.length?'<br>Bribe a coalition member to leave the war. The price depends on its size, and every bribe you pay makes the next one cost half as much again.<br>'+war.map(k=>OWN[k].n+' ('+natProvs(k).length+' regions): '+bribeS(k).toLocaleString()+' silver or '+bribeG(k).toLocaleString()+' grain').join('<br>'):'')+'<br>Silver: '+(CS.silver|0)+' · Grain: '+(CS.grain|0),
   [...peace.map(k=>['Gift grain to '+OWN[k].n,'g:'+k,CS.grain>=100?'':'dis']),...(marenCan()?[['Ask for Queen Maren’s hand (feast: 500 silver)','m:yova',CS.silver>=500?'':'dis']]:[]),...war.map(k=>['Offer peace to '+OWN[k].n,'p:'+k]),...war.map(k=>['Bribe '+OWN[k].n+' ('+bribeS(k).toLocaleString()+' silver)','s:'+k,CS.silver>=bribeS(k)?'':'dis']),...war.map(k=>['Bribe '+OWN[k].n+' ('+bribeG(k).toLocaleString()+' grain)','r:'+k,CS.grain>=bribeG(k)?'':'dis']),['Close','no']]);
  if(!v||v==='no')return;const [t,k]=v.split(':');
