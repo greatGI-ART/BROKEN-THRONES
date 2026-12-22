@@ -70,6 +70,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Allied units fight in their own colours (`banOf`, `sprU`, `teamS`).
 - Pictures waiting (stand-ins in SCALIAS): plea_yova, recall, saved, council, onebanner, fs_stand. The pardon picture also needs redoing because Osric looks slim.
 
+- Surrender (build 85): accepting gives Honour +2, refusing gives Dread +4 and Honour -2.
+- Ending pictures still to come (stand-ins in SCALIAS): te_slain, te_spared, x_people, te_traitor. thorne1 needs a new face because Thorne looks like Caelan.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
