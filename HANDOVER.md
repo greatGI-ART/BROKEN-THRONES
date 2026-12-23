@@ -68,12 +68,18 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Kingdoms in danger (build 84): `helpTurn`, `danger`, `callEv`, `recallEv`. A kingdom about to be overrun calls on Caelan through King's business and offers silver or land it really has; Yova offers Maren's hand against Ormana. Promises live in `CS.p2.plg` (four seasons). Council kingdoms call their soldiers home instead and send survivors back when safe (`CS.p2.rec`).
 - Friendly roads: `guest(k)` lets Arden march through sworn, promised and saved kingdoms without war.
 - Allied units fight in their own colours (`banOf`, `sprU`, `teamS`).
-- Pictures waiting (stand-ins in SCALIAS): plea_yova, recall, saved, council, onebanner, fs_stand. The pardon picture also needs redoing because Osric looks slim.
+- All the pictures for kingdoms in danger, the last stand and the endings are in (build 89). `onebanner` shows the coronation painting on purpose, because any picture that counts kingdoms is wrong once one is defeated.
 
 - Surrender (build 85): accepting gives Honour +2, refusing gives Dread +4 and Honour -2.
-- Ending pictures still to come (stand-ins in SCALIAS): te_slain, te_spared, x_people. Thorne: lean, clean-shaven, grey-blond (build 88). te_mask stays as it is.
+- Thorne: lean, clean-shaven, grey-blond (build 88). te_mask stays as it is.
 
 - One colour look (build 87): 77 paintings were matched to the Iron Mask close-ups and the ship's hold with `tools/grade.py`. Run `grade()` once on every new painting before adding it, and never twice on the same file. The brighter originals are in git history before build 87.
+
+- Build 89: `cDisband` (send a unit home, no refund; guard and allied soldiers excluded) and `lentHome` (send the Trevelle highlanders back: +10 goodwill, kept in `CS.trvHome`, they join Trevelle's army if war comes).
+- Sacking (build 89): `ormSack` runs inside cSave and compares the map with `CS.p2.osk`; every town Ormana takes is sacked for 4 seasons. `isSk(pid)` stops all recruiting and refilling there, for everyone. `CS.p2.oskN` lists sacked towns, and the Iron Mask names them in the ending (`oskNames`).
+- Both councils (the coalition and One Banner) are announced by a herald in the square, never shown.
+- Osric has his own last stand (`fs_stand_o`) and pardon (`pardon_o`) paintings; Bran and Varen use `fs_stand` and `pardon`.
+- When Caelan escapes, the ending stops at the Iron Mask laughing (owner's choice). Holm gets no new pictures.
 
 ## Still to do
 
