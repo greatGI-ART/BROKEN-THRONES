@@ -583,8 +583,8 @@ function drawSiegeOver(){
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(x,y,.4,0,6.283);ctx.fill();ctx.fillStyle='#7d7a72';ctx.beginPath();ctx.arc(x,y-h*.4,.45+h*.012,0,6.283);ctx.fill();}
  if(SG.fx)for(const fx of SG.fx){ctx.fillStyle='rgba(180,170,150,'+fx.t+')';ctx.beginPath();ctx.arc(fx.x,fx.y,2.5*(1.4-fx.t),0,6.283);ctx.fill();}
 }
-function bakeHouses(){tx.save();tx.scale(R,R);
- for(const h of SG.houses){tx.fillStyle='rgba(0,0,0,.35)';tx.fillRect(h.x+1,h.y+1.1,h.w,h.h);
+function bakeHouses(){tx.save();tx.scale(R,R);const snowed=[];
+ for(const h of SG.houses){tx.fillStyle='rgba(0,0,0,.35)';tx.fillRect(h.x+1,h.y+1.1,h.w,h.h);if(isCold())snowed.push(h);
   const rf=art('roof',h.roof>.55?0:(h.roof>.25?1:2));if(rf){if(h.w>=h.h)tx.drawImage(rf,h.x,h.y,h.w,h.h);else dimg(tx,rf,h.x+h.w/2,h.y+h.h/2,h.h,h.w,Math.PI/2);continue;}
   const c=h.roof>.55?['#9a4a32','#7d3a26']:(h.roof>.25?['#a0784a','#80603a']:['#6e6a60','#57534b']);
   const horiz=h.w>=h.h;tx.fillStyle=c[0];tx.fillRect(h.x,h.y,h.w,h.h);tx.fillStyle=c[1];
@@ -592,6 +592,7 @@ function bakeHouses(){tx.save();tx.scale(R,R);
   tx.strokeStyle='rgba(0,0,0,.18)';tx.lineWidth=.08;tx.beginPath();
   if(horiz){for(let x=h.x;x<h.x+h.w;x+=.6){tx.moveTo(x,h.y);tx.lineTo(x,h.y+h.h);}}else{for(let y=h.y;y<h.y+h.h;y+=.6){tx.moveTo(h.x,y);tx.lineTo(h.x+h.w,y);}}tx.stroke();
   tx.strokeStyle='rgba(255,240,210,.35)';tx.lineWidth=.15;tx.beginPath();if(horiz){tx.moveTo(h.x,h.y+h.h/2);tx.lineTo(h.x+h.w,h.y+h.h/2);}else{tx.moveTo(h.x+h.w/2,h.y);tx.lineTo(h.x+h.w/2,h.y+h.h);}tx.stroke();}
+ for(const h of snowed){const v=h.w<h.h,a=v?h.w:h.h;tx.fillStyle='rgba(238,243,250,.62)';tx.fillRect(h.x,h.y,h.w,h.h);tx.fillStyle='rgba(150,168,190,.35)';v?tx.fillRect(h.x+a*.55,h.y,a*.45,h.h):tx.fillRect(h.x,h.y+a*.55,h.w,a*.45);tx.strokeStyle='rgba(70,60,50,.55)';tx.lineWidth=.2;tx.beginPath();v?(tx.moveTo(h.x+a/2,h.y),tx.lineTo(h.x+a/2,h.y+h.h)):(tx.moveTo(h.x,h.y+a/2),tx.lineTo(h.x+h.w,h.y+a/2));tx.stroke();tx.strokeRect(h.x,h.y,h.w,h.h);}
  tx.restore();}
 function siegeInfoAt(wx,wy){if(!SG)return null;
  if(gateHit(wx,wy,1))return SG.gate.hp>0?'Gate · '+Math.ceil(SG.gate.hp)+'/'+SG.gate.max+''+(DEFN()?' · keep men on the wall above it to pour burning oil':' · ram it or batter it with a catapult')+'':'Gate · broken';
@@ -642,6 +643,7 @@ const MAPS=[
   sea:{y0:242,a:12,p:55},river:{x0:225,a1:10,p1:38,a2:5,p2:14,w:5},cross:[{y:118,k:'b'},{y:34,k:'f'}],road:{y0:118,a:5,p:60},
   hills:[[340,68,10,40,40,0],[100,88,7,35,35,0]],forest:[[386,196,20],[56,200,20]]}];
 let MAP=MAPS[0],RG=REG.arden,RHW=6,BSIZE='m';
+let SIEGECOLD=false;const isCold=()=>MODE==='siege'?SIEGECOLD:!!RG.cold;
 function setMap(id){MAP=MAPS.find(m=>m.id===id)||MAPS[0];RG=REG[MAP.reg];RHW=MAP.river?MAP.river.w:6;}
 function riverX(y){const r=MAP.river;return r?r.x0+r.a1*Math.sin(y/r.p1)+r.a2*Math.sin(y/r.p2+1):-1e4;}
 function roadY(x){const r=MAP.road;return r?r.y0+r.a*Math.sin(x/r.p):-1e4;}
@@ -1044,7 +1046,7 @@ function bakeTerrain(){
  if(!TILES.length){for(let y0=0;y0<MH*R;y0+=TS)for(let x0=0;x0<MW*R;x0+=TS){const c=document.createElement('canvas');c.width=Math.min(TS,MW*R-x0);c.height=Math.min(TS,MH*R-y0);TILES.push({x0,y0,w:c.width,h:c.height,c,g:c.getContext('2d')});}}
  tc=true;
  const w=MW*R,h=MH*R,D=new Uint8ClampedArray(w*h*4);
- const sieg=MODE==='siege',G1=sieg?[104,140,66]:RG.pal[0],G2=sieg?[132,154,78]:RG.pal[1],G3=sieg?[88,124,58]:RG.pal[2],FOR=sieg?[62,92,48]:RG.forest,MAR=[92,104,70],MUD=[120,108,78],RD=[188,166,122],RD2=[160,138,98],RK=[128,126,118],BR=[132,98,60],WS=[110,150,176],WD=[44,86,124],FD=[120,160,186];
+ const siege0=MODE==='siege',cold=isCold(),sieg=siege0&&!cold,LR=siege0?REG.terfein:RG,G1=sieg?[104,140,66]:LR.pal[0],G2=sieg?[132,154,78]:LR.pal[1],G3=sieg?[88,124,58]:LR.pal[2],FOR=sieg?[62,92,48]:LR.forest,MAR=[92,104,70],MUD=[120,108,78],RD=[188,166,122],RD2=[160,138,98],RK=[128,126,118],BR=[132,98,60],WS=[110,150,176],WD=[44,86,124],FD=[120,160,186];
  const cn=new Float32Array(MW*MH),cn2=new Float32Array(MW*MH);
  for(let i=0;i<MW*MH;i++){const x=i%MW,y=(i/MW)|0;cn[i]=fb(x/18,y/18);cn2[i]=fb(x/5+40,y/5+40);}
  const cs=(x,y)=>{const x0=Math.max(0,Math.min(MW-2,x|0)),y0=Math.max(0,Math.min(MH-2,y|0)),fx=Math.min(1,x-x0),fy=Math.min(1,y-y0),i=y0*MW+x0;return [cn[i]*(1-fx)*(1-fy)+cn[i+1]*fx*(1-fy)+cn[i+MW]*(1-fx)*fy+cn[i+MW+1]*fx*fy,cn2[i]*(1-fx)*(1-fy)+cn2[i+1]*fx*(1-fy)+cn2[i+MW]*(1-fx)*fy+cn2[i+MW+1]*fx*fy];};
@@ -1067,10 +1069,10 @@ function bakeTerrain(){
    c=mix(c,[170,160,110],Math.max(0,Math.min(.25,(e-6)*.04)));
   }
   if(TX.grass&&TX.dirt&&TX.leaves&&TX.sand){
-   if(t==0||t==1||t==2){const GT=(!sieg&&TX[RG.tex])||TX.grass,a=sm(GT,x,y,15),b2=sm(GT,x*.37+11,y*.37+7,15);const L=(a[0]+a[1]+a[2]+b2[0]+b2[1]+b2[2])/(2*GT.avg);
-    c=mix(c.map(v=>v*(.55+.45*L)),[(a[0]+b2[0])/2,(a[1]+b2[1])/2,(a[2]+b2[2])/2],sieg?.38:RG.tm);
+   if(t==0||t==1||t==2){const GT=(!sieg&&TX[LR.tex])||TX.grass,a=sm(GT,x,y,15),b2=sm(GT,x*.37+11,y*.37+7,15);const L=(a[0]+a[1]+a[2]+b2[0]+b2[1]+b2[2])/(2*GT.avg);
+    c=mix(c.map(v=>v*(.55+.45*L)),[(a[0]+b2[0])/2,(a[1]+b2[1])/2,(a[2]+b2[2])/2],sieg?.38:LR.tm);
     if(t==2&&TX.marsh&&!sieg&&MAP.reg=='yova'){const l=sm(TX.marsh,x,y,12);c=mix(c,l,.6);}
-    else if(t==1&&RG.cold){c=c.map(v=>v*.86);}
+    else if(t==1&&cold){c=c.map(v=>v*.86);}
     else if(t==1){const l=sm(TX.leaves,x,y,5);c=mix(c,[l[0]*.8,l[1]*.85,l[2]*.7],.5);}
     if(t==2){const l=sm(TX.leaves,x,y,5);c=mix(c,[l[0]*.5,l[1]*.6,l[2]*.48],.55);}}
    if(t==6){const d=sm(TX.dirt,x,y,25),d2=sm(TX.dirt,x*.41+3,y*.41+9,25);c=mix(c,[(d[0]+d2[0])/2,(d[1]+d2[1])/2,(d[2]+d2[2])/2],.82);}
@@ -1091,7 +1093,7 @@ const DB={x0:0,y0:0,x1:0,y1:0};
 function decorate(){
  tx.save();tx.scale(R,R);tx.lineCap='round';
  // grass tufts
- if(MODE==='siege'||!RG.cold)for(let y=DB.y0;y<DB.y1;y+=1.5)for(let x=DB.x0;x<DB.x1;x+=1.5){const t=tAt(x,y);if(t!=0&&t!=2)continue;const h1=hs(x*7|0,y*7|0);if(h1<.55)continue;
+ if(!isCold())for(let y=DB.y0;y<DB.y1;y+=1.5)for(let x=DB.x0;x<DB.x1;x+=1.5){const t=tAt(x,y);if(t!=0&&t!=2)continue;const h1=hs(x*7|0,y*7|0);if(h1<.55)continue;
   const ox=x+hs(y*3|0,x*3|0)*1.5,oy=y+h1*1.5;tx.strokeStyle=h1>.8?'rgba(170,190,110,.55)':'rgba(60,90,40,.45)';tx.lineWidth=.12;tx.beginPath();tx.moveTo(ox,oy);tx.lineTo(ox-.15,oy-.5);tx.moveTo(ox+.15,oy);tx.lineTo(ox+.25,oy-.45);tx.stroke();}
  // marsh reeds & pools
  for(let y=DB.y0;y<DB.y1;y+=2)for(let x=DB.x0;x<DB.x1;x+=2){const t=T[ci(x,y)];if(t!=2)continue;const h1=hs(x,y);
@@ -1107,12 +1109,12 @@ function decorate(){
  tx.fillStyle='#5e4528';tx.fillRect(bx0,BRIDGE_Y-4.3,bx1-bx0,.45);tx.fillRect(bx0,BRIDGE_Y+3.85,bx1-bx0,.45);
  for(let x=bx0;x<=bx1;x+=2){tx.fillStyle='#4a3520';tx.fillRect(x-.25,BRIDGE_Y-4.5,.5,.85);tx.fillRect(x-.25,BRIDGE_Y+3.65,.5,.85);}}}
  // bushes
- if(ART.bush&&ART.bush.length)for(let y=DB.y0;y<DB.y1;y+=3)for(let x=DB.x0;x<DB.x1;x+=3){const xi=x|0,yi=y|0;if(T[yi*MW+xi]!=0||(MODE!=='siege'&&RG.cold))continue;const h1=hs(xi*11+3,yi*17+5);if(h1<(MODE!=='siege'&&RG.dry?.97:.988))continue;const bi=art('bush',h1*997),sz=1.3+hs(xi,yi+9)*1.1;dimg(tx,bi,x+hs(yi,xi+2)*2,y+hs(xi+4,yi)*2,sz,sz*bi.height/bi.width,h1*40);}
+ if(ART.bush&&ART.bush.length)for(let y=DB.y0;y<DB.y1;y+=3)for(let x=DB.x0;x<DB.x1;x+=3){const xi=x|0,yi=y|0;if(T[yi*MW+xi]!=0||isCold())continue;const h1=hs(xi*11+3,yi*17+5);if(h1<(MODE!=='siege'&&RG.dry?.97:.988))continue;const bi=art('bush',h1*997),sz=1.3+hs(xi,yi+9)*1.1;dimg(tx,bi,x+hs(yi,xi+2)*2,y+hs(xi+4,yi)*2,sz,sz*bi.height/bi.width,h1*40);}
  // trees (shadow pass then canopy pass)
  const trees=[];for(let y=DB.y0;y<DB.y1;y+=1.8)for(let x=DB.x0;x<DB.x1;x+=1.8){const xi=x|0,yi=y|0;if(T[yi*MW+xi]!=1)continue;const h1=hs(xi*3,yi*5);if(h1<.18)continue;trees.push([x+hs(yi,xi)*1.6,y+h1*1.6,.9+hs(xi+7,yi)*1.2,h1]);}
  tx.fillStyle='rgba(15,30,10,.38)';for(const [x,y,r] of trees){tx.beginPath();tx.arc(x+.7,y+.8,r*1.05,0,7);tx.fill();}
  trees.sort((a,b)=>a[1]-b[1]);
- if(ART.tree&&ART.tree.length){for(const [x,y,r,h1] of trees){const pr=MODE==='siege'?.28:RG.pine,pine=hs(x*5|0,y*3|0)<pr,im=pine?art('pine',(MODE!=='siege'&&RG.cold?[1,3,5]:[0,2,4])[(h1*977+x|0)%3]):art('tree',h1*977+x),sz=r*2.6;dimg(tx,im,x,y,sz,sz*im.height/im.width,(hs(y|0,x|0)-.5)*1.2);}trees.length=0;}
+ if(ART.tree&&ART.tree.length){for(const [x,y,r,h1] of trees){const pr=MODE==='siege'?(isCold()?1:.28):RG.pine,pine=hs(x*5|0,y*3|0)<pr,im=pine?art('pine',(isCold()?[1,3,5]:[0,2,4])[(h1*977+x|0)%3]):art('tree',h1*977+x),sz=r*2.6;dimg(tx,im,x,y,sz,sz*im.height/im.width,(hs(y|0,x|0)-.5)*1.2);}trees.length=0;}
  for(const [x,y,r,h1] of trees){tx.fillStyle=h1>.66?'#2f5626':(h1>.4?'#386530':'#2a4d22');tx.beginPath();tx.arc(x,y,r,0,7);tx.fill();
   tx.fillStyle=h1>.5?'rgba(110,160,70,.45)':'rgba(90,140,60,.4)';tx.beginPath();tx.arc(x-r*.28,y-r*.3,r*.55,0,7);tx.fill();
   tx.fillStyle='rgba(170,210,120,.22)';tx.beginPath();tx.arc(x-r*.42,y-r*.45,r*.25,0,7);tx.fill();}
@@ -1648,7 +1650,7 @@ function cBattle0(att,def,pid,auto,playerAtt,rf){return new Promise(res=>{const 
   const cut=(a,f)=>a.u.forEach(x=>{x.n=Math.max(0,Math.round(x.n*(1-f*(.7+Math.random()*.6))));});const lb=armyMen(win?foe:mine);cut(win?mine:foe,.15+.35*r);cut(win?foe:mine,.55+.3*(1-r));if(!win){const g=mine.u.find(x=>x.t==="General's guard");if(g&&g.n<3&&mine.u.some(x=>x!==g&&x.n>0))g.n=Math.min(UT[g.t][2],3+((Math.random()*5)|0));}
   const pr=Math.round((lb-armyMen(win?foe:mine))*.3);finish(win,win&&Math.random()<.08,win?pr:0,win?0:pr);return;}
  const go=()=>{BOSSB=isBossBattle(foe,P);$('camp').style.display='none';CB={mine,foe,pid,finish};
- {const cA=cmdOf(mine),cB=cmdOf(foe);window.launchBattle({map:foe.o==='ormana'?'ormana_beach':(P.bf||'arden_fields'),siege:!!(P.walls&&foe===def)||DF,defend:DF,A:mine.u,B:foe.u,enemy:OWN[foe.o].n,winter:(CS.turn-1)%4===3,wx,trA:cA&&cA.tr,trB:cB&&cB.tr});}};
+ {const cA=cmdOf(mine),cB=cmdOf(foe);window.launchBattle({land:P.bf,map:foe.o==='ormana'&&!/^terfein/.test(P.bf||'')?'ormana_beach':(P.bf||'arden_fields'),siege:!!(P.walls&&foe===def)||DF,defend:DF,A:mine.u,B:foe.u,enemy:OWN[foe.o].n,winter:(CS.turn-1)%4===3,wx,trA:cA&&cA.tr,trB:cB&&cB.tr});}};
  const brief='<div style="margin-top:10px;font-size:.92em;opacity:.9"><b>Weather:</b> '+WXT[wx].n+(wx!=='clear'?'. '+WXT[wx].d:'.')+(cmdLine(mine)?'<br><b>Your commander:</b> '+cmdLine(mine):'')+(cmdLine(foe)?'<br><b>Theirs:</b> '+cmdLine(foe):'')+'</div>';
  const sp=preSpeech(foe);cDlg(sp?sp.who:'Before the battle',(sp?'<i>“'+sp.t+'”</i>':'')+brief,[['To battle','ok','pri']]).then(go);});}
 function campBattleDone(win){if(!CB)return;const {mine,foe,finish}=CB;
@@ -2423,8 +2425,8 @@ const PROV2=[
  {id:'icewater',n:'Icewater',x:1000,y:440,o:'terfein',s:80,g:30,bf:'terfein_pass',ic:'snow'},
  {id:'hollin',n:'Hollin',x:920,y:580,o:'terfein',s:160,g:50,bf:'terfein_stream',ic:'snow',walls:1,seat:'terfein'},
  {id:'skarn',n:'Skarn',x:700,y:560,o:'terfein',s:90,g:40,bf:'terfein_pass',ic:'snow'},
- {id:'karrow',n:'Karrow',x:800,y:640,o:'vaskar',s:90,g:40,bf:'terfein_stream',ic:'snow'},
- {id:'northreach',n:'Northreach',x:1060,y:620,o:'vaskar',s:70,g:30,bf:'terfein_pass',ic:'snow'},
+ {id:'karrow',n:'Karrow',x:800,y:640,o:'vaskar',s:90,g:40,bf:'yova_wood',ic:'snow'},
+ {id:'northreach',n:'Northreach',x:1060,y:620,o:'vaskar',s:70,g:30,bf:'yova_wood',ic:'snow'},
  {id:'varda',n:'Varda',x:680,y:760,o:'odei',s:150,g:70,bf:'odei_kurgans',ic:'grass',walls:1,seat:'odei'},
  {id:'sunmere',n:'Sunmere',x:430,y:730,o:'odei',s:90,g:80,bf:'odei_open',ic:'grass'},
  {id:'dunmere',n:'Dunmere',x:400,y:640,o:'odei',s:90,g:80,bf:'odei_open',ic:'grass'},
@@ -3380,7 +3382,7 @@ function boot(){
   chips($('pMap'),MAPS.filter(m=>m.reg===selReg).map(m=>[m.id,m.name]),MAP.id,k=>setMap(k));
   chips($('pSize'),Object.entries(SZ),BSIZE,k=>{BSIZE=k;});$('pDesc').textContent=MAP.desc;};
  drawPick();
- const startMode=md=>{BOSSB=false;$('help').style.display='none';if(CB){paused=false;setPause();return;}STORY=false;TUT=null;AIHOLD=false;advHide();WINTER=CSEA==='winter';WX=WINTER?WXT.snow:WXT.clear;TRT=[null,null];delete SIDE[1].cloak;runKey+='';BDREAD=0;SIDE[1].name='Terfein';SIDE[1].col='#2e5fa8';SIDE[1].dark='#1b3a6b';SIDE[1].sym='sun';if(SPR.ok)sprTeam(1,'terfein');else SIDE[1].team='terfein';$('nB').textContent='Terfein';const key=md+MAP.id+BSIZE;if(key!==runKey||!started){runKey=key;$('load').style.display='flex';setTimeout(()=>{MODE=md;if(md==='field')genTerrain();init();sel=new Set();$('bot').innerHTML='';$('grp').dataset.k='x';refreshUI();$('load').style.display='none';started=true;paused=false;setPause();if(md==='field')startDeploy();if(md==='siege'){cam.x=Math.max(VW/cam.z/2,150);cam.y=150;}else{cam.x=VW/cam.z/2+60;cam.y=150;}clampCam();advPre();},30);}else{paused=false;setPause();}};
+ const startMode=md=>{SIEGECOLD=false;BOSSB=false;$('help').style.display='none';if(CB){paused=false;setPause();return;}STORY=false;TUT=null;AIHOLD=false;advHide();WINTER=CSEA==='winter';WX=WINTER?WXT.snow:WXT.clear;TRT=[null,null];delete SIDE[1].cloak;runKey+='';BDREAD=0;SIDE[1].name='Terfein';SIDE[1].col='#2e5fa8';SIDE[1].dark='#1b3a6b';SIDE[1].sym='sun';if(SPR.ok)sprTeam(1,'terfein');else SIDE[1].team='terfein';$('nB').textContent='Terfein';const key=md+MAP.id+BSIZE;if(key!==runKey||!started){runKey=key;$('load').style.display='flex';setTimeout(()=>{MODE=md;if(md==='field')genTerrain();init();sel=new Set();$('bot').innerHTML='';$('grp').dataset.k='x';refreshUI();$('load').style.display='none';started=true;paused=false;setPause();if(md==='field')startDeploy();if(md==='siege'){cam.x=Math.max(VW/cam.z/2,150);cam.y=150;}else{cam.x=VW/cam.z/2+60;cam.y=150;}clampCam();advPre();},30);}else{paused=false;setPause();}};
  $('bStart').onclick=()=>startMode('field');$('bSiege').onclick=()=>startMode('siege');
  const startStory=(skip)=>{BOSSB=false;WINTER=false;WX=WXT.clear;TRT=[null,null];delete SIDE[1].cloak;$('title').style.display='none';(skip?(l,f)=>f():playScenes)(INTRO,async()=>{const tv=await cDlg('The first battle','Bran’s raiders are at Calder. Do you want to fight this battle yourself, with Marshal Holm teaching you the controls as you go?<br><br>Skip it if you already know how to play. Calder will hold, and the story goes straight on to the campaign.',[['Fight with training','t','pri'],['Skip the training','s']]);if(tv==='s'){storyWin();return;}STORY=true;setMap('arden_fields');selReg='arden';BSIZE='t';SIDE[1].name='Bran';SIDE[1].col='#4cba58';SIDE[1].dark='#21752d';SIDE[1].sym='horse';if(SPR.ok)sprTeam(1,'bran');else SIDE[1].team='bran';$('nB').textContent='Bran';
    $('load').style.display='flex';setTimeout(()=>{MODE='field';genTerrain();init();sel=new Set();$('bot').innerHTML='';$('grp').dataset.k='x';refreshUI();$('load').style.display='none';started=true;paused=false;setPause();runKey='story';
@@ -3426,7 +3428,7 @@ $('bCode').onclick=async()=>{buzz();const v=await cDlg('Load a save code','Paste
  window.launchBattle=o=>{STORY=false;TUT=null;AIHOLD=false;advHide();WINTER=!!o.winter;WX=WXT[o.wx]||(WINTER?WXT.snow:WXT.clear);TRT=[o.trA?TRAITS[o.trA]:null,o.trB?TRAITS[o.trB]:null];if(/ormana/i.test(o.enemy||''))SIDE[1].cloak='#1c1b1e';else delete SIDE[1].cloak;BDREAD=(CS&&CS.dread)||0;SIDE[1].name=o.enemy;{const ow=Object.values(OWN).find(q=>q.n===o.enemy);{const tk=Object.keys(OWN).find(k=>OWN[k].n===o.enemy);if(SPR.ok)sprTeam(1,tk||'terfein');else SIDE[1].team=tk||'terfein';}if(ow){SIDE[1].col=ow.c;SIDE[1].dark=ow.d;SIDE[1].sym=ow.sym;const sh=$('shB');if(sh){sh.style.setProperty('--c',ow.c);const cv=document.createElement('canvas');cv.width=48;cv.height=48;cv.style.width='100%';cv.style.height='100%';drawSym(cv.getContext('2d'),ow.sym,24,24,3.6,'#fff');sh.innerHTML='';sh.appendChild(cv);}}}$('nB').textContent=o.enemy;
   const cnt=L=>{const q={};L.forEach(x=>{(q[x.t]=q[x.t]||[]).push(x.n);});return q;};NQ=[cnt(o.A),cnt(o.B)];{const cb=L=>{const q={};L.forEach(x=>{(q[x.t]=q[x.t]||[]).push(x.ban||x.bn||x.lent||null);});return q;};NBQ=[cb(o.A),cb(o.B)];}
   const tA=o.A.filter(x=>x.n>0&&(o.siege||UT[x.t][0]!=='siege')).map(x=>x.t),tB=o.B.filter(x=>x.n>0&&(o.siege||UT[x.t][0]!=='siege')).map(x=>x.t);
-  CB.defend=!!(o.siege&&o.defend);if(o.siege){CB.siegeLists=[tA,tB];CB.lists=null;}else{CB.lists=[tA,tB];CB.siegeLists=null;setMap(o.map);BSIZE='c';}
+  CB.defend=!!(o.siege&&o.defend);SIEGECOLD=!!o.siege&&/^terfein/.test(o.land||o.map||'');if(o.siege){CB.siegeLists=[tA,tB];CB.lists=null;}else{CB.lists=[tA,tB];CB.siegeLists=null;setMap(o.map);BSIZE='c';}
   $('load').style.display='flex';setTimeout(()=>{MODE=o.siege?'siege':'field';if(!o.siege)genTerrain();init();sprWarm();NQ=null;NBQ=null;sel=new Set();$('bot').innerHTML='';$('grp').dataset.k='x';refreshUI();$('load').style.display='none';started=true;paused=false;setPause();runKey='camp';if(!o.siege||o.defend)startDeploy();
    if(o.siege&&o.defend){cam.x=SX0+10;cam.y=150;}else if(o.siege){cam.x=Math.max(VW/cam.z/2,150);cam.y=150;}else{cam.x=VW/cam.z/2+60;cam.y=MAP.cy||150;}clampCam();advPre();},30);};
  $('advNext').onclick=()=>{buzz();if(TUT&&TUTS[tutI]&&!TUTS[tutI].last){tutI++;tutShow();}else advHide();};$('advHide').onclick=()=>{buzz();advHide();};

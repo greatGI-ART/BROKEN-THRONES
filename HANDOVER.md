@@ -88,6 +88,8 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - New campaign map (build 92): earth-brown 3D land, borders in the owner's colour, a square flag over every castle (it shows who owns the town), and one 3D figure for every unit in an army, up to ten. Neighbour nations fly their flag over their name in Part 1. The owner chose brown over green so Trevelle's flag stands out, and rejected single large commanders per army.
 - Map code: `landPic` (land, coast), `cRender` (borders), `squad`/`fig`/`drawSquad` (figures, dyed at run time from one grey set), `cityFlag`, `armyFlag`, `campSpot` (where armies camp), `MCOL` (map colours). Pictures are in `MAPART` inside game.html. They were made in Blender with the scripts in `tools/map3d` (MakeHuman CC0 base for heads; everything else is our own).
 
+- Snow in Terfein (build 93): sieges take snow from the city's region (`SIEGECOLD`, `isCold()`), roofs carry snow, and Ormana battles in Terfein are fought on snow instead of the beach. Karrow and Northreach (Vaskar) fight in woodland, to match the map. Sieges elsewhere still use Arden's grass.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
