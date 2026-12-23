@@ -285,15 +285,16 @@ const SWW=4,ZT=new Uint8Array(MW*MH);   // 2*zone on open ground, 2*ring+1 on th
 const pBox=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d]],pRound=(x,y,r,n,q)=>{const P=[];for(let i=0;i<n;i++){const a=(i+.5)/n*6.2832+Math.PI;P.push([x+Math.cos(a)*r*(q||1),y+Math.sin(a)*r]);}return P;};
 // how strongly a city is walled follows its weight on the campaign map: three walls for Maskhold, a keep for the
 // two richest seats, a double wall for Hollin, one wall and an open square for the rest
-const pHalf=(x,y0,y1,xc,n)=>{const c=(y0+y1)/2,r=(y1-y0)/2,P=[[x,y0]];for(let i=0;i<=n;i++){const a=-Math.PI/2+Math.PI*i/n;P.push([xc+Math.cos(a)*r*.86,c+Math.sin(a)*r]);}P.push([x,y1]);return P;};
+// city walls come in four shapes only (the owner's choice): round, square, hexagonal and rectangular
+const pHex=(x,y,r)=>[0,1,2,3,4,5].map(k=>{const a=(30+60*k)*Math.PI/180;return [x+Math.cos(a)*r,y+Math.sin(a)*r];});
 const CITY={
- aurenhall:{rings:[{p:pBox(272,48,438,252),g:[[272,150]]},{p:pBox(350,102,420,198),g:[[350,150]]}],h:'grid'},
- aldmoor:{rings:[{p:pHalf(274,46,254,346,8),g:[[274,150]]},{p:pRound(366,150,37,10),g:[[330,150]]}],h:'terrace',rock:[[300,22,12],[326,16,10],[392,34,12],[424,60,11],[300,280,12],[326,286,10],[392,268,12],[424,242,11]]},
- yovard:{rings:[{p:pBox(298,60,436,244),g:[[298,108],[352,244]]}],h:'scatter',open:1,marsh:[[270,190,20],[276,232,18],[270,60,14]],wood:[[330,28,20],[390,24,20],[250,270,18]]},
+ aurenhall:{rings:[{p:pBox(254,76,442,224),g:[[254,150]]},{p:pBox(350,112,422,188),g:[[350,150]]}],h:'grid'},
+ aldmoor:{rings:[{p:pHex(352,150,106),g:[[260,150]]},{p:pHex(362,150,41),g:[[326,150]]}],h:'terrace',rock:[[276,46,12],[302,28,11],[420,34,12],[438,58,10],[276,254,12],[302,272,11],[420,266,12],[438,242,10]]},
+ yovard:{rings:[{p:pBox(296,79,438,221),g:[[296,120],[352,221]]}],h:'scatter',open:1,marsh:[[268,184,20],[274,226,18],[268,70,14]],wood:[[320,42,20],[384,36,20],[250,266,18],[410,262,20]]},
  hollin:{rings:[{p:pRound(352,150,92,16),g:[[260,150]]},{p:pRound(356,150,64,14),g:[[330,92]]}],h:'dense',open:1},
  varda:{rings:[{p:pRound(346,150,98,18),g:[[250,118],[250,182]]}],h:'tents',open:1},
- farwood:{rings:[{p:[[296,96],[348,56],[432,56],[432,244],[348,244],[296,204]],g:[[296,150]]}],h:'halls',open:1,wood:[[296,40,24],[344,26,20],[404,26,20],[296,262,24],[350,272,20],[410,270,20],[256,84,15],[256,218,15]]},
- maskhold:{rings:[{p:[[248,60],[288,20],[442,20],[442,280],[288,280],[248,240]],g:[[248,150]]},{p:pRound(356,150,82,16),g:[[330,72]]},{p:pBox(326,116,392,184),g:[[359,184]]}],h:'dense',twr:1}
+ farwood:{rings:[{p:pHex(350,150,96),g:[[267,150]]}],h:'halls',open:1,wood:[[288,42,22],[352,22,18],[416,42,22],[288,258,22],[352,278,18],[416,258,22],[232,92,15],[232,210,15]]},
+ maskhold:{rings:[{p:pBox(248,20,442,280),g:[[248,150]]},{p:pRound(356,150,82,16),g:[[330,72]]},{p:pBox(326,117,392,183),g:[[359,183]]}],h:'dense',twr:1}
 };
 const RNAME=k=>{const n=SG.rings.length;return n===1?'wall':n===2?(k?(SG.open?'inner wall':'keep'):'outer wall'):['outer wall','second wall','inner fort'][k];};
 function mkRing(P,lv){let cx=0,cy=0;P.forEach(p=>{cx+=p[0]/P.length;cy+=p[1]/P.length;});const n=P.length,E=P.map((a,i)=>{const b=P[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/L,ty=(b[1]-a[1])/L;let nx=ty,ny=-tx;if((a[0]-cx)*nx+(a[1]-cy)*ny<0){nx=-nx;ny=-ny;}return{ax:a[0],ay:a[1],nx,ny,tx,ty};});
@@ -337,6 +338,8 @@ function genSiege(){const key=CB&&CB.city&&CITY[CB.city]?CB.city:'aurenhall',C=C
    const cut=r.gates.filter(g=>g.e===e).sort((a,b)=>a.s-b.s);let c=e.s;const run=(u,v)=>{if(v-u<.5)return;const n=Math.max(1,Math.round((v-u)/20));for(let k=0;k<n;k++){const m=u+(v-u)*(k+.5)/n,w=ringAt(r,m);secs.push({ring:r.lv,s:m,len:(v-u)/n,cx:w.x,cy:w.y,nx:e.nx,ny:e.ny,tx:e.tx,ty:e.ty,hp:100,a0:!k&&u===e.s,a1:k===n-1&&v===e.s+e.L});}};
    for(const g of cut){run(c,g.s-5);c=g.s+5;}run(c,e.s+e.L);});}
  SG={def:CB&&CB.defend?0:1,key,phase,open:C.open,rings,gates:[].concat(...rings.map(r=>r.gates)),secs,towers,houses,sq,hold:0,ladders:[],cur:phase>1?1:0,last:phase===1?0:nR-1,opT:{}};
+ // room to turn on top of the corner towers
+ SG.cor=new Uint8Array(MW*MH);for(const r of rings)for(const v of r.V)for(let y=v[1]-5|0;y<v[1]+5;y++)for(let x=v[0]-5|0;x<v[0]+5;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&Math.hypot(x+.5-v[0],y+.5-v[1])<4.6&&ringD(r,x+.5,y+.5)<0)SG.cor[y*MW+x]=1;
  if(phase>1){const g=rings[0].gates[0];g.hp=0;cellsOf(g,5,i=>{if(T[i]===9)T[i]=11;});}
  if(phase===3){lg.hp=0;cellsOf(lg,5,i=>{if(T[i]===9)T[i]=11;});for(const s of secs)if(s.ring===1&&Math.abs(s.s-lg.s)<22){s.broken=true;s.hp=0;cellsOf(s,s.len/2,i=>{if(T[i]===8)T[i]=11;});}for(const t of towers)if(t.ring===1&&Math.hypot(t.x-lg.cx,t.y-lg.cy)<24)t.hp=0;}
 }
@@ -353,7 +356,7 @@ function wallWalk(u,x,y){const r=SG.rings[u.wr||0],a=ringS(r,u.x,u.y).s,q=ringS(
 function wallSlots(u){const al=u.men.filter(m=>m.alive&&!m.esc&&m.onWall),n=al.length;if(!n)return;const r=SG.rings[u.wr||0],q=ringS(r,u.x,u.y);u.x=q.x;u.y=q.y;
  al.forEach((m,i)=>{const w=ringAt(r,q.s+(i-(n-1)/2)*1.05),o=i%2?.6:-.6;m.sx=w.x+w.e.nx*o;m.sy=w.y+w.e.ny*o;});}
 function blockedSiege(m,x,y){if(x<0||y<0||x>=MW||y>=MH)return false;const i=ci(x,y),t=T[i];
- if(m&&m.onWall)return !(t===8||t===9);
+ if(m&&m.onWall)return !(t===8||t===9||SG.cor&&SG.cor[i]);
  // the men who hold an inner gate can slip back through it; nobody else can
  return t===3||t===7||t===8||t===10||(t===9&&!(ZT[i]>1&&(m?m.u.side:RSIDE)===SG.def));}
 const ringOpen=k=>SG.rings[k].gates.some(g=>g.hp<=0)||SG.secs.some(s=>s.ring===k&&s.broken);
@@ -396,7 +399,8 @@ function siegeUnit(u,dt){
  if(u.ladder){const L=u.ladder;
   if(L.state==='go'&&!u.path.length&&dist(u.cx,u.cy,L.P[0],L.P[1])<6){L.state='climb';L.t=L.stairs?.4:1.5;if(!L.stairs){SG.ladders.push({P:L.P,W:L.W});if(SG.ladders.length>40)SG.ladders.shift();}}
   if(L.state==='climb'){L.t-=dt;if(L.t<=0){L.t=L.stairs?.3:.9;const m=u.men.find(m=>m.alive&&!m.esc&&!m.onWall&&dist(m.x,m.y,L.P[0],L.P[1])<9);
-    if(m){m.onWall=true;m.x=L.W[0]+(Math.random()-.5);m.y=L.W[1]+(Math.random()-.5);m.vx=m.vy=0;m.fight=null;m.tp=null;}
+    if(m){m.onWall=true;m.x=L.W[0]+(Math.random()-.5);m.y=L.W[1]+(Math.random()-.5);m.vx=m.vy=0;m.fight=null;m.tp=null;L.miss=0;}
+    else if((L.miss=(L.miss||0)+1)>4){L.miss=0;L.state='go';RSIDE=u.side;u.path=routeSiege(u.x,u.y,L.P[0],L.P[1]);}
     if(u.men.every(m=>!m.alive||m.esc||m.onWall)){u.onWall=true;u.wr=L.k;u.ladder=null;u.order='idle';u.x=L.W[0];u.y=L.W[1];toast(uName(u)+' are on the '+(SG.rings.length>1?RNAME(L.k):'wall')+'!');}}}
  }
  if(u.order==='gate'){const g=u.gate;if(!g||g.hp<=0){u.order='idle';return;}
@@ -478,7 +482,7 @@ function aiAssault(dt){
   // up on the wall: clear it, then drop into the town
   if(u.onWall){const wf=F.filter(f=>f.onWall&&f.wr===u.wr&&dist(f.cx,f.cy,u.cx,u.cy)<50).sort((a,b)=>dist(a.cx,a.cy,u.cx,u.cy)-dist(b.cx,b.cy,u.cx,u.cy))[0];
    if(wf){if(dist(u.x,u.y,wf.cx,wf.cy)>3){u.path=wallWalk(u,wf.cx,wf.cy);u.order='move';}}
-   else if(u.fightN===0){const q=ringS(SG.rings[u.wr],u.cx,u.cy),p={x:q.x-q.e.nx*12,y:q.y-q.e.ny*12,u};freeSpot(p,u.wr+1);order(u,p.x,p.y,'move');}continue;}
+   else if(u.fightN===0){const R1=SG.rings[u.wr],q=ringS(R1,u.cx,u.cy),dl=dist(q.x,q.y,R1.cx,R1.cy)||1,p={x:q.x+(R1.cx-q.x)/dl*17,y:q.y+(R1.cy-q.y)/dl*17,u};freeSpot(p,u.wr+1);order(u,p.x,p.y,'move');}continue;}
   if(u.ladder)continue;
   const mis=u.cls==='mis'&&u.ammo>0,held=u.general&&!(SG.opA&&time>SG.opA+45)&&foot.length>0;
   if(held){if(u.order==='idle'&&u.x<front-150)order(u,front-130,150,'move');continue;}
@@ -847,7 +851,7 @@ function updUnit(u,dt){RSIDE=u.side;
  if(u.side==1&&BDREAD)M-=Math.min(25,BDREAD*.3);
  let rc=0;for(const o of units)if(o!==u&&o.side==u.side&&o.rout&&!o.gone&&time-o.routT<20&&dist(o.cx,o.cy,u.cx,u.cy)<50)rc++;M-=10*Math.min(2,rc);
  u.M=M;
- if(M<=0){u.rout=true;u.routT=time;sel.delete(u);u.path=[];
+ if(M<=0){u.rout=true;u.ladder=null;u.routT=time;sel.delete(u);u.path=[];
   const ex=(u.side==0)!==DEFN()?-6:MW+6;for(const m of u.alive){m.fp=route(m.x,m.y,ex,m.y);m.fight=null;}
   toast(uName(u)+' are fleeing!');return;}
  if(MODE==='siege')siegeUnit(u,dt);

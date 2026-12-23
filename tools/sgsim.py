@@ -3,7 +3,7 @@ BOT="""window.bot=function(){const A=units.filter(u=>u.side===0&&!u.gone&&!u.rou
  for(const u of A){const z=zone(u.cx,u.cy);if(u.wpn==='ram'){if(g&&act&&u.gate!==g){order(u,g.cx,g.cy,'move');}continue;}
   if(u.wpn==='cat'){if(g&&act&&!u.ctgt){const s=SG.secs.filter(q=>q.ring===tr&&!q.broken).sort((a,b)=>dist(a.cx,a.cy,g.cx,g.cy)-dist(b.cx,b.cy,g.cx,g.cy))[1];if(s)order(u,s.cx,s.cy,'move');}continue;}
   if(u.ladder||u.order==='gate')continue;
-  if(u.onWall){const w=F.find(f=>f.onWall&&f.wr===u.wr&&dist(f.cx,f.cy,u.cx,u.cy)<60);if(w){if(u.tgt!==w)order(u,w.cx,w.cy,'attack',w);}else if(u.fightN===0){const r=SG.rings[u.wr],q=ringS(r,u.cx,u.cy);order(u,q.x-q.e.nx*14,q.y-q.e.ny*14,'move');}continue;}
+  if(u.onWall){const w=F.find(f=>f.onWall&&f.wr===u.wr&&dist(f.cx,f.cy,u.cx,u.cy)<60);if(w){if(u.tgt!==w)order(u,w.cx,w.cy,'attack',w);}else if(u.fightN===0){const r=SG.rings[u.wr],q=ringS(r,u.cx,u.cy),dl=dist(q.x,q.y,r.cx,r.cy)||1;order(u,q.x+(r.cx-q.x)/dl*17,q.y+(r.cy-q.y)/dl*17,'move');}continue;}
   const t=F.filter(f=>!f.onWall&&zone(f.cx,f.cy)<=Math.max(tr,z)).sort((a,b)=>dist(a.cx,a.cy,u.cx,u.cy)-dist(b.cx,b.cy,u.cx,u.cy))[0];
   if(u.cls==='mis'&&u.ammo>0){const w=F.filter(f=>f.onWall&&f.wr===tr).sort((a,b)=>dist(a.cx,a.cy,u.cx,u.cy)-dist(b.cx,b.cy,u.cx,u.cy))[0]||t;if(w&&u.tgt!==w){if(w.onWall){u.order='attack';u.tgt=w;u.rt=0;}else order(u,w.cx,w.cy,'attack',w);}continue;}
   if((tr>0||z>0)&&t){if(u.tgt!==t||u.order!=='attack')order(u,t.cx,t.cy,'attack',t);continue;}
