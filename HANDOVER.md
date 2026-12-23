@@ -83,6 +83,8 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 - Statistics page (build 90, Menu > Statistics, replaces War record): `warShow`. Battles and dead are in `CS.war`; everything else is in `CS.st` (`stS`, `stRec`, `stMap`, `stBattle`, `stDesert`). Older saves start counting from the season they update.
 
+- Dread raises recruiting prices (build 91): +25% at Dread 50, +50% at Dread 75 (`dreadUp`, `costOf`). Player only; season pay is unchanged.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
