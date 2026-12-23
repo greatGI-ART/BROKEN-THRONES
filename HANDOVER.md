@@ -81,6 +81,8 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Osric has his own last stand (`fs_stand_o`) and pardon (`pardon_o`) paintings; Bran and Varen use `fs_stand` and `pardon`.
 - When Caelan escapes, the ending stops at the Iron Mask laughing (owner's choice). Holm gets no new pictures.
 
+- Statistics page (build 90, Menu > Statistics, replaces War record): `warShow`. Battles and dead are in `CS.war`; everything else is in `CS.st` (`stS`, `stRec`, `stMap`, `stBattle`, `stDesert`). Older saves start counting from the season they update.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).

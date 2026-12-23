@@ -80,7 +80,7 @@ button{font-family:inherit;cursor:pointer}
 #cpan{position:absolute;left:0;right:0;bottom:0;min-height:56px;opacity:.96;display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(#2a1d10,#140e08);border-top:2px solid var(--edge);color:#f3e6c4}
 #cpn{font:700 14px Georgia,serif;margin-bottom:3px}#cpu{display:flex;flex-wrap:wrap;gap:4px}.cu{font:12px system-ui;background:rgba(243,230,196,.12);border:1px solid rgba(243,230,196,.25);border-radius:10px;padding:2px 8px}
 .cdp{max-width:520px}#cdB{margin-bottom:10px}#cdF{display:flex;flex-wrap:wrap;gap:6px}#cdF button{font:600 13px Georgia,serif;padding:7px 12px;border-radius:6px;border:1px solid #8a6a3a;background:#f3e6c4;color:#3a2a14}#cdF button.pri{background:linear-gradient(#8a3322,#5a1e12);color:#fff;border-color:#5a1e12}#cdF button:disabled{opacity:.4}
-.gw{display:flex;align-items:center;gap:8px;margin:5px 0}.gw b{width:80px}.gw .bar{flex:1;height:10px;background:rgba(0,0,0,.15);border-radius:5px;overflow:hidden}.gw .bar i{display:block;height:100%}
+.stg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px}@media (max-width:560px){.stg{grid-template-columns:1fr}}.sth{margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid #6b5630;color:#e8c766;font-size:1.06em}.str{display:flex;justify-content:space-between;gap:10px;margin:3px 0}.str b{text-align:right}.stf{display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;gap:4px 10px}.stf i{opacity:.7;font-size:.9em}.stf b,.stf i:nth-child(n+2):nth-child(-n+4){text-align:right}.gw{display:flex;align-items:center;gap:8px;margin:5px 0}.gw b{width:80px}.gw .bar{flex:1;height:10px;background:rgba(0,0,0,.15);border-radius:5px;overflow:hidden}.gw .bar i{display:block;height:100%}
 .prow{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.plab{font-weight:bold;font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}.chip{padding:5px 11px;border:2px solid #8a6a3a;border-radius:16px;background:#f3e6c4;color:#3a2a14;font:inherit;font-size:13px}.chip.on{background:#7a2e1e;border-color:#5a1e12;color:#fff}#pDesc{font-style:italic;margin:2px 0 10px}
 .ov{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:4}
 .panel{background:linear-gradient(#f2e5c2,#dcc791);color:#3a2a14;border:3px solid var(--edge);border-radius:6px;padding:16px 18px;max-width:470px;margin:12px;font-size:14px;line-height:1.5;max-height:85vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.6)}
@@ -1405,7 +1405,7 @@ function cNew(){CS={turn:1,silver:900,grain:700,bs:{osric:900,bran:450,varen:450
  A('osric','aurenhall',"Osric's host",[U("General's guard"),U('Spearmen'),U('Spearmen'),U('Swordsmen'),U('Pikemen'),U('Archers'),U('Archers'),U('Heavy cavalry')]);}
 let MEMSAVE=null,STORE_OK=(()=>{try{const k='tbt_t';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok;}catch(e){return false;}})(),SAVEWARN=false;
 function cSaveStr(){return JSON.stringify(CS,(k,v)=>k==='_x'||k==='_y'||k==='anim'?undefined:v);}
-function cSave(){try{ormSack();}catch(e){}const str=cSaveStr();MEMSAVE=str;let ok=false;try{localStorage.setItem('tbt_save',str);ok=localStorage.getItem('tbt_save')===str;}catch(e){}
+function cSave(){try{ormSack();}catch(e){}try{if(CS)stMap();}catch(e){}const str=cSaveStr();MEMSAVE=str;let ok=false;try{localStorage.setItem('tbt_save',str);ok=localStorage.getItem('tbt_save')===str;}catch(e){}
  if(!ok){STORE_OK=false;if(!SAVEWARN){SAVEWARN=true;setTimeout(()=>toast('This browser is not keeping saves. Use Menu → Copy save code to keep your progress.'),300);}}}
 function rawSave(){let s=null;try{s=localStorage.getItem('tbt_save');}catch(e){}return s||MEMSAVE;}
 function cLoad(){try{const s=rawSave();if(s){CS=JSON.parse(s);return true;}}catch(e){}return false;}
@@ -1593,7 +1593,7 @@ function cBattle0(att,def,pid,auto,playerAtt,rf){return new Promise(res=>{const 
  const ef=cFoeNear(pid,foe),eset=new Set();ef.forEach(z=>z.u.forEach(x=>{eset.add(x);if(z.o!==foe.o)x.ban=z.o;}));if(ef.length){foe.u=foe.u.concat(...ef.map(z=>z.u));setTimeout(()=>cToast(ef.map(z=>z.name).join(' and ')+(ef.length>1?' march':' marches')+' to aid '+foe.name+'.'),900);}
  const st0=armyMen(mine),st1=armyMen(foe);
  const split=()=>{if(rf.length){mine.u=mine.u.filter(x=>!rset.has(x));rf.forEach(z=>{z.u=z.u.filter(x=>x.n>0);z.u.forEach(x=>delete x.ban);});rf.length=0;}if(ef.length){foe.u=foe.u.filter(x=>!eset.has(x));ef.forEach(z=>{z.u=z.u.filter(x=>x.n>0);z.u.forEach(x=>delete x.ban);});ef.length=0;}};
- const finish=(win,lostGen,pm,pf)=>{CB=null;pm=pm||0;pf=pf||0;const l0=Math.max(0,st0-armyMen(mine)),l1=Math.max(0,st1-armyMen(foe));pf=Math.min(pf,l0);pm=Math.min(pm,l1);const tally=warAdd(win,l0,l1,pm,pf,foe);split();{const fin=foe.o==='ormana'&&foe.u.some(x=>x.t==="General's guard");renownBattle(win,fin?10:(P.walls||P.seat||lostGen)?6:3);}const loser=win?foe:mine,winner=win?mine:foe;
+ const finish=(win,lostGen,pm,pf)=>{CB=null;pm=pm||0;pf=pf||0;const l0=Math.max(0,st0-armyMen(mine)),l1=Math.max(0,st1-armyMen(foe));pf=Math.min(pf,l0);pm=Math.min(pm,l1);const tally=warAdd(win,l0,l1,pm,pf,foe);try{stBattle(win,foe,P.n,st0+st1,l1,DF,!!(P.walls&&foe===def),auto);}catch(e){}split();{const fin=foe.o==='ormana'&&foe.u.some(x=>x.t==="General's guard");renownBattle(win,fin?10:(P.walls||P.seat||lostGen)?6:3);}const loser=win?foe:mine,winner=win?mine:foe;
   let fell=null;if(lostGen&&foe.o!=='caelan'&&CS.bros[foe.o]==='free'){if(foe.o==='osric'){CS.bros.osric='captured';CS.armies=CS.armies.filter(z=>z!==foe);cToast('Osric’s champion is down, and Osric is taken alive!');}else{CS.bros[foe.o]='dead';fell=foe.o;foe.u=foe.u.filter(x=>x.t!=="General's guard");}}
   // Bran or Varen whose own guard was wiped out (even when he only came to reinforce) dies on the field
   for(const o of ['bran','varen'])if(o!==fell&&BG0[o]&&CS.bros[o]==='free'&&!CS.armies.some(z=>z.o===o&&z.u.some(x=>x.t==="General's guard"&&x.n>0)))broTake(o);
@@ -1647,12 +1647,12 @@ async function cDisband(){const a=CS.armies.find(x=>x.id===CSEL);if(!a||a.o!=='c
  const v=await cDlg('Disband a unit',(L.length?'Choose a unit of '+a.name+' to send home. This frees a place in the army and ends the unit’s pay. The silver you spent on it is not returned.':'')+(T?(L.length?'<br><br>':'')+'The highlanders belong to King Aldous. You cannot disband them, but you can send them back to him.':''),[...(T?[['Send the highlanders back to Trevelle','trev']]:[]),...L.map(([x,i])=>[(SHORT[x.t]||x.t)+' · '+x.n+' men (saves '+payOf(x.t)+')','u'+i]),['Cancel','no']]);
  if(!v||v==='no')return;if(v==='trev'){await lentHome();return;}const x=a.u[+v.slice(1)];if(!x)return;
  const w=await cDlg('Send them home?',(SHORT[x.t]||x.t)+', '+x.n+' men, will leave '+a.name+' for good.',[['Disband them','yes','pri'],['Keep them','no']]);
- if(w!=='yes'||!a.u.includes(x)||a.u.length<2)return;a.u.splice(a.u.indexOf(x),1);cToast('The '+(SHORT[x.t]||x.t).toLowerCase()+' lay down their arms and go home.');cSave();cPanel();cRender();}
+ if(w!=='yes'||!a.u.includes(x)||a.u.length<2)return;stS().dis+=x.n;a.u.splice(a.u.indexOf(x),1);cToast('The '+(SHORT[x.t]||x.t).toLowerCase()+' lay down their arms and go home.');cSave();cPanel();cRender();}
 async function cRecruit(){const a=CS.armies.find(x=>x.id===CSEL);if(!a)return;
  if(isSk(a.prov)){const n=CS.sacked[a.prov]-CS.turn;await cDlg(PROV[PI[a.prov]].n+' was sacked','There is no one left here to recruit. The houses are burned, and the young men are dead or hiding in the hills. '+PROV[PI[a.prov]].n+' recovers in '+n+' season'+(n===1?'':'s')+'.',[['Continue','ok','pri']]);return;}
  const opts=Object.entries(COST).filter(([t])=>t!=='Catapult'||a.u.filter(x=>x.t==='Catapult').length<3).filter(([t])=>!/knights/.test(t)||(a.prov==='calder'&&!CS.armies.some(z=>z.o==='caelan'&&z.u.some(x=>x.t===t)))).map(([t,c])=>[(SHORT[t]||t)+' · '+c+' (pay '+payOf(t)+')',t,CS.silver>=c?'':'dis']);
  const v=await cDlg('Recruit in '+PROV[PI[a.prov]].n,'Silver: '+(CS.silver|0)+'. New units join this army at once. The second number is the unit’s pay each season. Catapults (up to 3 per army) only fight in sieges.'+(a.prov==='calder'?' Knights can only be raised here in Calder, one unit of each kind.':' Knights can only be raised in Calder.'),[...opts,['Cancel','no']]);
- if(v&&v!=='no'&&CS.silver>=COST[v]&&a.u.length<10){CS.silver-=COST[v];a.u.push(U(v));cSave();cPanel();}}
+ if(v&&v!=='no'&&CS.silver>=COST[v]&&a.u.length<10){CS.silver-=COST[v];stS().spent+=COST[v];const x=U(v);a.u.push(x);stRec(v,x.n);cSave();cPanel();}}
 // choose which units march with which army when two armies share a region
 async function cMergeBtn(){const a=CS.armies.find(x=>x.id===CSEL);if(!a)return;const b=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===a.prov);if(!b)return;
  const all=[...a.u,...b.u],inA=new Set(a.u.map((_,i)=>i));let msg='';
@@ -1677,7 +1677,7 @@ async function sackFlush(){if(CS.fs&&CS.fs.st<3)return;while(SACKQ.length){const
   const tre=CS.bs[prev]||0,take=Math.round(Math.min(1500,tre*.4)),loot=150+take,gr=Math.round((P.g||60)*1.5),own=['osric','bran','varen'].includes(prev);
   const v=pid==='aurenhall'&&CS.lootP===1?(CS.lootP=2,await cDlg(P.n+' is taken','You promised your men the city’s loot, and they have come to collect it.',[['Let them sack it','sack','pri']])):await cDlg(P.n+' is taken',P.n+' lies open before your army. Its treasury and granaries are yours for the taking, '+lord()+'. Sacking the city fills your coffers but its people will curse your name, and the region will yield little, and give no soldiers, for a year.'+(own?'<br><br><b>These are Arden’s own people.</b>':''),
    [['Sack '+P.n+' (+'+loot+' silver, +'+gr+' grain)','sack'],['Spare the city','spare','pri']]);
-  if(v==='sack'){CS.silver+=loot;CS.grain+=gr;CS.bs[prev]=Math.max(0,tre-take);addD(own?8:5);addH(own?-8:-5);(CS.sacked=CS.sacked||{})[pid]=CS.turn+4;cToast(P.n+' is sacked: +'+loot+' silver, +'+gr+' grain.');}
+  if(v==='sack'){stS().sk++;CS.silver+=loot;CS.grain+=gr;CS.bs[prev]=Math.max(0,tre-take);addD(own?8:5);addH(own?-8:-5);(CS.sacked=CS.sacked||{})[pid]=CS.turn+4;cToast(P.n+' is sacked: +'+loot+' silver, +'+gr+' grain.');}
   else{addH(2);cToast('You spare '+P.n+'. Its people will remember it.');}
   cSave();cPanel();}}
 // the enemy loots what it takes from you: capitals and walled towns lose much of the treasury
@@ -1690,11 +1690,11 @@ function ormSack(){const P=CS.p2;if(CS.part!==2||!P||!P.orm)return;const was=P.o
   (CS.sacked=CS.sacked||{})[p.id]=CS.turn+4;P.oskN=P.oskN||[];if(!P.oskN.includes(p.id))P.oskN.push(p.id);}
  if(L.length)setTimeout(()=>cToast('Ormana sacks '+(L.length>1?L.slice(0,-1).join(', ')+' and ':'')+L[L.length-1]+'.'),500);}
 function lootBy(o,pid){const P=PROV[PI[pid]];if(!P||!OWN[o])return;const big=P.walls||P.seat||pid==='calder';
- const s=Math.round((CS.silver||0)*(big?.3:.08)),g=Math.round((CS.grain||0)*(big?.2:.05));CS.silver-=s;CS.grain-=g;CS.bs[o]=(CS.bs[o]||0)+s;if(big||o==='ormana')(CS.sacked=CS.sacked||{})[pid]=CS.turn+4;
+ const s=Math.round((CS.silver||0)*(big?.3:.08)),g=Math.round((CS.grain||0)*(big?.2:.05));CS.silver-=s;CS.grain-=g;CS.bs[o]=(CS.bs[o]||0)+s;if(big||o==='ormana'){(CS.sacked=CS.sacked||{})[pid]=CS.turn+4;stS().skE++;}
  if(s||g)setTimeout(()=>cToast(OWN[o].n+(big||o==='ormana'?' sacks ':' loots ')+P.n+': you lose '+s+' silver and '+g+' grain.',true),300);}
 // ================= in-game story: choices along the road that move Honour and Dread =================
 function evArmy(){return CS.armies.find(z=>z.o==='caelan'&&z.name==="Caelan's army")||CS.armies.find(z=>z.o==='caelan');}
-function evAdd(t){const a=evArmy();if(a&&a.u.length<10){a.u.push(U(t));return true;}return false;}
+function evAdd(t){const a=evArmy();if(a&&a.u.length<10){const x=U(t);a.u.push(x);stRec(t,x.n);return true;}return false;}
 function evNearFoe(){return CS.armies.some(a=>a.o==='caelan'&&[...CADJ[PI[a.prov]]].some(j=>CS.armies.some(z=>z.prov===PROV[j].id&&z.o!=='caelan'&&!isAllyArmy(z))));}
 function evSiege(){if(!CS.sg)return null;for(const pid in CS.sg){const s=CS.sg[pid],a=CS.armies.find(z=>z.id===s.a);if(a&&a.o==='caelan'&&cityGr(pid)>0)return pid;}return null;}
 const SEV=[
@@ -1866,8 +1866,30 @@ function warAdd(win,l0,l1,pm,pf,foe){const W=CS.war=CS.war||{k:0,c:0,l:0,lc:0,x:
  return '<b>Arden:</b> '+n(k0)+' dead'+(pf?', '+n(pf)+' taken prisoner':'')+'.<br><b>'+who+':</b> '+n(k1)+' dead'+(pm?', '+n(pm)+' taken prisoner':'')+'.';}
 function warLine(){const W=CS.war;if(!W||!(W.w+W.d))return '';const n=x=>x.toLocaleString('en-US'),slain=W.k+W.x,all=slain+W.l;
  return 'His wars cost '+n(all)+' lives: '+n(slain)+' of his enemies and '+n(W.l)+' of his own. He took '+n(W.c)+' prisoners'+(W.x?' and put '+n(W.x)+' of them to death':'')+', and lost '+n(W.lc)+' of his own men to the enemy as captives. He won '+W.w+' battle'+(W.w===1?'':'s')+' and lost '+W.d+'.';}
-function warShow(){const W=CS.war,n=x=>x.toLocaleString('en-US');if(!W||!(W.w+W.d)){cDlg('War record','No battles fought yet. The record starts with your next battle.',[['Close','ok','pri']]);return;}
- cDlg('War record','<b>Battles:</b> '+W.w+' won, '+W.d+' lost<br><br><b>Enemy soldiers killed:</b> '+n(W.k)+'<br><b>Enemy soldiers captured:</b> '+n(W.c)+(W.x?'<br><b>Prisoners put to death:</b> '+n(W.x):'')+'<br><br><b>Your soldiers lost:</b> '+n(W.l)+'<br><b>Your soldiers captured:</b> '+n(W.lc)+'<br><br><small>Counted from the version that added this record.</small>',[['Close','ok','pri']]);}
+// the campaign in numbers. CS.war holds the dead and the battles; CS.st holds everything else
+function stS(){if(!CS.st)CS.st={from:CS.turn,rec:0,recU:0,ref:0,by:{},des:0,dis:0,tax:0,pay:0,spent:0,won:0,lost:0,sk:0,skE:0,foe:{},wall:0,storm:0,auto:0};return CS.st;}
+function stRec(t,n){const S=stS();S.rec+=n;S.recU++;S.by[t]=(S.by[t]||0)+n;}
+function stArmy(){return CS.armies.reduce((q,a)=>a.o==='caelan'?q+a.u.reduce((r,x)=>r+x.n,0):q,0);}
+// men who slip away when there is no silver or no grain
+function stDesert(){const b=stArmy();CS.armies.filter(a=>a.o==='caelan').forEach(a=>a.u.forEach(x=>x.n=Math.max(1,Math.floor(x.n*.9))));stS().des+=Math.max(0,b-stArmy());}
+// towns that changed hands since the last look at the map
+function stMap(){const S=stS(),m=S.m;S.m={};for(const p of PROV)if(CS.prov[p.id]==='caelan')S.m[p.id]=1;if(!m||S.mp!==CS.part){S.mp=CS.part;return;}
+ for(const p of PROV){const a=!!m[p.id],b=!!S.m[p.id];if(b&&!a)S.won++;else if(a&&!b)S.lost++;}}
+function stBattle(win,foe,at,men,l1,wallMine,wallFoe,auto){const S=stS(),o=foe.q?'outlaw':foe.o,F=S.foe[o]=S.foe[o]||[0,0,0];F[win?0:1]++;F[2]+=l1;if(auto)S.auto++;if(win&&wallMine)S.wall++;if(win&&wallFoe)S.storm++;
+ if(!S.big||men>S.big[1])S.big=[at,men,win?1:0,CS.turn];}
+function warShow(){const W=CS.war||{k:0,c:0,l:0,lc:0,x:0,w:0,d:0},S=stS(),n=x=>Math.round(x||0).toLocaleString('en-US'),tot=W.w+W.d;
+ const row=(a,b)=>'<div class="str"><span>'+a+'</span><b>'+b+'</b></div>',sec=(t,r)=>'<div class="sth">'+t+'</div>'+r.filter(Boolean).join('');
+ const top=Object.keys(S.by).sort((a,b)=>S.by[b]-S.by[a])[0],fo=Object.keys(S.foe).sort((a,b)=>(S.foe[b][0]+S.foe[b][1])-(S.foe[a][0]+S.foe[a][1]));
+ const hold=PROV.filter(p=>CS.prov[p.id]==='caelan').length;
+ cDlg('Statistics','<div class="stg"><div>'+
+  sec('Battles',[row('Fought',n(tot)),row('Won',n(W.w)),row('Lost',n(W.d)),tot?row('Win rate',Math.round(W.w/tot*100)+'%'):'',S.auto?row('Settled by auto-resolve',n(S.auto)):'',row('Cities stormed',n(S.storm)),row('Cities defended',n(S.wall)),S.big?row('Greatest battle',S.big[0]+', '+n(S.big[1])+' men ('+(S.big[2]?'won':'lost')+')'):''])+
+  sec('The dead',[row('Total dead',n(W.k+W.x+W.l)),row('Enemies killed',n(W.k)),W.x?row('Prisoners put to death',n(W.x)):'',row('Your own dead',n(W.l))])+
+  sec('Prisoners',[row('Enemies captured',n(W.c)),row('Your men captured',n(W.lc))])+'</div><div>'+
+  sec('Your army',[row('Under arms now',n(stArmy())),row('Total recruited',n(S.rec+S.ref)),row('In new units ('+n(S.recU)+')',n(S.rec)),row('To refill the ranks',n(S.ref)),top?row('Most recruited',(SHORT[top]||top)+' ('+n(S.by[top])+')'):'',row('Deserted',n(S.des)),row('Disbanded',n(S.dis))])+
+  sec('The realm',[row('Seasons of war',n(CS.turn)),row('Regions held now',n(hold)),row('Regions gained',n(S.won)),row('Regions lost',n(S.lost)),row('Cities you sacked',n(S.sk)),row('Your towns sacked',n(S.skE))])+
+  sec('Silver',[row('Raised in taxes',n(S.tax)),row('Paid to soldiers',n(S.pay)),row('Spent on recruits',n(S.spent))])+'</div></div>'+
+  (fo.length?sec('Against each enemy',['<div class="stf"><i>Enemy</i><i>Won</i><i>Lost</i><i>They lost</i>'+fo.map(k=>'<span>'+(k==='outlaw'?'Outlaws':k==='rebels'?'Rebels':OWN[k]?OWN[k].n:k)+'</span><b>'+n(S.foe[k][0])+'</b><b>'+n(S.foe[k][1])+'</b><b>'+n(S.foe[k][2])+'</b>').join('')+'</div>']):'')+
+  (S.from>1?'<br><small>Your campaign began before this page was added. Battles, dead and prisoners include earlier seasons. Everything else is counted from '+seasonName(S.from)+'.</small>':''),[['Close','ok','pri']]);}
 // ---- the secret chronicle: the story of the player's own reign, shown at the end ----
 function chronicleLines(){const C=CS.sevC||{},F=CS.fate||{},L=[];const nm={osric:'Osric',bran:'Bran',varen:'Varen'};
  L.push('<b>'+kTitle()+'</b>, who reigned with Honour '+hon()+' and Dread '+(CS.dread||0)+'.');
@@ -1915,11 +1937,11 @@ async function taxRevolt(){const h=CS.taxH||0,d=CS.dread||0,need=3+Math.floor(d/
 async function cEndTurn(){try{return await cEndTurn0();}catch(e){errLog('end turn: '+String(e&&e.stack||e).slice(0,250));CBUSY=false;try{cPanel();cRender();cSave();}catch(_){}}}
 async function cEndTurn0(){if(CBUSY)return;CBUSY=true;CSEL=null;cPanel();await lentReturn();await loanPay();if(CS.tax===2){addD(1);addH(-1);}else if(CS.tax===0)addH(1);CS.taxH=CS.tax===2?(CS.taxH||0)+1:0;await taxRevolt();
  const aut=(CS.turn-1)%4===2;
- for(const p of PROV){if(isBesieged(p.id))continue;const o=CS.prov[p.id];if(o==='caelan'){const sk=CS.sacked&&CS.sacked[p.id]>CS.turn?.4:1;CS.silver+=Math.round(p.s*TAXM[CS.tax==null?1:CS.tax]*sk)-GARS;CS.grain+=Math.round(harvOf(p,CS.turn)*sk)-GARG;}else if(CS.bros[o]==='free'||isNation(o)||o==='ormana')CS.bs[o]=(CS.bs[o]||0)+Math.round(p.s*(isSk(p.id)?.4:1));}
- for(const a of CS.armies.filter(a=>a.o==='caelan')){const cut=isBesieged(a.prov);a.u.forEach(x=>{if(x.bn)return;CS.silver-=payOf(x.t);if(!cut)CS.grain-=eatOf(x.t);});
-  if(CS.prov[a.prov]==='caelan'&&!cut&&!isSk(a.prov))a.u.forEach(x=>{const mx=UT[x.t][2];x.n=Math.min(mx,x.n+Math.ceil(mx*.25));});}
- if(CS.grain<0){CS.grain=0;CS.armies.filter(a=>a.o==='caelan').forEach(a=>a.u.forEach(x=>x.n=Math.max(1,Math.floor(x.n*.9))));cToast('No grain! Your soldiers go hungry and desert.');}
- if(CS.silver<0){CS.silver=0;CS.armies.filter(a=>a.o==='caelan').forEach(a=>a.u.forEach(x=>x.n=Math.max(1,Math.floor(x.n*.9))));cToast('No silver! Your soldiers go unpaid, and some desert.');}
+ for(const p of PROV){if(isBesieged(p.id))continue;const o=CS.prov[p.id];if(o==='caelan'){const sk=CS.sacked&&CS.sacked[p.id]>CS.turn?.4:1;{const q=Math.round(p.s*TAXM[CS.tax==null?1:CS.tax]*sk)-GARS;CS.silver+=q;stS().tax+=q;}CS.grain+=Math.round(harvOf(p,CS.turn)*sk)-GARG;}else if(CS.bros[o]==='free'||isNation(o)||o==='ormana')CS.bs[o]=(CS.bs[o]||0)+Math.round(p.s*(isSk(p.id)?.4:1));}
+ for(const a of CS.armies.filter(a=>a.o==='caelan')){const cut=isBesieged(a.prov);a.u.forEach(x=>{if(x.bn)return;CS.silver-=payOf(x.t);stS().pay+=payOf(x.t);if(!cut)CS.grain-=eatOf(x.t);});
+  if(CS.prov[a.prov]==='caelan'&&!cut&&!isSk(a.prov))a.u.forEach(x=>{const mx=UT[x.t][2],b=x.n;x.n=Math.min(mx,x.n+Math.ceil(mx*.25));stS().ref+=Math.max(0,x.n-b);});}
+ if(CS.grain<0){CS.grain=0;stDesert();cToast('No grain! Your soldiers go hungry and desert.');}
+ if(CS.silver<0){stS().pay+=CS.silver;CS.silver=0;stDesert();cToast('No silver! Your soldiers go unpaid, and some desert.');}
  for(const [k,v] of Object.entries(NB)){if(CS.part===2)break;CS.gw[k]=Math.max(0,CS.gw[k]-Math.round(v.drop*((CS.dread||0)>=50?.5:1)));if(CS.gw[k]===0){CS.gw[k]=25;const lg=Math.min(CS.grain,200),ls=Math.min(CS.silver,250);CS.grain-=lg;CS.silver-=ls;
   await cDlg(v.n+' raids your lands','Their goodwill ran out. Raiders crossed the border and carried off '+lg+' grain and '+ls+' silver.',[['Continue','ok','pri']]);}}
  await sgTurn();
@@ -2883,8 +2905,8 @@ async function cRaise(){if(CBUSY)return;const home=[PROV[PI.aurenhall],PROV[PI.c
   [['Conscripts (30 Dread)','d',d>=30?'pri':'dis'],['Volunteers (30 Honour)','h',h>=30?'pri':'dis'],['Demand tribute (20 Dread)','t',d>=20&&nb.length?'':'dis'],['Call in favours (20 Honour)','f',h>=20?'':'dis'],['Cancel','no']]);
  if(v==='t'&&d>=20&&nb.length){addD(-20);const k=nb.sort((a,b)=>natProvs(a).length-natProvs(b).length)[0];CS.silver+=300;CS.gw[k]=Math.max(0,CS.gw[k]-15);remember(k,0,4);cToast(OWN[k].n+' pays 300 silver. Its envoys do not smile.');cSave();cPanel();return;}
  if(v==='f'&&h>=20){addH(-20);CS.grain+=400;cToast('Carts of grain roll in from old friends of your father.');cSave();cPanel();return;}
- if(v==='d'&&d>=30){addD(-30);mkArmy('caelan',home.id,'Levy of fear',[['Militia'],['Militia'],['Militia'],['Militia'],['Spearmen'],['Spearmen'],['Archers']]);cToast('The levy of fear gathers at '+home.n+'.');}
- else if(v==='h'&&h>=30){addH(-30);mkArmy('caelan',home.id,'The volunteers',[['Spearmen'],['Swordsmen'],['Swordsmen'],['Archers'],['Crossbowmen'],['Light cavalry']]);cToast('Volunteers march into '+home.n+' singing your name.');}
+ if(v==='d'&&d>=30){addD(-30);mkArmy('caelan',home.id,'Levy of fear',[['Militia'],['Militia'],['Militia'],['Militia'],['Spearmen'],['Spearmen'],['Archers']]).u.forEach(x=>stRec(x.t,x.n));cToast('The levy of fear gathers at '+home.n+'.');}
+ else if(v==='h'&&h>=30){addH(-30);mkArmy('caelan',home.id,'The volunteers',[['Spearmen'],['Swordsmen'],['Swordsmen'],['Archers'],['Crossbowmen'],['Light cavalry']]).u.forEach(x=>stRec(x.t,x.n));cToast('Volunteers march into '+home.n+' singing your name.');}
  cSave();cPanel();}
 // Ormana's waves
 const ORM_ARMY=[["General's guard"],['Masked nobles'],['Masked nobles'],['Steppe archers'],['Steppe archers'],['Ormana footmen'],['Ormana footmen'],['Ormana footmen'],['Spearmen'],['Spearmen']];
@@ -3350,7 +3372,7 @@ function boot(){
  ['bMus','cMus','tMus'].forEach(id=>{const b=$(id);if(b)b.onclick=e=>{e.stopPropagation();buzz();musToggle();};});musLabel();
  {const te=$('tErr');if(te)te.onclick=e=>{e.stopPropagation();buzz();errShow();};}
  {const cm=$('cmap');cm.addEventListener('pointerdown',e=>{cm.setPointerCapture(e.pointerId);cPtrDown(e);});cm.addEventListener('pointermove',cPtrMove);cm.addEventListener('pointerup',cPtrUp);cm.addEventListener('pointercancel',e=>{CPTR.delete(e.pointerId);CPINCH=null;});cm.addEventListener('wheel',cWheel,{passive:false});}$('cMrg').onclick=()=>{buzz();cMergeBtn();};$('cDis').onclick=()=>{buzz();cDisband();};$('cEnd').onclick=()=>{buzz();cEndTurn();};$('cRaise').onclick=()=>{buzz();cRaise();};$('cKB').onclick=()=>{buzz();cKB();};$('cDip').onclick=()=>{buzz();cDiplo();};$('cRec').onclick=()=>{buzz();cRecruit();};
- $('cMenu').onclick=async()=>{buzz();cSave();const msg=STORE_OK?'Your campaign is saved after every move, battle and turn.':'<b>This browser is not keeping saves.</b> Your progress lasts only while this page stays open. Copy your save code and keep it somewhere safe (notes, a message to yourself). Paste it into “Load a save code” on the title screen to carry on.';const v=await cDlg('Menu',msg,[['Resume','r','pri'],['Guide','g'],['War record','w'],['Save to file','f'],['Music on/off','m'],['Copy save code','c'],['Problem report','e'],['Back to title','t']]);if(v==='g')guideShow();if(v==='w')warShow();if(v==='f')$('cSaveB').click();if(v==='m')$('cMus').click();if(v==='t')cExit();if(v==='c')showCode();if(v==='e')errShow();};
+ $('cMenu').onclick=async()=>{buzz();cSave();const msg=STORE_OK?'Your campaign is saved after every move, battle and turn.':'<b>This browser is not keeping saves.</b> Your progress lasts only while this page stays open. Copy your save code and keep it somewhere safe (notes, a message to yourself). Paste it into “Load a save code” on the title screen to carry on.';const v=await cDlg('Menu',msg,[['Resume','r','pri'],['Guide','g'],['Statistics','w'],['Save to file','f'],['Music on/off','m'],['Copy save code','c'],['Problem report','e'],['Back to title','t']]);if(v==='g')guideShow();if(v==='w')warShow();if(v==='f')$('cSaveB').click();if(v==='m')$('cMus').click();if(v==='t')cExit();if(v==='c')showCode();if(v==='e')errShow();};
 
 async function saveFile(){const c=saveCode();const n='broken-thrones-'+(['Spring','Summer','Autumn','Winter'][(CS.turn-1)%4]||'')+'-year'+(Math.floor((CS.turn-1)/4)+1)+'.tbt';
  try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:n,data:c});return n;}}catch(e){return null;}
