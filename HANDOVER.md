@@ -90,6 +90,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 - Snow in Terfein (build 93): sieges take snow from the city's region (`SIEGEREG`, `landR()`, `isCold()`), roofs carry snow, and Ormana battles in Terfein are fought on snow instead of the beach. Karrow and Northreach (Vaskar) fight in woodland, to match the map. Build 94: every siege uses its own region's ground (steppe, rock and heath, leafy woodland, sand and grass), Ormana battles are fought on the land where they happen instead of always on a beach, and Eastbrook fights on Odei's steppe.
 
+- Movement hints (build 95): the owner chose moving chevrons with a marker on each town (`moveMarks`, `hChev`, `hMark`): red = an enemy army waits, gold = no army there, white = his own town.
+- City plans (proposed, waiting for the owner): `tools/map3d/city.js` draws each capital with its own streets and an inner keep, and Maskhold with three walls.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
