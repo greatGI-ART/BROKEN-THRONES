@@ -96,6 +96,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - The last brother's siege uses `CB.phase`: 1 the outer wall, 2 the keep from inside the city, 3 the yard of the keep.
 - Maskhold holds an army of about 100 men (`MASKHOLD`), topped up once in older saves (`maskArmy`). The owner does not want a cutscene for it.
 
+## Build 98
+- Story paintings newer than the installed app used to be given up on after 4 seconds on a slow line, leaving a scene with no picture. `artFetch()` now fetches them after an update and keeps them on the phone (IndexedDB `tbt_art`); `scImg` uses the kept copy first and retries online last.
+- "N is saved" no longer speaks of a siege. The painting `saved` still shows ladders: a cleaned version is to come.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
