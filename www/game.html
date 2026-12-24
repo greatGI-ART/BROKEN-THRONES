@@ -1916,7 +1916,7 @@ function stDesert(){const b=stArmy();CS.armies.filter(a=>a.o==='caelan').forEach
 // towns that changed hands since the last look at the map
 function stMap(){const S=stS(),m=S.m;S.m={};for(const p of PROV)if(CS.prov[p.id]==='caelan')S.m[p.id]=1;if(!m||S.mp!==CS.part){S.mp=CS.part;return;}
  for(const p of PROV){const a=!!m[p.id],b=!!S.m[p.id];if(b&&!a)S.won++;else if(a&&!b)S.lost++;}}
-function stBattle(win,foe,at,men,l1,wallMine,wallFoe,auto){const S=stS(),o=foe.q?'outlaw':foe.o,F=S.foe[o]=S.foe[o]||[0,0,0];F[win?0:1]++;F[2]+=l1;if(auto)S.auto++;if(win&&wallMine)S.wall++;if(win&&wallFoe)S.storm++;
+function stBattle(win,foe,at,men,l1,wallMine,wallFoe,auto){const S=stS(),o=foe.q&&foe.q!=='holm'?'outlaw':foe.o,F=S.foe[o]=S.foe[o]||[0,0,0];F[win?0:1]++;F[2]+=l1;if(auto)S.auto++;if(win&&wallMine)S.wall++;if(win&&wallFoe)S.storm++;
  if(!S.big||men>S.big[1])S.big=[at,men,win?1:0,CS.turn];}
 function warShow(){const W=CS.war||{k:0,c:0,l:0,lc:0,x:0,w:0,d:0},S=stS(),n=x=>Math.round(x||0).toLocaleString('en-US'),tot=W.w+W.d;
  const row=(a,b)=>'<div class="str"><span>'+a+'</span><b>'+b+'</b></div>',sec=(t,r)=>'<div class="sth">'+t+'</div>'+r.filter(Boolean).join('');
@@ -2000,7 +2000,8 @@ function cPath(from,goal){const prev={},q=[PI[from]],seen=new Set(q);while(q.len
  let t=[...seen].find(goal);if(t==null)return null;while(prev[t]!=null&&prev[t]!==PI[from])t=prev[t];return PROV[t].id;}
 const STORM={ormana:.85,bran:.5,odei:.5,varen:.3,vaskar:.3,terfein:.25,yova:.15,osric:.1,trevelle:.1};
 function stormCh(a,t,pid){const r=power(a)/Math.max(1,power(t)),s=CS.sg&&CS.sg[pid];if(r<.8)return 0;let c=(STORM[a.o]||.2)+(r-1)*.4+(s?.08*(s.n||0)+(s.h?.25:0):0);if(r<1)c*=.7;return Math.max(0,Math.min(.95,c));}
-async function cAI(a){if(a.o==='rebels')return;if(a.o==='ormana'&&a.name==='Maskhold guard'){if(a.prov!=='maskhold'){const st=cPath(a.prov,c=>PROV[c].id==='maskhold');if(st&&!CS.armies.some(z=>z.prov===st&&z.o!=='ormana'))await cWalk(a,st);}return;}if(CS.part===2){if(isNation(a.o)&&!CS.p2.war[a.o]){if(CS.p2.orm===1)await ormFight(a);else if(nwOf(a.o))await natFight(a);return;}}else{if(a.o==='osric'&&CS.turn<4)return;if(a.o==='bran'&&CS.turn<3)return;if(a.o==='varen'&&CS.turn<3)return;}const mine=CS.armies.filter(x=>x.o==='caelan');
+function armyWho(a){return a.q==='holm'?'Marshal Holm':OWN[a.o].n;}
+async function cAI(a){if(a.o==='rebels'&&a.q!=='holm')return;if(a.o==='ormana'&&a.name==='Maskhold guard'){if(a.prov!=='maskhold'){const st=cPath(a.prov,c=>PROV[c].id==='maskhold');if(st&&!CS.armies.some(z=>z.prov===st&&z.o!=='ormana'))await cWalk(a,st);}return;}if(CS.part===2){if(isNation(a.o)&&!CS.p2.war[a.o]){if(CS.p2.orm===1)await ormFight(a);else if(nwOf(a.o))await natFight(a);return;}}else{if(a.o==='osric'&&CS.turn<4)return;if(a.o==='bran'&&CS.turn<3)return;if(a.o==='varen'&&CS.turn<3)return;}const mine=CS.armies.filter(x=>x.o==='caelan');
  let storm=null;const sgp=CS.sg&&Object.keys(CS.sg).find(q=>CS.sg[q].a===a.id);
  if(sgp){const t=mine.find(m=>m.prov===sgp),s=CS.sg[sgp];s.n=(s.n||0)+1;if(!t||CS.prov[sgp]!=='caelan'||Math.random()>=stormCh(a,t,sgp))return;delete CS.sg[sgp];storm=sgp;}
  if(await aiSally(a))return;
@@ -2015,20 +2016,20 @@ async function cAI(a){if(a.o==='rebels')return;if(a.o==='ormana'&&a.name==='Mask
   if(t&&(storm===pid||power(a)>=power(t)*bold)){
   const safe=[...CADJ[j2]].map(k=>PROV[k].id).filter(q=>(CS.prov[q]==='caelan'||guest(CS.prov[q]))&&!isBesieged(q)&&!CS.armies.some(z=>z.prov===q&&z.o!=='caelan')&&q!==a.prov).sort((x,y)=>(CS.prov[y]==='caelan')-(CS.prov[x]==='caelan')||(PROV[PI[y]].walls?1:0)-(PROV[PI[x]].walls?1:0));const sw=safe.length&&PROV[PI[safe[0]]].walls;
   const tp=power(t)*(city?1.3:1),rr=tp/(tp+power(a)),odds=rr>.6?'in your favour':rr>.45?'even':'against you';
-  const v=await cDlg(city?OWN[a.o].n+' storms '+PROV[j2].n+'!':OWN[a.o].n+' attacks!',(city?a.name+' will not wait for hunger. They come at the walls of '+PROV[j2].n+' with a ram, a catapult and ladders. You will fight from your own walls. ':a.name+' marches on your army at '+PROV[j2].n+'. ')+armyMen(a)+' men against your '+armyMen(t)+'. Odds: '+odds+'.<br><br>'+(safe.length?'<b>Retreat</b>: your army falls back '+(sw?'behind the walls of ':'to ')+PROV[PI[safe[0]]].n+'. The rearguard loses about 1 man in 10, and '+PROV[j2].n+' falls to '+OWN[a.o].n+'.':'<b>No retreat possible</b>: there is no safe province of yours next to '+PROV[j2].n+'.')+cRfHtml(cNearby(pid,t,a.o),false),
+  const v=await cDlg(city?armyWho(a)+' storms '+PROV[j2].n+'!':armyWho(a)+' attacks!',(city?a.name+' will not wait for hunger. They come at the walls of '+PROV[j2].n+' with a ram, a catapult and ladders. You will fight from your own walls. ':a.name+' marches on your army at '+PROV[j2].n+'. ')+armyMen(a)+' men against your '+armyMen(t)+'. Odds: '+odds+'.<br><br>'+(safe.length?'<b>Retreat</b>: your army falls back '+(sw?'behind the walls of ':'to ')+PROV[PI[safe[0]]].n+'. The rearguard loses about 1 man in 10, and '+PROV[j2].n+' falls to '+armyWho(a)+'.':'<b>No retreat possible</b>: there is no safe province of yours next to '+PROV[j2].n+'.')+cRfHtml(cNearby(pid,t,a.o),false),
    [[city?'Defend the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],[sw?'Retreat behind the walls':'Retreat','ret',safe.length?'':'dis']]);
   if(v==='ret'){t.u.forEach(x=>{x.n=Math.max(1,Math.round(x.n*(.86+Math.random()*.08)));});const to=safe[0];
    await cWalk(t,to);const mate=CS.armies.find(z=>z!==t&&z.o==='caelan'&&z.prov===to);if(mate)cMergeInto(t,mate);
    await cWalk(a,pid);if(CS.prov[pid]==='caelan')lootBy(a.o,pid);if(CS.prov[pid]==='caelan'||guest(CS.prov[pid]))CS.prov[pid]=a.o;cRender();cToast('Your army falls back to '+PROV[PI[to]].n+'. '+PROV[j2].n+' is lost.');cSave();cPanel();return;}
   await cBattle(a,t,pid,v==='auto',false,cRfPick());return;}}
  if(CS.part===2){await p2AI(a);return;}
- for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id;if(CS.prov[pid]==='caelan'&&!mine.some(m=>m.prov===pid)&&power(a)>200){await cWalk(a,pid);lootBy(a.o,pid);CS.prov[pid]=a.o;cRender();cToast(OWN[a.o].n+' takes '+PROV[j2].n+'!');return;}}
+ for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id;if(CS.prov[pid]==='caelan'&&!mine.some(m=>m.prov===pid)&&power(a)>200){await cWalk(a,pid);lootBy(a.o,pid);CS.prov[pid]=a.o;cRender();cToast(armyWho(a)+' takes '+PROV[j2].n+'!');return;}}
  if(BROS.includes(a.o)&&await broRival(a))return;
  if(BROS.includes(a.o)){const top=Math.max(0,...mine.map(power));
   // march on Caelan when strong enough, unless this is the last army guarding a threatened home
   if(power(a)>=top*.75&&!(inOwnWalls(a)&&CS.armies.filter(z=>z.o===a.o).length===1&&threatOn(a)>power(a)*.8)){
    const step=cPath(a.prov,c=>CS.prov[PROV[c].id]==='caelan'||mine.some(m=>m.prov===PROV[c].id));
-   if(step&&!mine.some(m=>m.prov===step)&&!CS.armies.some(z=>z!==a&&z.prov===step&&z.o!==a.o)){await cWalk(a,step);if(CS.prov[step]==='caelan'){lootBy(a.o,step);CS.prov[step]=a.o;cToast(OWN[a.o].n+' takes '+PROV[PI[step]].n+'!');}cRender();}}}}
+   if(step&&!mine.some(m=>m.prov===step)&&!CS.armies.some(z=>z!==a&&z.prov===step&&z.o!==a.o)){await cWalk(a,step);if(CS.prov[step]==='caelan'){lootBy(a.o,step);CS.prov[step]=a.o;cToast(armyWho(a)+' takes '+PROV[PI[step]].n+'!');}cRender();}}}}
 const BROS=['osric','bran','varen'];
 // brothers sometimes turn on each other, but never finish one another off
 async function broRival(a){if(CS.part===2||Math.random()>.18)return false;
@@ -2633,7 +2634,7 @@ function hHand(k,f){return k==='yova'&&f==='ormana'&&!CS.p2.wed&&marenAlive();}
 function plgLine(){const P=CS.part===2&&CS.p2;if(!P||!P.plg)return '';const L=Object.keys(P.plg).map(k=>{const g=P.plg[k],n=g.due-CS.turn+1;return '<b style="color:#e8c766">You promised to save '+OWN[k].n+'.</b> Drive '+OWN[g.f].n+' away from '+PROV[PI[g.h]].n+': '+(n>1?n+' seasons left':'last season')+'.';});return L.length?'<br><br>'+L.join('<br>'):'';}
 function helpEv(id){const m=/^(call|recall)_(\w+)$/.exec(id||'');if(!m||!NATIONS.includes(m[2]))return null;return m[1]==='call'?callEv(id,m[2]):recallEv(id,m[2]);}
 function callEv(id,k){const N=OWN[k].n,P=CS.p2;return {id,days:1,t:k==='yova'?'Queen Maren’s plea':N+' begs for help',
-  get img(){const d=danger(k);return d&&hHand(k,d.f)?'plea_yova':'natpeace_'+k;},
+  get img(){return INTROIMG['plea_'+k]?'plea_'+k:'natpeace_'+k;},
   when:()=>!!danger(k)&&!(P.plg&&P.plg[k]),
   x:()=>{const d=danger(k)||{f:'ormana'},F=OWN[d.f].n,h=PROV[PI[hHeart(k,d.f)]],s=hSilver(k),l=hLand(k);
    return (d.lost?'The capital of '+N+' has fallen to '+F+'.':d.last?N+' is down to its last lands, and '+F+' is at the border.':'An army of '+F+' stands before '+h.n+', and '+N+' cannot stop it.')+'\n\n'+PLEA[k]+(P.war[k]?'\n\n'+N+' is at war with you. It asks for peace in the same breath.':'')+'\n\n'+
@@ -2703,14 +2704,14 @@ async function helpTurn(){const P=CS.p2;if(!P||CS.done)return;P.plg=P.plg||{};P.
  for(const k of L){const bn=!!(P.bn&&P.bn[k]),d=danger(k);if(!d)continue;
   if(bn){const id='recall_'+k;if(P.rec&&P.rec[k]!=null||kbList().some(q=>q.id===id)||!bnMen(k).length||CS.turn<((P.recNo&&P.recNo[k])||-9)+6)continue;kbAdd(helpEv(id));continue;}
   if(P.war[k]&&d.f!=='ormana'||guest(d.f)||kbList().some(q=>q.id==='call_'+k)||CS.turn<(P.callT[k]||-9)+8)continue;
-  P.callT[k]=CS.turn;kbAdd(helpEv('call_'+k));break;}
+  P.callT[k]=CS.turn;kbAdd(helpEv('call_'+k));cSave();{const q=kbList().find(z=>z.id==='call_'+k);if(q)await kbDecide(q);}break;}
  cSave();}
 async function p2AI(a){const o=a.o;if(isNation(o)&&!CS.p2.war[o])return 'skip';
  if(o==='ormana'){for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2],e=CS.armies.find(z=>z.prov===p.id&&isNation(z.o));if(e&&!lastStand(CS.prov[p.id])&&!CS.armies.some(z=>z.prov===p.id&&z.o==='caelan')&&power(a)>=power(e)*.9){aiClash(a,e,p.id);return 'done';}}
   for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2];const ow=CS.prov[p.id];if(isNation(ow)&&!lastStand(ow)&&!CS.armies.some(z=>z.prov===p.id)&&!p.isl){await cWalk(a,p.id);CS.prov[p.id]='ormana';cRender();cToast('Ormana takes '+p.n+' from '+OWN[ow].n+'.');return 'done';}}}
  const mine=CS.armies.filter(x=>x.o==='caelan');const bold=o==='ormana'?.8:isNation(o)?1.0:1.15;
  for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id,t=mine.find(m=>m.prov===pid);if(t&&power(a)>=power(t)*bold)return 'fight';}
- for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id;if(CS.prov[pid]==='caelan'&&!mine.some(m=>m.prov===pid)&&power(a)>180){await cWalk(a,pid);CS.prov[pid]=o;cRender();cToast(OWN[o].n+' takes '+PROV[j2].n+'!');return 'done';}}
+ for(const j2 of CADJ[PI[a.prov]]){const pid=PROV[j2].id;if(CS.prov[pid]==='caelan'&&!mine.some(m=>m.prov===pid)&&power(a)>180){await cWalk(a,pid);CS.prov[pid]=o;cRender();cToast(armyWho(a)+' takes '+PROV[j2].n+'!');return 'done';}}
  if(power(a)>260||o==='ormana'){const step=cPath(a.prov,c=>CS.prov[PROV[c].id]==='caelan'||(o==='ormana'&&isNation(CS.prov[PROV[c].id])));if(step&&!mine.some(m=>m.prov===step)&&!CS.armies.some(z=>z!==a&&z.prov===step&&z.o!==o)){await cWalk(a,step);if(CS.prov[step]==='caelan'){CS.prov[step]=o;cRender();}}}
  return 'done';}
 async function p2Turn(){const P=CS.p2;ormJoin();await natQuarrel();
@@ -2736,6 +2737,7 @@ async function p2Turn(){const P=CS.p2;ormJoin();await natQuarrel();
    CS.bros.osric='free';const k=NATIONS.find(n=>P.war[n]&&natProvs(n).length);const seat=k&&(natProvs(k).find(p=>p.seat===k)||natProvs(k)[0]);if(seat)mkArmy('osric',seat.id,'Osric’s exiles',[["General's guard"],['Spearmen'],['Swordsmen'],['Archers'],['Heavy cavalry']]);cRender();cSave();}
   else{CS.done=1;cSave();await p2Scene([{img:'knife',fx:['embers'],cam:[.5,.5,1.1,.5,.5,1.0],t:'A knife in the dark',x:'Midnight. Your guards were paid well, and they do not love you enough to refuse the gold. Osric’s men find you asleep.\n\nCaelan dies in his own bed. Holm told you what mercy would cost.',bg:'dirt',tint:'rgba(30,0,0,.6)'}]);
   try{localStorage.removeItem('tbt_save');}catch(e){}cExit();return false;}}
+ await holmRise();
  // the Seer reveals the truth about the spear
  if(!P.reveal&&!P.orm&&(P.coal&&CS.turn>=P.coal+4||CS.turn>=P.ormT-12)){P.reveal=1;PIX=null;CIMG=null;await p2Scene([{img:'seernight',fx:['mist'],cam:[.55,.5,1.15,.5,.45,1.04],t:'The knight in plain armour',x:'The Seer finds you in your tent between battles. “You think your father died for a crown. He died for Ormana. The knight in plain armour who killed him wore no colours because his colour is black. Ormana has been watching Ethrann for years, waiting for it to bleed.”',bg:'leaves',tint:'rgba(20,10,30,.65)'},
   {img:'spear',fx:['dust'],cam:[.5,.5,1.12,.5,.45,1.02],t:'Those who came for your father',x:'“Those who came for your father will come for you. Do not destroy these kingdoms, little king. Make peace with them as soon as they will take it. When the black sails come, you will need their strength, or you will fight on every shore alone.”',bg:'dirt',tint:'rgba(0,0,0,.6)'}]);}
@@ -2762,22 +2764,38 @@ async function p2Landing(){const P=CS.p2;P.orm=1;PIX=null;CIMG=null;
   {img:P.holm?'gather':'holm',fx:['dust'],cam:[.5,.5,1.05,.5,.5,1.12],t:'Gather everything',x:allies.length?'Not every kingdom will kneel to Ormana. '+allies.map(k=>OWN[k].n).join(', ')+(allies.length>1?' march':' marches')+' against the invaders on '+(allies.length>1?'their':'its')+' own fronts. '+(NATIONS.some(k=>P.war[k]&&natProvs(k).length)?'Even the kingdoms at war with you have turned their spears on the black sails. ':'')+'Gather every man you have, drive Ormana back into the sea, then follow them across it.':NATIONS.some(k=>P.war[k]&&natProvs(k).length)?'No kingdom will stand beside you, but Ormana is their enemy too, and they will fight it on their own shores. Gather every man you have, drive Ormana back into the sea, then follow them across it.':'No kingdom is left to stand beside you. You will fight on every shore alone. Gather every man you have, drive Ormana back into the sea, then follow them across it.',bg:'grass',tint:'rgba(20,10,0,.5)'},
   {t:voice(),x:'“My lord, war is upon us. War such as Ethrann has never seen. The odds are not in your favour. Should you win, men will say you were lucky. But you and I, my lord, will know it was not luck.”',bg:'dirt',tint:'rgba(0,0,0,.6)'}]);
  p2Say('Ormana has landed at '+L.slice(0,3).map(q=>PROV[PI[q]].n).join(', ')+', and more ships will follow. Their masked nobles are the deadliest riders in the world. Destroy every Ormana army, including the waves still at sea, then sail across and take Maskhold, their capital. You have thirty-two seasons.');}
+// ---- no coalition ever formed: Holm turns on his own, about two years before the black sails ----
+async function holmRise(){const P=CS.p2;if(P.holmR||P.holm||P.coal||P.orm||P.w1||CS.turn<P.ormT-8||CS.turn>P.ormT-3)return;
+ const arden=['calder','northwatch','kingsfield','horsemarch','aurenhall'],own=PROV.filter(p=>CS.prov[p.id]==='caelan'&&!p.isl&&!isBesieged(p.id)&&!CS.armies.some(z=>z.prov===p.id)),rank=p=>arden.includes(p.id)?arden.indexOf(p.id):9;own.sort((a,b)=>rank(a)-rank(b));if(!own.length)return;
+ P.holmR=CS.turn;P.plotDone=1;const B3=['osric','bran','varen'],live=o=>CS.bros[o]!=='dead';let reb=B3.filter(o=>CS.fate[o]==='pardon'&&live(o));const par=reb.length>0;if(!par)reb=B3.filter(o=>CS.fate[o]==='exile'&&live(o)).slice(0,1);
+ const HU=[['Heavy cavalry'],['Pikemen'],['Pikemen'],['Swordsmen'],['Crossbowmen']],BU=[["General's guard"],['Spearmen'],['Swordsmen'],['Archers'],['Heavy cavalry']],taken=[];let host=null,x;
+ for(const o of reb){const free=own.filter(p=>!taken.includes(p)),seat=free.find(p=>p.seat===o)||free[0];if(!seat)break;taken.push(seat);CS.bros[o]='free';CS.prov[seat.id]=o;CS.bs[o]=800;const a=mkArmy(o,seat.id,host?OWN[o].n+'’s rebels':OWN[o].n+' and Marshal Holm',host?BU:BU.concat(HU));if(!host){host=o;P.holm={army:a.id,o};}}
+ if(!host){const p=own[0];taken.push(p);CS.prov[p.id]='rebels';const a=mkArmy('rebels',p.id,'Marshal Holm’s host',[["General's guard"],['Heavy cavalry'],['Heavy cavalry'],['Pikemen'],['Pikemen'],['Swordsmen'],['Crossbowmen'],['Crossbowmen'],['Spearmen']]);a.q='holm';P.holm={army:a.id,o:'rebels'};}
+ const at=taken[0].n,more=taken.slice(1).map(p=>p.n),H=host&&OWN[host].n;
+ if(host&&par)x='You gave '+H+' his life. This morning he used it to take '+at+', and Marshal Holm rode through the gate beside him.'+(more.length?' At the same hour your other pardoned '+(more.length>1?'brothers':'brother')+' seized '+more.join(' and ')+'.':'')+'\n\n“I told you what mercy would cost,” Holm writes. “You did not listen. A king who will not listen to me is not a king I can serve.”';
+ else if(host)x=H+' has come back from exile with an army behind him. '+at+' opened its gates to him in the night, and it was Marshal Holm who gave the order.\n\n“You left him alive with nothing left to lose,” Holm writes. “I would sooner serve a hard king than a careless one.”';
+ else x='Marshal Holm has taken '+at+' and raised your father’s old banner over it. There is no son of Halvard left to ride with him, so he rides alone.\n\n“I knelt to Halvard’s blood, and you spilled it,” he writes. “Now you sit at table with the kings who raided our villages, and you call it peace. I did not bury your father for this.”';
+ PIX=null;CIMG=null;cRender();cSave();cPanel();
+ await p2Scene([{img:'holm',fx:['dust'],cam:[.5,.5,1.05,.5,.5,1.12],t:'Holm turns',x,bg:'grass',tint:'rgba(20,10,0,.5)'},
+  {t:'Holm turns',img:'holm',fx:['dust'],cam:[.5,.5,1.12,.5,.45,1.2],x:'The man who taught you to fight is now your enemy. Lord Edric Thorne, who has held Calder’s walls since your first battle, becomes your battle advisor.',bg:'grass',tint:'rgba(20,10,0,.5)'},
+  {t:'Lord Thorne',x:'“My king, Holm taught me as well. I know how he thinks: he will be patient, and he will wait for you to make the first mistake. Do not give him one. End this quickly. The kingdoms are watching, and a house at war with itself is an open door.”',bg:'dirt',tint:'rgba(20,10,0,.6)'}]);
+ p2Say('Marshal Holm holds '+at+' against you. Defeat his army and take back what he has seized before anyone else takes advantage of it.');cSave();}
 async function p2Coalition(){const P=CS.p2;P.coal=CS.turn;const mem=NATIONS.filter(k=>!P.gone[k]&&natProvs(k).length&&!sworn(k));
  mem.forEach(k=>{P.war[k]=1;CS.bs[k]=(CS.bs[k]||0)+1500;const seat=natProvs(k).find(p=>p.seat===k)||natProvs(k)[0];if(seat&&!natArmies(k).length)mkArmy(k,seat.id,OWN[k].n+"'s host",NARMY[k]);});
  // pardoned brothers rebel
- const reb=['osric','bran','varen'].filter(o=>CS.fate[o]==='pardon');const taken=[];
+ const reb=P.holmR?[]:['osric','bran','varen'].filter(o=>CS.fate[o]==='pardon');const taken=[];
  for(const o of reb){CS.bros[o]='free';const own=PROV.filter(p=>CS.prov[p.id]==='caelan'&&!CS.armies.some(z=>z.prov===p.id));const seat=own.find(p=>p.seat===o)||own[(Math.random()*own.length)|0];
   if(seat){CS.prov[seat.id]=o;taken.push(seat.n);mkArmy(o,seat.id,OWN[o].n+"'s rebels",[["General's guard"],['Spearmen'],['Swordsmen'],['Archers'],['Heavy cavalry']]);CS.bs[o]=800;}}
  // Marshal Holm defects
  let holmTxt;const host=reb.includes('osric')?'osric':reb[0];
- if(host){const a=natArmies(host)[0];if(a){a.name=OWN[host].n+' and Marshal Holm';a.u.push(U('Heavy cavalry'),U('Pikemen'),U('Crossbowmen'));P.holm={army:a.id,o:host};}
+ if(P.holmR){}else if(host){const a=natArmies(host)[0];if(a){a.name=OWN[host].n+' and Marshal Holm';a.u.push(U('Heavy cavalry'),U('Pikemen'),U('Crossbowmen'));P.holm={army:a.id,o:host};}
   holmTxt='Marshal Holm has been gone from your court for a month. Now you know where: when '+OWN[host].n+' rose, Holm rode with him.';}
  else{const k=mem[0];const seat=k&&(natProvs(k).find(p=>p.seat===k)||natProvs(k)[0]);if(seat){const a=mkArmy(k,seat.id,'Marshal Holm’s host',[["General's guard"],['Heavy cavalry'],['Pikemen'],['Pikemen'],['Swordsmen'],['Crossbowmen'],['Crossbowmen'],['Spearmen']]);P.holm={army:a.id,o:k};}
   holmTxt=(['osric','bran','varen'].every(o=>CS.fate[o]!=='pardon'&&CS.fate[o]!=='exile')?'With Halvard’s other sons dead, Marshal Holm is the greatest lord left in Arden. The coalition has promised him your crown, and he has taken their side.':'Marshal Holm has watched you for a year and decided you are not the king Arden needs. The coalition has promised him your crown.')+' Now he commands their army.';}
  cRender();cSave();
  await p2Scene([{img:'herald',run:'coalition',fx:['dust','birds'],cam:[.5,.12,1.02,.42,.12,1.14],t:'The Coalition',x:'The herald’s voice shakes as he reads. '+(mem.length>1?'“'+mem.slice(0,-1).map(k=>OWN[k].n).join(', ')+' and '+OWN[mem[mem.length-1]].n+' have sworn a pact against Arden. They march together.” ':mem.length?'“'+OWN[mem[0]].n+' has taken up arms against Arden.” ':'“The last kingdoms of the mainland have sworn a pact against Arden.” ')+'No one in the square says a word.'+(taken.length?' At the same hour your pardoned brothers rise in rebellion and seize '+taken.join(' and ')+'.':''),bg:'dirt',tint:'rgba(30,10,5,.55)'},
-  {img:'holm',fx:['dust'],cam:[.5,.5,1.05,.5,.5,1.12],t:'Holm turns',x:holmTxt+' The man who taught you to fight is now your enemy. Lord Edric Thorne, who has held Calder’s walls since your first battle, becomes your battle advisor.',bg:'grass',tint:'rgba(20,10,0,.5)'},
-  {t:'Lord Thorne',x:'“My king, Holm taught me as well. I know how he thinks: he will be patient, and he will wait for you to make the first mistake. Do not give him one. And make peace with these kingdoms the moment they will take it. We will need every one of them before this is over.”',bg:'dirt',tint:'rgba(20,10,0,.6)'}]);
+  ...(P.holmR?[]:[{img:'holm',fx:['dust'],cam:[.5,.5,1.05,.5,.5,1.12],t:'Holm turns',x:holmTxt+' The man who taught you to fight is now your enemy. Lord Edric Thorne, who has held Calder’s walls since your first battle, becomes your battle advisor.',bg:'grass',tint:'rgba(20,10,0,.5)'},
+  {t:'Lord Thorne',x:'“My king, Holm taught me as well. I know how he thinks: he will be patient, and he will wait for you to make the first mistake. Do not give him one. And make peace with these kingdoms the moment they will take it. We will need every one of them before this is over.”',bg:'dirt',tint:'rgba(20,10,0,.6)'}])]);
  p2Say('Every kingdom still standing is at war with you. Break the coalition: take a kingdom’s capital or destroy its armies and it will surrender. You can also bribe one out of the pact from the Neighbours menu.');}
 // a kingdom conquered: its banners lie among its dead
 const RULERDEATH={
@@ -3031,6 +3049,7 @@ function cmdOf(a){const g=a.u.some(x=>x.t==="General's guard"&&x.n>0);
  if(a.o==='caelan'){if(g){const h=hon(),d=CS.dread||0;return {n:'King Caelan',tr:Math.max(h,d)<25?'steadfast':h>=d?'inspiring':'ruthless'};}
   if(!a.cap){const used=CS.armies.filter(z=>z.cap).map(z=>z.cap.n);const free=CAPN.filter(n=>!used.includes(n));const ks=Object.keys(TRAITS).filter(k=>!['ruthless','zealous'].includes(k));a.cap={n:pick(free.length?free:CAPN),tr:pick(ks)};}return a.cap;}
  if(a.q==='bandit')return {n:'Corvin the Red',tr:'reckless'};
+ if(a.q==='holm')return {n:'Marshal Holm',tr:'steadfast'};
  if(a.o==='rebels')return null;
  if(CS.part===2&&CS.p2&&CS.p2.holm&&a.id===CS.p2.holm.army)return {n:'Marshal Holm',tr:'steadfast'};
  if(a.o==='osric'&&g)return {n:'Sir Aldric Vane, Osric’s champion',tr:BROTR.osric};

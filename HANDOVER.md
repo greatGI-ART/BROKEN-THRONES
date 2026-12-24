@@ -105,6 +105,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - `dl_well` is the ChatGPT painting again (Gemini had drawn a different scene).
 - Title screen shows "Getting pictures: n of m" while new paintings are fetched, then "All pictures saved" by the version. A scene now waits up to 8 s for its painting.
 
+## Build 100
+- `holmRise()`: with no coalition by 8 seasons before Ormana lands (until 3 before), Holm turns on his own: with pardoned brothers, else with an exiled one, else alone (owner `rebels`, army `q:'holm'`, which does march). Sets `P.holm`, so Thorne becomes the adviser. `P.holmR` stops a later coalition repeating it.
+- A kingdom's plea opens as soon as the envoy arrives (still "Decide later"). `plea_<nation>` is used whenever that painting exists; Yova always uses `plea_yova`.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
