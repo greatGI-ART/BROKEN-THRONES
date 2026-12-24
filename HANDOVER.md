@@ -100,6 +100,11 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Story paintings newer than the installed app used to be given up on after 4 seconds on a slow line, leaving a scene with no picture. `artFetch()` now fetches them after an update and keeps them on the phone (IndexedDB `tbt_art`); `scImg` uses the kept copy first and retries online last.
 - "N is saved" no longer speaks of a siege. The painting `saved` still shows ladders: a cleaned version is to come.
 
+## Build 99
+- Farmland back on the 3D map: `tools/map3d/farms.py` paints patchwork fields on open flat ground of the finished land picture (none on snow).
+- `dl_well` is the ChatGPT painting again (Gemini had drawn a different scene).
+- Title screen shows "Getting pictures: n of m" while new paintings are fetched, then "All pictures saved" by the version. A scene now waits up to 8 s for its painting.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
