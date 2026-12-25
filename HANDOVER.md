@@ -109,6 +109,16 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - `holmRise()`: with no coalition by 8 seasons before Ormana lands (until 3 before), Holm turns on his own: with pardoned brothers, else with an exiled one, else alone (owner `rebels`, army `q:'holm'`, which does march). Sets `P.holm`, so Thorne becomes the adviser. `P.holmR` stops a later coalition repeating it.
 - A kingdom's plea opens as soon as the envoy arrives (still "Decide later"). `plea_<nation>` is used whenever that painting exists; Yova always uses `plea_yova`.
 
+## Build 101
+- **The twist:** Caelan is a usurper. Halvard's lips moved but no words came; Holm was paid to say "Caelan is king". Opening rewritten (Holm speaks first, Caelan stays silent), quiet clues in Holm's letters and last words, and the truth in `seerEnd()`. Never state it plainly before the end.
+- Caelan's great-grandfather drove Ormana over the sea and was the last High King. Halvard ruled Arden only.
+- `trevMe()`: who started the war with Trevelle (`P.trS`); Aldous's speeches, capture and fate lines follow it.
+- `ormFallen()`/`ORMDEATH`: a kingdom that falls to Ormana has its own scenes. `P.seatBy` remembers who took each capital. If Yova falls, `P.wed` ends.
+- Grain gifts and tribute: once a season for each kingdom (`gwSent`).
+- Sworn kingdoms raise nothing new: `bnHand()` puts their existing armies under Caelan; only the royal guard stays home. They go home if their land is in danger, and when they leave the banner.
+- Betrothal to Maren: Yova's army and half of Yova's taxes (`wedInc`).
+- New `blacksails` painting.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
