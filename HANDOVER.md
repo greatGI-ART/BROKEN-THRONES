@@ -119,6 +119,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Betrothal to Maren: Yova's army and half of Yova's taxes (`wedInc`).
 - New `blacksails` painting.
 
+## Build 102
+- Caelan can marry High Chief Yrsa of Vaskar instead of Maren, never both (`wedTo()`, `P.wedV`). She accepts after Vaskar is saved, or after 3 battles won (against Vaskar if at war, else Ormana, Terfein or Odei). Gives Vaskar's army and half its taxes. She is loyal: kills the assassin, then holds the door (`CS.endY` = 'door' or 'queen', also in the legacy save).
+- Paintings still to come: `betroth_y`, `wed_yrsa`, `yrsa_door` (stand-ins in SCALIAS), `plea_vaskar`, `plea_terfein`, `plea_odei`, `onebanner`.
+
 ## Still to do
 
 1. Google Play developer account (owner's step: $25, ID check).
