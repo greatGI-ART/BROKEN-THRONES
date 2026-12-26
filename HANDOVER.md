@@ -121,7 +121,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 102
 - Caelan can marry High Chief Yrsa of Vaskar instead of Maren, never both (`wedTo()`, `P.wedV`). She accepts after Vaskar is saved, or after 3 battles won (against Vaskar if at war, else Ormana, Terfein or Odei). Gives Vaskar's army and half its taxes. She is loyal: kills the assassin, then holds the door (`CS.endY` = 'door' or 'queen', also in the legacy save).
-- Paintings still to come: `betroth_y`, `wed_yrsa`, `yrsa_door` (stand-ins in SCALIAS), `plea_vaskar`, `plea_terfein`, `plea_odei`, `onebanner`.
+
+## Build 103
+- Nine paintings: `saved` (no siege in it now), `plea_vaskar`, `plea_terfein`, `plea_odei`, `yrsa_door`, `betroth_y`, `wed_yrsa`, `onebanner`, `kingstatue`.
+- Ormana lands four armies in every wave (12 in all, was 7). `ormCoast(n,first)` picks the landing places: the coast first, then open country next to it, never a walled town inland.
+- High King scene has three pages: the kneeling kings, the statue, and the refugees made to build it (the owner's idea). The line about Ormana shows only once Ormana has landed.
+- The owner does not want a town guard for empty walled cities.
 
 ## Still to do
 
