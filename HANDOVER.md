@@ -1,11 +1,11 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 22 December 2026, build 81.
+State as of 26 December 2026, build 104. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
-A Total War style medieval strategy game for Android: campaign map, real-time battles and sieges with about 300 men, a story told in painted scenes, dilemmas, and diplomacy. The player is Caelan, the young king of Arden, fighting his three brothers (Osric, Bran, Varen) and later the Iron Mask of Ormana. Other nations: Terfein, Odei, Trevelle, Yova.
+A Total War style medieval strategy game for Android: campaign map, real-time battles and sieges with about 300 men, a story told in painted scenes, dilemmas, and diplomacy. The player is Caelan, the young king of Arden, fighting his three brothers (Osric, Bran, Varen) and later the Iron Mask of Ormana. Other nations: Terfein, Odei, Trevelle, Yova, Vaskar.
 
 ## Where everything lives
 
@@ -16,6 +16,9 @@ A Total War style medieval strategy game for Android: campaign map, real-time ba
 - `www/index.html`: the phone loader. It checks `www/version.json` for updates and downloads the new game.html.
 - `www/version.json`: the current build number and the update notes that players see.
 - `android/`: the Capacitor Android project. Signing key: `android/app/brokenthrones.keystore` (store and key password `android`, alias `androiddebugkey`). Keep this key: phones only accept updates signed with it.
+- `art-ref/references/`: reference pictures for faces, clothes, flags and style. Attach the right ones to every new picture prompt so characters stay the same. `Five kingdom flags` shows each flag.
+- `store/`: the Google Play page. Text, privacy policy and form answers are in `store/STORE-PAGE.md`, with the icon, banner and screenshots.
+- `tools/tests/`: test scripts (Playwright and Chrome). Their paths point at `/home/claude`, so change them first. `t64.py` plays Part 1, `tp2.py` Part 2, `ts.py` checks old saves (it needs an older game file as `srv/old.html`), `hp4.py` checks that every picture shows offline, `v107.py` tests a bad network, `v106.py` tests the lock. `addart.py` adds a painting.
 - `tools/release.sh`: copies a new game.html in and bumps the build number.
 - `tools/check.py`: pulls the scripts out of game.html into /tmp/all.js so they can be syntax-checked.
 - `.github/workflows/build.yml`: builds the APK on every push and puts it on the release tagged `latest` as `TheBrokenThrones.apk`.
@@ -43,6 +46,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Never type the owner's passwords. They sign into ChatGPT, Gemini and GitHub themselves.
 - Don't script or automate ChatGPT (it breaks OpenAI's terms). The owner makes pictures from prompts Claude writes.
 - If Claude gets something wrong, apologise plainly.
+- New pictures: ChatGPT first, then Gemini redraws them. Claude may attach the references and type the prompt in the browser, but the owner presses send, one picture at a time. Compare every Gemini picture with its original before adding it.
+- Ask before downloading anything in the owner's browser.
+- No in-battle decisions, no sellswords, no town guard for empty cities.
 
 ## Decisions already made
 
@@ -135,11 +141,18 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Trevelle strikes after 8 seasons of Part 2 (was 12).
 - The lock for Part 2 (`PAYON`, off): comes when Trevelle strikes, when Caelan has conquered two kingdoms, or 4 seasons after he attacks Trevelle (`payDue`). `window.TBTPAY={price,buy(),restore()}` is the bridge the Google Play plugin must provide. Price: $2, one payment.
 
-## Still to do
+## Play Store plan
 
-1. Google Play developer account (owner's step: $25, ID check).
-2. Part 2 paywall with Google Play billing.
-3. A new private signing key for the Play Store version.
-4. Close the free routes: public repo (see the phone update warning above), the frozen web version, and the public APK on the releases page.
-5. Store listing: icon, screenshots, descriptions, privacy policy page.
-6. A full playthrough from the first scene to the ending before release.
+Agreed so far: personal developer account, $2 once, no adverts, lock as in Build 104. The owner is getting ready: card, ID, developer name, public contact email and at least 12 testers with Android phones (14 days in a row). Work continues on 1 January 2027.
+
+1. Owner opens the Google Play account ($25, ID check).
+2. Make a separate Play Store version, leaving the test version as it is. The owner has not yet said yes to this split: ask first. It needs:
+   - no in-game updater (Google does not allow a Play game to update itself);
+   - a new private signing key, NEVER put in this public project. Phones with the test version must copy their save code, delete it, then install the Play one;
+   - the privacy policy inside the game and on a web page;
+   - a Credits button on the title screen (several songs need the maker named, see `www/music/CREDITS.txt`);
+   - Google Play billing connected to `window.TBTPAY`, then `PAYON=true`;
+   - an app bundle (AAB) and rising version codes.
+3. Closed test with the 12 testers for 14 days, then apply to publish.
+4. Close the free routes: this public project, the APK on the releases page and the frozen laptop version. Phone updates of the test version stop when the project goes private.
+5. A full playthrough on a real phone by the owner. Watch: 12 Ormana armies, map speed, Maskhold, missing pictures (Menu > Pictures should say 130 of 130).
