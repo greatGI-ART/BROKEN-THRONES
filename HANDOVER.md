@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 26 December 2026, build 104. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 26 December 2026, build 105. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -140,6 +140,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - The secret chronicle and "To be continued" now use `theend`.
 - Trevelle strikes after 8 seasons of Part 2 (was 12).
 - The lock for Part 2 (`PAYON`, off): comes when Trevelle strikes, when Caelan has conquered two kingdoms, or 4 seasons after he attacks Trevelle (`payDue`). `window.TBTPAY={price,buy(),restore()}` is the bridge the Google Play plugin must provide. Price: $2, one payment.
+
+## Build 105
+- `feast` redrawn so Holm looks like himself. Holm: about sixty, short cropped white-grey hair, no beard, lean bony face, scar on the forehead, dark red cloak. Guide: `art-ref/references/Marshal Holm face.jpg`. Still off (long hair or beard): `pardon` and `dl_confession`. The owner has been told and has not yet said to change them.
 
 ## Play Store plan
 
