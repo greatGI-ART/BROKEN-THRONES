@@ -1956,7 +1956,7 @@ function chronicleLines(){const C=CS.sevC||{},F=CS.fate||{},L=[];const nm={osric
  if(CS.peaceKing)L.push('When Thorne came for his crown, the people of Aurenhall rose to defend him.');
  return L.filter(Boolean);}
 function chronicleShow(){const L=chronicleLines();try{localStorage.setItem('tbt_chron',JSON.stringify(L));}catch(e){}
- return {t:'The secret chronicle',x:'Hidden in the archive of Aurenhall, a monk has kept a true record of your reign, line by line:\n\n'+L.map(l=>'• '+l.replace(/<[^>]+>/g,'')).join('\n'),bg:'dirt',tint:'rgba(0,0,0,.8)'};}
+ return {img:'theend',cam:[.5,.5,1.16,.5,.5,1.02],t:'The secret chronicle',x:'Hidden in the archive of Aurenhall, a monk has kept a true record of your reign, line by line:\n\n'+L.map(l=>'• '+l.replace(/<[^>]+>/g,'')).join('\n'),bg:'dirt',tint:'rgba(0,0,0,.8)'};}
 async function storyEv(){if(!CS||CS.done)return;CS.sev=CS.sev||{};if(!SEV.added64){SEV.push(...SEV64,...KBM);SEV.added64=1;}
  await kbLapse();await kbExpire();
  const ready=SEV.filter(e=>!CS.sev[e.id]&&!kbList().some(q=>q.id===e.id)&&(()=>{try{return e.when();}catch(err){return false;}})());if(!ready.length)return;
@@ -2500,7 +2500,7 @@ function p2Begin(){p2Ext();CS.part=2;CS.done=0;for(const k in CS.prov)if(['osric
  Object.assign(CS.bs,{trevelle:1500,terfein:1400,odei:1900,yova:800,vaskar:900,ormana:0});
  mkArmy('trevelle','aldmoor',"King Aldous's highlanders",NARMY.trevelle);mkArmy('trevelle','ironhold','Ironhold guard',[['Spearmen'],['Crossbowmen'],['Pikemen']]);
  mkArmy('terfein','hollin',"Terfein's host",NARMY.terfein);mkArmy('terfein','whitefell','Whitefell axes',[['Axemen'],['Spearmen'],['Crossbowmen'],['Heavy cavalry']]);mkArmy('odei','varda',"Odei's riders",NARMY.odei);mkArmy('odei','dunmere','Dunmere riders',[['Light cavalry'],['Horse archers'],['Horse archers'],['Spearmen']]);mkArmy('odei','redsteppe','Redsteppe riders',[['Light cavalry'],['Light cavalry'],['Horse archers'],['Spearmen']]);mkArmy('yova','yovard',"Yova's woodsmen",NARMY.yova);mkArmy('vaskar','farwood',"Vaskar's hunters",NARMY.vaskar);
- CS.p2={t0:CS.turn,dl:Math.max(16,CS.turn+12),war:{},gone:{},obey:null,coal:0,reveal:0,ormT:CS.turn+48,tl12:1,orm:0,holm:null,plotT:0,end:0,alarm:{}};
+ CS.p2={t0:CS.turn,dl:CS.turn+8,war:{},gone:{},obey:null,coal:0,reveal:0,ormT:CS.turn+48,tl12:1,orm:0,holm:null,plotT:0,end:0,alarm:{}};
  CS.gw.trevelle=Math.max(CS.gw.trevelle,70);PIX=null;CIMG=null;cSave();}
 // ---- war ----
 async function p2Declare(k){if(CS.p2.war[k])return true;
@@ -2512,7 +2512,7 @@ async function p2Declare(k){if(CS.p2.war[k])return true;
   CS.p2.wed=0;bnLeave('yova');if(promised('yova','wed'))delete CS.mem.yova.p.wed;CS.p2.war.yova=1;if(CS.p2.ally)CS.p2.ally.yova=0;addH(-40);addD(10);for(const n of NATIONS)CS.gw[n]=Math.max(0,(CS.gw[n]||0)-40);
   await noted('natpeace_yova','Maren leaves Aurenhall before dawn with her women and her guard. By noon, Yova is at war with you.','Every kingdom');return true;}const first=k==='trevelle'&&CS.p2.obey===null;
  const v=await cDlg(first?'Betray King Aldous?':'Declare war on '+OWN[k].n+'?',first?'Aldous traded you the army that won you the crown, and his letters still call you friend. The Seer says Trevelle will be your death unless you strike first.<br><br>If you attack, every kingdom on the mainland will trust Arden less.':'Breaking the peace with '+OWN[k].n+' will alarm every other kingdom.',[[first?'Strike Trevelle':'Declare war','yes','pri'],['Not now','no']]);
- if(v!=='yes')return false;CS.p2.war[k]=1;if(k==='trevelle')CS.p2.trS='me';if(CS.p2.ally)CS.p2.ally[k]=0;if(first){CS.p2.obey=true;await noted('trevstrikes','Your army crosses into Trevelle. In Aldmoor, King Aldous reads the news twice before he believes it.','Every kingdom');addH(-15);for(const n of NATIONS)if(n!=='trevelle')CS.gw[n]=Math.max(0,CS.gw[n]-25);
+ if(v!=='yes')return false;CS.p2.war[k]=1;if(k==='trevelle')CS.p2.trS='me';if(CS.p2.ally)CS.p2.ally[k]=0;if(first){CS.p2.obey=true;CS.p2.obT=CS.turn;await noted('trevstrikes','Your army crosses into Trevelle. In Aldmoor, King Aldous reads the news twice before he believes it.','Every kingdom');addH(-15);for(const n of NATIONS)if(n!=='trevelle')CS.gw[n]=Math.max(0,CS.gw[n]-25);
   setTimeout(()=>p2Say('Trevelle is at war with you. Take Trevelle’s six regions, and above all King Aldous’s capital, Aldmoor. Their mines will pay for what comes next.'),400);}
  else{addH(-5);for(const n of NATIONS)if(n!==k)CS.gw[n]=Math.max(0,CS.gw[n]-10);}cSave();cRender();return true;}
 // AI for nations, rebels and Ormana in Part 2
@@ -2848,7 +2848,7 @@ async function p2Check(){const P=CS.p2;if(!P||CS.done)return;P.seatBy=P.seatBy||
    if(k==='yova'&&P.wed)P.wed=0;if(k==='vaskar'&&P.wedV)P.wedV=0;
    if(P.seatBy[k]==='ormana'||!byMe&&CS.prov[seatP.id]==='ormana'){if(P.bnQ)P.bnQ=P.bnQ.filter(q=>q!==k);cSave();await ormFallen(k);continue;}
    if(!byMe){cToast(OWN[k].n+' has fallen to '+OWN[CS.prov[seatP.id]].n+'.');continue;}
-   await natFallen(k);
+   P.myC=(P.myC||0)+1;await natFallen(k);
    if(k==='trevelle'){P.plotT=0;const tm=trevMe(),v=await cDlg('King Aldous',tm?'Aldmoor has fallen and King Aldous is brought before you in chains. He asks only why.':'Aldmoor has fallen and King Aldous is brought before you in chains. “It was my council that marched on you,” he says. “But I was their king, and I did not stop them. I will not ask you to forgive it.”',[['Imprison him','jail','pri'],['Exile him','exile'],['Execute him','exec']]);P.aldous=v;
     const d=v==='exec'?20:v==='jail'?10:5;for(const n of NATIONS)if(!P.gone[n])CS.gw[n]=Math.max(0,CS.gw[n]-d);if(v==='exec'){CS.dread=Math.min(100,(CS.dread||0)+15);addH(-15);}else if(v==='jail')addH(-3);else addH(3);
     await noted('natfall_trevelle',v==='exec'?'King Aldous dies in the square of his own capital. '+(tm?'He never stopped calling you his friend.':'His last words are an apology, to you and to his own people.'):v==='jail'?'King Aldous goes to a cell in Aldmoor’s tower. '+(tm?'He asks for books, and for news of your health.':'He says it is kinder than he had any right to expect.'):'King Aldous rides into exile with a single servant. At the border he turns and '+(tm?'raises his hand to you.':'bows to you, very low.'));
@@ -2923,14 +2923,14 @@ async function teaserEnd(){const P=CS.p2,play=L=>new Promise(r=>playScenes(L,r))
   {img:'te_mask',fx:['mist'],cam:[.5,.5,1.1,.5,.5,1.24],t:'A man with silver',x:'The Iron Mask draws his knife and opens the sack beneath him. It is not grain that pours out. It is silver: church cups, bridal rings, the coins of dead kings.\n\n“'+oskNames()+' Did you think I burned them for sport? Every city I sacked has bought me an army. Swords break, Thorne. Ships burn. But there is always hope for the man with silver.”',bg:'dirt',tint:'rgba(0,0,0,.55)'},
   {img:'te_mask',fx:['mist'],cam:[.5,.5,1.24,.5,.5,1.06],t:'The Iron Mask’s promise',x:'“I have use for a man like you, Thorne. You will train my armies. Caelan met me man for man, and he thinks he has won. Let him sleep. I will raise a host that drinks the rivers dry, and when I come again, there will be no one left in Ethrann to bury the dead.”',bg:'dirt',tint:'rgba(0,0,0,.55)'},
   chronicleShow(),
-  {t:'To be continued',x:'You won your war and kept your crown, the rarest ending in Ethrann: the peaceful king.\n\nThe story of Caelan continues in the next game.\n\nThank you for playing The Broken Thrones.',bg:'dirt',tint:'rgba(0,0,0,.75)'}]);return;}
+  {img:'theend',cam:[.5,.5,1.02,.5,.5,1.16],t:'To be continued',x:'You won your war and kept your crown, the rarest ending in Ethrann: the peaceful king.\n\nThe story of Caelan continues in the next game.\n\nThank you for playing The Broken Thrones.',bg:'dirt',tint:'rgba(0,0,0,.75)'}]);return;}
  if(P.wedV){CS.endY='door';cSave();legacySave();}
  await play([{img:'te_hunt',run:'te_flight',fx:['embers'],cam:[.5,.5,1.04,.5,.5,1.16],t:'Thorne’s men',x:'Boots in the corridor. Your guards are not at their posts. With the king dead or gone, the first man in Ethrann is the second man in the kingdom: Lord Edric Thorne. He bought your palace while you were winning his war.\n\nThe king of Ethrann runs through the kitchens of his own castle with a sword in his hand.',bg:'dirt',tint:'rgba(20,5,0,.55)'},
   ...(P.wedV?[{img:'yrsa_door',run:'yrsa_door',fx:['embers'],cam:[.5,.5,1.04,.5,.48,1.18],t:'The path behind you',x:'At the kitchen door Yrsa stops. Behind her the corridor is full of torches.\n\n“Come with me,” you say.\n\n“They would catch us both.” She takes your father’s sword out of your hand, as if it were hers, and sets her back to the door, the way her people hold a forest path. “Go. I know how to do this.”\n\nYou want to tell her the truth about the crown. There is no time. The last thing you hear is the sound of the bar falling into place, on her side of the door.',bg:'dirt',tint:'rgba(25,5,0,.4)'}]:[]),
   {img:'te_ship',fx:['mist'],cam:[.5,.5,1.12,.5,.5,1.02],t:'The hold',x:'By dawn you are at sea, hidden in the hold of a merchant cog among sacks of grain. You paid the captain with your father’s ring, and he asked no questions. The timbers creak. Somewhere above, the shore of Ethrann is falling away.'+(P.wedV?' There is still a strip of red cloth tied around your wrist.':''),bg:'dirt',tint:'rgba(10,10,20,.5)'},
   {img:'te_mask',fx:['mist'],cam:[.5,.5,1.02,.5,.5,1.2],t:'Below deck',x:'In the dark of the hold, someone is already sitting on the grain sacks: a tall man in a plain cloak, with no mask. You know the face at once. The grey temples. The pale scar from brow to jaw. You last saw it between the battle lines, the day he promised to kill you with his own hand.\n\nThe Iron Mask looks at you for a long moment. Then he begins to laugh.',bg:'dirt',tint:'rgba(0,0,0,.55)'},
   chronicleShow(),
-  {t:'To be continued',x:(P.wedV?'No one in Aurenhall will say what became of the queen. ':'')+'The story of Caelan continues in the next game.\n\nThank you for playing The Broken Thrones.',bg:'dirt',tint:'rgba(0,0,0,.75)'}]);}
+  {img:'theend',cam:[.5,.5,1.02,.5,.5,1.16],t:'To be continued',x:(P.wedV?'No one in Aurenhall will say what became of the queen. ':'')+'The story of Caelan continues in the next game.\n\nThank you for playing The Broken Thrones.',bg:'dirt',tint:'rgba(0,0,0,.75)'}]);}
 // bribe price: 1,000 + 600 per region held; grain at market value (2.5 grain per silver); each bribe costs half as much again
 function bribeS(k){return Math.round((1000+600*natProvs(k).length)*Math.pow(1.5,CS.p2.bribes||0)/50)*50;}
 function bribeG(k){return Math.round(bribeS(k)*2.5/50)*50;}
@@ -2981,9 +2981,27 @@ async function p2Diplo(){const P=CS.p2;const peace=NATIONS.filter(k=>P.gone[k]!=
  else if((t==='s'&&CS.silver>=bribeS(k))||(t==='r'&&CS.grain>=bribeG(k))){if(t==='s')CS.silver-=bribeS(k);else CS.grain-=bribeG(k);P.bribes=(P.bribes||0)+1;P.war[k]=0;P.gone[k]='surr';CS.armies=CS.armies.filter(a=>a.o!==k);await natPeace(k,'Envoys of '+OWN[k].n+' come to Aurenhall under a flag of truce. They accept your gift, and '+OWN[k].n+' leaves the coalition. There will be peace between you.');await p2Check();}
  cSave();cPanel();cRender();p2Diplo();}
 
+// ================= THE LOCK (one payment for the rest of Part 2) =================
+// Off until the Google Play payment exists. window.TBTPAY={price,buy(),restore()} will be the bridge to it; both resolve true once paid.
+let PAYON=false,PAYT=0,PAYUP=false;const PAYSEASONS=4;
+function payOwned(){try{return localStorage.getItem('tbt_full')==='1';}catch(e){return false;}}
+// why the lock comes down: Trevelle struck first, two kingdoms were conquered, or a year has passed since Caelan attacked Trevelle
+function payDue(){const P=CS&&CS.part===2&&!CS.done&&CS.p2;if(!P)return null;if(P.obey===false)return 'struck';if(P.myC>=2)return 'conq';
+ if(P.obey===true){if(P.obT==null)P.obT=CS.turn;if(CS.turn>=P.obT+PAYSEASONS)return 'year';}return P.orm||P.coal?'late':null;}
+async function payGate(why){PAYUP=true;cSave();const B=window.TBTPAY||{},pr=B.price||'$2';let note='';
+ const T={struck:['Trevelle has struck','Aldous’s army is over the border, and your men are looking to you.'],conq:['Two kingdoms have fallen','Two crowns lie at your feet, and the kings who are left have begun to count their soldiers.'],year:['A year of war','You broke your word to the only king who called you friend. Now the whole of Ethrann is watching what you do next.'],late:['The war goes on','The kings of Ethrann are gathering their soldiers.']}[why];
+ for(;;){const v=await cDlg(T[0],T[1]+'<br><br>This is where the free part ends, '+lord()+'. Unlock the rest of the war with <b>one payment of '+pr+'</b>. It is yours for good, with no adverts.<br><br>Your game is saved. You will carry on from this very season.'+(note?'<br><br><span style="color:#ff8a6e">'+note+'</span>':''),[['Unlock the rest','buy','pri'],['I have already paid','rest'],['Main menu','menu']]);
+  if(v==='menu'){cExit();break;}
+  let ok=false;try{ok=!!(v==='buy'?B.buy&&await B.buy():B.restore&&await B.restore());}catch(e){errLog('pay: '+e);}
+  if(ok){try{localStorage.setItem('tbt_full','1');}catch(e){}cToast('Thank you, '+lord()+'. The war is yours.');break;}
+  note=v==='buy'?'The payment did not go through. Please try again.':'No payment was found on this Google account.';}
+ PAYUP=false;PAYT=0;}
+// waits for a quiet moment on the map, so every message and scene is read first
+setInterval(()=>{try{if(!PAYON||PAYUP||payOwned())return;const off=id=>{const e=$(id);return !e||getComputedStyle(e).display==='none';};
+ if(typeof CBUSY==='undefined'||CBUSY||off('camp')||!off('cdlg')||!off('scene')||!payDue()){PAYT=0;return;}if(++PAYT>=4)payGate(payDue());}catch(e){errLog('lock: '+e);}},300);
 function p2Go(scene){MUS.res=null;p2Begin();CSEL=null;if(MIMG.ok)p2Imgs();$('camp').style.display='none';$('load').style.display='flex';
  setTimeout(()=>{cBuild();CIMG=null;$('load').style.display='none';cShow();cFit();
-  setTimeout(()=>p2Say('Part 2. The five other kingdoms are now on the map: Odei, the largest, then Trevelle, Terfein, Yova and Vaskar. The Seer says Trevelle will be your death unless you strike before '+seasonName(CS.p2.dl)+'. Attack Trevelle to obey her, or keep the peace and see what comes. Knights can now be raised in Calder.'),600);},40);}
+  setTimeout(()=>p2Say('Part 2. The five other kingdoms are now on the map: Odei, the largest, then Trevelle, Terfein, Yova and Vaskar. The Seer says Trevelle will be your death unless you strike before '+seasonName(CS.p2.dl)+'. Attack Trevelle to obey her, or keep the peace and see what comes. Knights can now be raised in Calder.'+(PAYON&&!payOwned()?' The first part of this war is free. Later, one payment unlocks the rest for good.':'')),600);},40);}
 // ================= Honour, Dread, titles, raising armies and the voices around the king =================
 function hon(){return CS.honour||0;}
 function addH(n){let f=hFv();f=Math.max(0,Math.min(100,f+repGain(f,n)));CS.hF=f;CS.honour=Math.round(f);}
@@ -3253,19 +3271,31 @@ async function artFetch(){const P=artP();if(!P||P.source!=='downloaded'||!P.remo
  const files=Object.keys(INTROIMG).map(k=>INTROIMG[k].replace(/^art\/|\.webp$/g,'')).filter((f,i,a)=>a.indexOf(f)===i),want=files.filter(f=>(ARTB[f]||999)>BUNDLEDB).sort((a,b)=>(ARTB[b]||999)-(ARTB[a]||999)),miss=[];
  try{const old=await artRq(db.transaction('p').objectStore('p').getAllKeys());for(const k of old)if(want.indexOf(k)<0)db.transaction('p','readwrite').objectStore('p').delete(k);}catch(e){}
  for(const f of want){let o=null;try{o=await artRq(db.transaction('p').objectStore('p').get(f));}catch(e){}if(o&&o.b===(ARTB[f]||0)&&o.d)ARTURL[f]=URL.createObjectURL(new Blob([o.d],{type:'image/webp'}));else miss.push(f);}
- PICW=want.length;PICN=PICW-miss.length;picLine();
- for(let round=0;round<6&&miss.length;round++){for(const f of miss.slice()){try{const r=await fetch(P.remote+'art/'+f+'.webp?b='+(P.build||0));if(!r.ok)throw 0;const d=await r.arrayBuffer();if(d.byteLength<2000)throw 0;
-   ARTURL[f]=URL.createObjectURL(new Blob([d],{type:'image/webp'}));miss.splice(miss.indexOf(f),1);PICN++;picLine();await artRq(db.transaction('p','readwrite').objectStore('p').put({b:ARTB[f]||0,d},f));}catch(e){}}
-  if(miss.length)await new Promise(r=>setTimeout(r,30000));}}
+ PICW=want.length;PICN=PICW-miss.length;picLine();PICMISS=miss;for(const f of want)if(ARTURL[f])picSwap(f);
+ // never give up while a painting is missing, and never let one stuck download hold up the rest
+ for(let round=0;miss.length;round++){for(const f of miss.slice()){try{const d=await picGet(P.remote+'art/'+f+'.webp?b='+(P.build||0));
+   ARTURL[f]=URL.createObjectURL(new Blob([d],{type:'image/webp'}));miss.splice(miss.indexOf(f),1);PICN++;picLine();picSwap(f);await artRq(db.transaction('p','readwrite').objectStore('p').put({b:ARTB[f]||0,d},f));}catch(e){}}
+  if(miss.length)await new Promise(r=>{const go=()=>{clearTimeout(t);PICGO=null;removeEventListener('online',go);r();},t=setTimeout(go,Math.min(60000,8000+round*8000));PICGO=go;addEventListener('online',go);});}}
+let PICMISS=[],PICGO=null;
+// one download, given up after 25 s without a finished picture so the next one can start
+function picGet(u){return new Promise((res,rej)=>{const ac=typeof AbortController!=='undefined'?new AbortController():null,t=setTimeout(()=>{rej(new Error('slow'));try{ac&&ac.abort();}catch(e){}},25000);
+ fetch(u,ac?{signal:ac.signal}:{}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(d=>{clearTimeout(t);if(d.byteLength<2000)throw new Error('short');res(d);}).catch(e=>{clearTimeout(t);rej(e);});});}
+// a painting has arrived: any scene still waiting for it (or showing the old one) loads it at once
+function picSwap(f){for(const k in SCIMG)if(INTROIMG[k]==='art/'+f+'.webp'&&SCIMG[k]._src!==ARTURL[f])delete SCIMG[k];}
+// Menu > Pictures: really opens every painting and says which are missing
+async function picCheck(){const K=[...new Set(Object.values(INTROIMG).map(v=>v.replace(/^art\/|\.webp$/g,'')))],P=artP(),dl=!!(P&&P.source==='downloaded'),bad=[];cToast('Checking the pictures…');
+ const one=u=>new Promise(r=>{const i=new Image(),t=setTimeout(()=>r(false),6000);i.onload=()=>{clearTimeout(t);r(i.naturalWidth>300);};i.onerror=()=>{clearTimeout(t);r(false);};i.src=u;});
+ for(let i=0;i<K.length;i+=4)await Promise.all(K.slice(i,i+4).map(async f=>{const kept=ARTURL[f];if(!(kept?await one(kept):!(dl&&(BUNDLEDB==null||(ARTB[f]||999)>BUNDLEDB))&&await one('art/'+f+'.webp')))bad.push(f);}));
+ const v=await cDlg('Pictures','<b>'+(K.length-bad.length)+' of '+K.length+'</b> pictures are on this phone.'+(bad.length?'<br><br>Still missing: '+bad.join(', ')+'.<br><br>Stay on the internet and they will keep coming.':' Nothing is missing.')+'<br><br>App '+(dl?(BUNDLEDB==null?'?':BUNDLEDB):(P&&P.build||'web'))+', game '+(P&&P.build||'web')+'.',bad.length?[['Get them now','go','pri'],['Close','x']]:[['Close','x','pri']]);if(v==='go'&&PICGO)PICGO();}
 setTimeout(()=>{artFetch().catch(()=>{});},3000);
-function scImg(key,alt){if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])key=alt;if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])return null;if(!SCIMG[key]){const im=new Image();const P=artP();const f=INTROIMG[key].replace(/^art\/|\.webp$/g,'');const online=!!(P&&P.remote&&P.source==='downloaded'&&BUNDLEDB!=null&&(ARTB[f]||999)>BUNDLEDB);
+function scImg(key,alt){if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])key=alt;if(key&&!INTROIMG[key]&&SCALIAS[key])key=SCALIAS[key];if(!key||!INTROIMG[key])return null;if(SCIMG[key]&&SCIMG[key]._dead&&performance.now()-SCIMG[key]._dead>4000)delete SCIMG[key];if(!SCIMG[key]){const im=new Image();const P=artP();const f=INTROIMG[key].replace(/^art\/|\.webp$/g,'');const online=!!(P&&P.remote&&P.source==='downloaded'&&(BUNDLEDB==null||(ARTB[f]||999)>BUNDLEDB));
   // try every source in turn: the newest copy online, the copy inside the app, then a stand-in painting
   const L=[];if(ARTURL[f])L.push(ARTURL[f]);if(online)L.push(P.remote+INTROIMG[key]+'?b='+(P.build||0));L.push(INTROIMG[key]);if(P&&P.remote&&!online)L.push(P.remote+INTROIMG[key]+'?b='+(P.build||0));
   const alias=SCALIAS[key]&&INTROIMG[SCALIAS[key]];if(alias)L.push(alias);
   // a slow line: if nothing else has worked, ask online again and this time wait as long as it takes
   if(online){L.push(P.remote+INTROIMG[key]+'?b='+(P.build||0));L.push(P.remote+INTROIMG[key]+'?again=1');}
-  let n=0;const next=()=>{if(im.complete&&im.naturalWidth)return;if(n<L.length){im.src=L[n++];clearTimeout(im._t);if(n<L.length)im._t=setTimeout(next,n===1&&online?4000:7000);}};
-  im.onload=()=>clearTimeout(im._t);im.onerror=()=>{clearTimeout(im._t);next();};im.decoding='async';next();SCIMG[key]=im;
+  let n=0;const next=()=>{if(im.complete&&im.naturalWidth)return;if(n<L.length){im._src=L[n];im.src=L[n++];clearTimeout(im._t);if(n<L.length)im._t=setTimeout(next,n===1&&online?4000:7000);}};
+  im.onload=()=>clearTimeout(im._t);im.onerror=()=>{clearTimeout(im._t);if(n>=L.length)im._dead=performance.now();else next();};im.decoding='async';next();SCIMG[key]=im;
   SCORD.push(key);while(SCORD.length>10){const k=SCORD.shift();if(SCIMG[k]&&!k.startsWith('tex:')){try{SCIMG[k].src='';}catch(e){}delete SCIMG[k];}}}
  return SCIMG[key];}
 const SCORD=[];
@@ -3522,7 +3552,7 @@ function boot(){
  ['bMus','cMus','tMus'].forEach(id=>{const b=$(id);if(b)b.onclick=e=>{e.stopPropagation();buzz();musToggle();};});musLabel();
  {const te=$('tErr');if(te)te.onclick=e=>{e.stopPropagation();buzz();errShow();};}
  {const cm=$('cmap');cm.addEventListener('pointerdown',e=>{cm.setPointerCapture(e.pointerId);cPtrDown(e);});cm.addEventListener('pointermove',cPtrMove);cm.addEventListener('pointerup',cPtrUp);cm.addEventListener('pointercancel',e=>{CPTR.delete(e.pointerId);CPINCH=null;});cm.addEventListener('wheel',cWheel,{passive:false});}$('cMrg').onclick=()=>{buzz();cMergeBtn();};$('cDis').onclick=()=>{buzz();cDisband();};$('cEnd').onclick=()=>{buzz();cEndTurn();};$('cRaise').onclick=()=>{buzz();cRaise();};$('cKB').onclick=()=>{buzz();cKB();};$('cDip').onclick=()=>{buzz();cDiplo();};$('cRec').onclick=()=>{buzz();cRecruit();};
- $('cMenu').onclick=async()=>{buzz();cSave();const msg=STORE_OK?'Your campaign is saved after every move, battle and turn.':'<b>This browser is not keeping saves.</b> Your progress lasts only while this page stays open. Copy your save code and keep it somewhere safe (notes, a message to yourself). Paste it into “Load a save code” on the title screen to carry on.';const v=await cDlg('Menu',msg,[['Resume','r','pri'],['Guide','g'],['Statistics','w'],['Save to file','f'],['Music on/off','m'],['Copy save code','c'],['Problem report','e'],['Back to title','t']]);if(v==='g')guideShow();if(v==='w')warShow();if(v==='f')$('cSaveB').click();if(v==='m')$('cMus').click();if(v==='t')cExit();if(v==='c')showCode();if(v==='e')errShow();};
+ $('cMenu').onclick=async()=>{buzz();cSave();const msg=STORE_OK?'Your campaign is saved after every move, battle and turn.':'<b>This browser is not keeping saves.</b> Your progress lasts only while this page stays open. Copy your save code and keep it somewhere safe (notes, a message to yourself). Paste it into “Load a save code” on the title screen to carry on.';const v=await cDlg('Menu',msg,[['Resume','r','pri'],['Guide','g'],['Statistics','w'],['Pictures','p'],['Save to file','f'],['Music on/off','m'],['Copy save code','c'],['Problem report','e'],['Back to title','t']]);if(v==='g')guideShow();if(v==='w')warShow();if(v==='p')picCheck();if(v==='f')$('cSaveB').click();if(v==='m')$('cMus').click();if(v==='t')cExit();if(v==='c')showCode();if(v==='e')errShow();};
 
 async function saveFile(){const c=saveCode();const n='broken-thrones-'+(['Spring','Summer','Autumn','Winter'][(CS.turn-1)%4]||'')+'-year'+(Math.floor((CS.turn-1)/4)+1)+'.tbt';
  try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:n,data:c});return n;}}catch(e){return null;}

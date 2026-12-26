@@ -46,7 +46,7 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Decisions already made
 
-- Selling: Part 1 is free. Part 2 is a one-time unlock (₦3,000 / $2.99), with no ads. The paywall goes right after the Seer's prophecy and Aldous's letter.
+- Selling: Part 1 is free. Part 2 is a one-time unlock ($2), with no ads. See Build 104 for where the lock comes.
 - No sellswords. Corvin's outlaw band exists as a story army only.
 - All in-battle decisions are removed. Archers carry 35 arrows. Ormana lands in three waves.
 - King's business panel (11 matters) is on the campaign map.
@@ -127,6 +127,13 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Ormana lands four armies in every wave (12 in all, was 7). `ormCoast(n,first)` picks the landing places: the coast first, then open country next to it, never a walled town inland.
 - High King scene has three pages: the kneeling kings, the statue, and the refugees made to build it (the owner's idea). The line about Ormana shows only once Ormana has landed.
 - The owner does not want a town guard for empty walled cities.
+
+## Build 104
+- Pictures missing on the phone: one stuck download used to block every painting after it, for good. `picGet()` gives up after 25 s and moves on; `artFetch()` never stops while something is missing and restarts when the internet comes back; `picSwap()` puts a painting into a scene the moment it arrives; a painting that failed is tried again after 4 s.
+- Menu > Pictures (`picCheck`) opens every painting and names any that are missing. Ask the owner for that screen first when a picture does not show.
+- The secret chronicle and "To be continued" now use `theend`.
+- Trevelle strikes after 8 seasons of Part 2 (was 12).
+- The lock for Part 2 (`PAYON`, off): comes when Trevelle strikes, when Caelan has conquered two kingdoms, or 4 seasons after he attacks Trevelle (`payDue`). `window.TBTPAY={price,buy(),restore()}` is the bridge the Google Play plugin must provide. Price: $2, one payment.
 
 ## Still to do
 
