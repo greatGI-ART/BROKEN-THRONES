@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 26 December 2026, build 106. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 27 December 2026, build 107. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -146,6 +146,16 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 106
 - Holm redrawn to match his other pictures in `pardon`, `pardon_o` and `dl_confession` (short white-grey hair, no beard). His face in the confession was also darkened to suit the firelight.
+
+## Build 107 (sieges put right)
+- Placing: every unit starts on open ground (`clearBlock`, `standClear`), never in a house. A unit sent to a house stops on the nearest open ground. Several units sent to a wall spread along it.
+- A man's place in the line is never across a wall or inside a house from his unit (`inReach`). This was the "invisible obstacle".
+- Walls: `upOn(t)` tells which wall a unit is on, even while it is still climbing (before this, men ordered at a climbing enemy were dropped outside). They fight three abreast, no flank bonus up there, and idle foot meet an enemy who comes up near them. Gates and breaches cut the walkway (`wallGaps`, `wallArc`, `wallWalk` returns null when cut).
+- Men climb and come down over a moment (`glide`, `m.gl`) instead of jumping. Defenders always come down inside.
+- A breach kills about four in ten of the men on that stretch, not all of them.
+- Defenders go in and out by their own gate (sally); the attackers turn on men who come out.
+- Broken defenders run to the heart of the city (`siegeRout`), attackers to their camp. Disengage inside a city also pulls back towards the heart.
+- Tests: `inv.py` (random orders in all cities, looks for men in houses, off the wall or stuck), `scen.py` (sally, every breach, wall fight), `bal.py` (difficulty), all in `tools/tests/`.
 
 ## Play Store plan
 
