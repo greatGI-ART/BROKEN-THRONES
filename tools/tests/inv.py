@@ -6,7 +6,7 @@ modes=sys.argv[3] if len(sys.argv)>3 else 'da'
 seed=int(sys.argv[4]) if len(sys.argv)>4 else 1
 INV="""window.BAD={};window.EX=[];window.rec=(k,m)=>{BAD[k]=(BAD[k]||0)+1;if(BAD[k]<3)EX.push(k+' t'+(time|0)+' s'+m.u.side+' '+m.u.type+' '+m.x.toFixed(1)+','+m.y.toFixed(1)+' ord '+m.u.order+' wall '+m.u.onWall+' lad '+(m.u.ladder&&m.u.ladder.state)+' rout '+m.u.rout);};
 window.inv=()=>{for(const m of men){if(!m.alive||m.esc||m.gl||m.x<0)continue;const u=m.u,t=tAt(m.x,m.y),d=u.side===SG.def;if(m.onWall&&!onWallCell(t)&&!SG.cor[ci(m.x,m.y)])rec('on wall flag, off the wall',m);if(!m.onWall&&(t===8))rec('ground man inside wall',m);if(t===10)rec('in a house',m);
- if(d&&!m.onWall&&zone(m.x,m.y)===0&&!ringOpen(0)&&u.rout&&time-u.routT>30)rec('defender fled outside',m);if(u.onWall&&!m.onWall)rec('left below',m);if(!u.onWall&&m.onWall&&!u.ladder)rec('orphan on wall',m);
+ if(d&&!m.onWall&&zone(m.x,m.y)===0&&!ringOpen(0)&&u.rout&&!u.flo&&time-u.routT>30)rec('defender fled outside',m);if(u.onWall&&!m.onWall)rec('left below',m);if(!u.onWall&&m.onWall&&!u.ladder)rec('orphan on wall',m);
  const ds=dist(m.x,m.y,m.sx,m.sy);if(!u.rout&&!m.fight&&!u.path.length&&ds>5&&m.spd<.4){m.Q=(m.Q||0)+1;if(m.Q===12)rec('stuck away from unit',m);}else m.Q=0;
  if(u.rout&&!d&&m.spd<.2){m.Z=(m.Z||0)+1;if(m.Z===20)rec('fleeing but stuck',m);}else m.Z=0;}
  for(const u of units)if(!u.gone&&!u.rout&&u.path.length&&u.fightN===0&&!u.alive.some(m=>m.gl)){const k=(u.cx|0)+','+(u.cy|0);if(u._k===k){u._n=(u._n||0)+1;if(u._n===15)rec('unit ordered to move but not moving',u.alive[0]);}else{u._k=k;u._n=0;}}else u._n=0;};

@@ -380,12 +380,13 @@ function offGap(u){const r=SG.rings[u.wr||0],q=ringS(r,u.x,u.y),w=ringAt(r,wallN
 function blockedSiege(m,x,y){if(x<0||y<0||x>=MW||y>=MH)return false;const i=ci(x,y),t=T[i];
  if(m&&m.onWall)return !(t===8||t===9||SG.cor&&SG.cor[i]);
  // the men who hold the city go in and out by their own gates; nobody else can until a gate falls
- return t===3||t===7||t===8||t===10||(t===9&&(m?m.u.side:RSIDE)!==SG.def);}
+ return t===3||t===7||t===8||t===10||(t===9&&SG&&(m?m.u.side:RSIDE)!==SG.def);}
 const ringOpen=k=>SG.rings[k].gates.some(g=>g.hp<=0)||SG.secs.some(s=>s.ring===k&&s.broken);
 function openings(k){const o=[],f=q=>o.push({out:[q.cx+q.nx*9,q.cy+q.ny*9],inn:[q.cx-q.nx*9,q.cy-q.ny*9]});for(const g of SG.gates)if((k==null||g.ring===k)&&g.hp<=0)f(g);for(const s of SG.secs)if((k==null||s.ring===k)&&s.broken)f(s);return o;}
 // one way-finder for streets, gates and breaches: the shortest open way, or as near as they can get
 const TGW=MW>>1,TGH=MH>>1;
-function sgGrid(){const k=RSIDE===SG.def?'d':'a';SG.tg=SG.tg||{};if(SG.tg[k])return SG.tg[k];const G=new Uint8Array(TGW*TGH);for(let j=0;j<TGH;j++)for(let i=0;i<TGW;i++){const x=i*2+1,y=j*2+1;G[j*TGW+i]=blockedSiege(null,x,y)||blockedSiege(null,x-.9,y-.9)||blockedSiege(null,x+.9,y-.9)||blockedSiege(null,x-.9,y+.9)||blockedSiege(null,x+.9,y+.9)?0:1;}return SG.tg[k]=G;}
+let FTG={};
+function sgGrid(){const fd=MODE!=='siege'||!SG,k=!fd&&RSIDE===SG.def?'d':'a';if(!fd)SG.tg=SG.tg||{};const H=fd?FTG:SG.tg;if(H[k])return H[k];const G=new Uint8Array(TGW*TGH);for(let j=0;j<TGH;j++)for(let i=0;i<TGW;i++){const x=i*2+1,y=j*2+1;G[j*TGW+i]=blockedSiege(null,x,y)||blockedSiege(null,x-.9,y-.9)||blockedSiege(null,x+.9,y-.9)||blockedSiege(null,x-.9,y+.9)||blockedSiege(null,x+.9,y+.9)?0:1;}return H[k]=G;}
 function sgLine(ax,ay,bx,by){const d=dist(ax,ay,bx,by),n=Math.ceil(d);if(!n)return true;const ux=(bx-ax)/d*.8,uy=(by-ay)/d*.8;for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;if(blockedSiege(null,x-uy,y+ux)||blockedSiege(null,x+uy,y-ux))return false;}return true;}
 function routeSiege(ax,ay,bx,by){const tx2=Math.max(1,Math.min(MW-1.1,bx)),ty2=Math.max(1,Math.min(MH-1.1,by));if(sgLine(ax,ay,tx2,ty2))return [[bx,by]];
  const W=TGW,H=TGH,G=sgGrid(),cell=(x,y)=>{const i=Math.max(0,Math.min(W-1,(x/2)|0)),j=Math.max(0,Math.min(H-1,(y/2)|0));let b=-1,bd=1e9;for(let q=-3;q<=3;q++)for(let p=-3;p<=3;p++){const a=i+p,c=j+q;if(a<0||c<0||a>=W||c>=H||!G[c*W+a])continue;const d=Math.hypot(a*2+1-x,c*2+1-y);if(d<bd&&(d<2.5||ZT[ci(a*2+1,c*2+1)]===ZT[ci(Math.max(0,Math.min(MW-1,x)),Math.max(0,Math.min(MH-1,y)))]||bd>1e8)){bd=d;b=c*W+a;}}return b;};
@@ -405,6 +406,10 @@ function siegeOrder(u,x,y,kind,tgt){RSIDE=u.side;
  const TP=tgt&&wr>=0?upPos(tgt):[x,y];
  // some are up and some are not: finish the climb if it is the same wall, else bring them all down
  if(!u.onWall&&u.men.some(m=>m.alive&&!m.esc&&m.onWall)){if(LD&&LD.k===wr){u.ladder=LD;LD.tgt=tgt||null;LD.to=tgt?null:[x,y];return true;}u.ladder=LD;descend(u,x,y);u.ladder=null;}
+ if(!u.onWall&&tgt&&kind==='attack'&&wr<0&&u.rng>0&&u.ammo>0&&u.cls==='mis'&&!seesUnit(u,tgt)){
+  // Arden's bowmen in the streets go up on the wall to shoot over it
+  if(def&&zone(u.cx,u.cy)>zone(tgt.cx,tgt.cy)){const k=zone(tgt.cx,tgt.cy),r=SG.rings[k],W=climbAt(u,tgt.cx,tgt.cy,k,false),P=[W[0]-W.e.nx*(SWW/2+3),W[1]-W.e.ny*(SWW/2+3)],q=routeSiege(u.x,u.y,P[0],P[1]);if(!q.short){if(me)toast('They cannot see over the wall. They go up on it.');u.order='ladder';u.tgt=null;u.ladder={P,W,k,state:'go',t:0,stairs:1,tgt};u.path=q;u.runO=false;return true;}}
+  if(routeSiege(u.x,u.y,tgt.cx,tgt.cy).short){if(me)toast('The wall hides them. Shoot the men on the wall, or break it open.');u.order='idle';u.tgt=null;u.path=[];return true;}}
  // archers with arrows left shoot at men on a wall; they do not climb up to them
  if(!u.onWall&&tgt&&wr>=0&&u.rng>0&&u.ammo>0)return false;
  if(u.onWall){if(def&&kind==='attack'&&tgt&&wr!==u.wr&&u.rng>0&&u.ammo>0){u.order='attack';u.tgt=tgt;u.path=[];u.rt=.5;u.runO=false;return true;}
@@ -431,9 +436,21 @@ function lostLadders(k){const r=SG.rings[k];for(const u of units){const L=u.ladd
 function clearBlock(u,x,y,z,face,apart){const n=u.men.filter(m=>m.alive&&!m.esc).length||1,cols=Math.min(u.cols,n),hw=(cols-1)*u.sp/2+.5,hd=(Math.ceil(n/cols)-1)*u.dp/2+.5,fx=Math.cos(face),fy=Math.sin(face),ok=(X,Y)=>{for(let a=-hw;;a=Math.min(hw,a+1.3)){for(let b=-hd;;b=Math.min(hd,b+1.3)){const px=X-fy*a+fx*b,py=Y+fx*a+fy*b;if(px<2||py<2||px>MW-2||py>MH-2||zone(px,py)!==z||blockedSiege(null,px,py)||onWallCell(tAt(px,py)))return false;if(b>=hd)break;}if(a>=hw)break;}
   if(apart)for(const q of units)if(q!==u&&!q.gone&&!q.onWall&&q.side===u.side){const e=(q.cols*q.sp+hw*2)/2+1,g=(Math.ceil(q.men.length/q.cols)*q.dp+hd*2)/2+1,dx=q.x-X,dy=q.y-Y;if(Math.abs(-fy*dx+fx*dy)<e&&Math.abs(fx*dx+fy*dy)<g)return false;}return true;};
  for(let r=0;r<64;r+=1.6){const m=r?Math.min(24,8+(r|0)):1;for(let k=0;k<m;k++){const a=k/m*6.2832,X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;if(ok(X,Y))return{x:X,y:Y};}}return null;}
-// broken men: those who hold the city run back to its heart, those who storm it run for their camp
-function siegeRout(u){RSIDE=u.side;const df=u.side===SG.def,r=SG.rings[0];u.path=[];u.tgt=null;u.order='idle';if(u.men.some(m=>m.alive&&!m.esc&&m.onWall)){const e=ringS(r,u.cx,u.cy).e;descend(u,u.cx+e.nx*30,u.cy+e.ny*30);}u.ladder=null;
- for(const m of u.alive){m.fight=null;m.tp=null;const p=m.gl?[m.gl.x1,m.gl.y1]:[m.x,m.y];if(df){const q={x:SG.sq.x+(Math.random()-.5)*14,y:SG.sq.y+(Math.random()-.5)*14,u};freeSpot(q,zone(SG.sq.x,SG.sq.y));m.fp=routeSiege(p[0],p[1],q.x,q.y);}else m.fp=routeSiege(p[0],p[1],-6,p[1]);}}
+// broken men run to the heart of the city while it still holds and the way there is open. When it has fallen, or the enemy
+// stands in the way, they try to escape with their lives by the nearest gate or gap. Those who storm the city run for their camp
+function foesNear(u,x,y,r){let n=0;for(const m of men)if(m.alive&&!m.esc&&!m.u.rout&&m.u.side!==u.side&&!m.onWall&&Math.abs(m.x-x)<r&&Math.abs(m.y-y)<r&&dist(m.x,m.y,x,y)<r)n++;return n;}
+function heartLost(u){return foesNear(u,SG.sq.x,SG.sq.y,14)>=3;}
+// how many of the enemy stand along a way, leaving out those already on top of them
+function wayFoes(u,x,y,P){let n=0,px=x,py=y;for(const q of P){const d=dist(px,py,q[0],q[1]),k=Math.max(1,Math.ceil(d/8));for(let i=1;i<=k;i++){const X=px+(q[0]-px)*i/k,Y=py+(q[1]-py)*i/k;if(dist(X,Y,x,y)>13)n=Math.max(n,foesNear(u,X,Y,7));}px=q[0];py=q[1];}return n;}
+function wayLen(x,y,P){let l=0;for(const q of P){l+=dist(x,y,q[0],q[1]);x=q[0];y=q[1];}return l;}
+function escapeWay(u,x,y){let best=null,bv=1e9;const seen=[];for(const o of openings(0).concat(SG.gates.filter(g=>g.ring===0&&g.hp>0).map(g=>({out:[g.cx+g.nx*9,g.cy+g.ny*9]})))){const [ox,oy]=o.out;if(seen.some(q=>dist(q[0],q[1],ox,oy)<14))continue;seen.push([ox,oy]);const P=routeSiege(x,y,ox,oy);if(P.short)continue;const f=wayFoes(u,x,y,P);if(f>=6)continue;const v=wayLen(x,y,P)+f*25;if(v<bv){bv=v;best=o;}}
+ if(!best)return null;const [ox,oy]=best.out;let e=null;for(const q of [[ox,-6],[ox,MH+6],[MW+6,oy],[-6,oy]]){const P=routeSiege(ox,oy,q[0],q[1]),v=wayLen(ox,oy,P)+wayFoes(u,ox,oy,P)*30;if(!P.short&&(!e||v<e.v))e={v,P};}
+ return e?{out:best.out,far:e.P}:null;}
+function siegeRout(u){RSIDE=u.side;const df=u.side===SG.def,r=SG.rings[u.onWall?u.wr||0:0];u.path=[];u.tgt=null;u.order='idle';if(u.men.some(m=>m.alive&&!m.esc&&m.onWall)){const e=ringS(r,u.cx,u.cy).e;descend(u,u.cx+e.nx*30,u.cy+e.ny*30);}u.ladder=null;
+ const at=m=>m.gl?[m.gl.x1,m.gl.y1]:[m.x,m.y];let cx=0,cy=0;for(const m of u.alive){const p=at(m);cx+=p[0];cy+=p[1];}cx/=u.alive.length;cy/=u.alive.length;const cp={x:cx,y:cy,u};if(blockedSiege(null,cx,cy)){cp.x=at(u.alive[0])[0];cp.y=at(u.alive[0])[1];}
+ u.flo=0;u.rq=2;let esc=null;if(df){const home=routeSiege(cp.x,cp.y,SG.sq.x,SG.sq.y);if(heartLost(u)||home.short||wayFoes(u,cp.x,cp.y,home)>=4)esc=zone(cp.x,cp.y)===0?escapeOut(u,cp.x,cp.y):escapeWay(u,cp.x,cp.y);if(esc){u.flo=1;if(u.side===0)toast(uName(u)+' run for their lives!');}}
+ for(const m of u.alive){m.fight=null;m.tp=null;const p=at(m);if(esc)m.fp=esc.out?routeSiege(p[0],p[1],esc.out[0],esc.out[1]).concat(esc.far):esc.far.slice();else if(df){const q={x:SG.sq.x+(Math.random()-.5)*14,y:SG.sq.y+(Math.random()-.5)*14,u};freeSpot(q,zone(SG.sq.x,SG.sq.y));m.fp=routeSiege(p[0],p[1],q.x,q.y);}else m.fp=routeSiege(p[0],p[1],-6,p[1]);}}
+function escapeOut(u,x,y){let e=null;for(const q of [[x,-6],[x,MH+6],[MW+6,y],[-6,y]]){const P=routeSiege(x,y,q[0],q[1]),v=wayLen(x,y,P)+wayFoes(u,x,y,P)*30;if(!P.short&&(!e||v<e.v))e={v,far:P};}return e;}
 function uName(u){const a=SIDE[u.side].name,b=u.type.toLowerCase();return b.indexOf(a.toLowerCase())===0?u.type:a+' '+b;}
 function siegeUnit(u,dt){
  if(u.rout)return;
@@ -476,8 +493,8 @@ function stoneLand(p){const x=p.tx,y=p.ty;SG.fx=(SG.fx||[]);SG.fx.push({x,y,t:.6
 function siegeStep(dt){const wm=men.filter(m=>m.alive&&!m.esc&&m.onWall&&!m.u.rout&&m.u.side===SG.def);
  // a tower shoots only while its side still has men up on that wall beside it
  for(const t of SG.towers){if(t.hp<=0)continue;t.man=wm.some(m=>dist(m.x,m.y,t.x,t.y)<32&&wallRing(m.x,m.y)===t.ring);t.cd-=dt;if(t.cd>0||!t.man)continue;t.cd=2.6;
-  let best=null,bd=55;for(const m of men){if(!m.alive||m.esc||m.u.side===SG.def||m.u.rout)continue;const d=dist(m.x,m.y,t.x,t.y);if(d<bd){bd=d;best=m;}}
-  if(best){for(let k=0;k<2;k++)proj.push({x0:t.x,y0:t.y,tm:best,tx:best.x+(Math.random()-.5)*1.4,ty:best.y+(Math.random()-.5)*1.4,t:-Math.random()*.4,T:bd/38+.25,dmg:4,dh:6,fw:true});}}
+  let best=null,bd=42;for(const m of men){if(!m.alive||m.esc||m.u.side===SG.def||m.u.rout)continue;const d=dist(m.x,m.y,t.x,t.y);if(d<bd){bd=d;best=m;}}
+  if(best){for(let k=0;k<2;k++)proj.push({x0:t.x,y0:t.y,tm:best,tx:best.x+(Math.random()-.5)*1.4,ty:best.y+(Math.random()-.5)*1.4,t:-Math.random()*.4,T:bd/38+.25,dmg:2,dh:6,fw:true});}}
  for(const g of SG.gates){if(g.oilFx>0)g.oilFx-=dt;if(g.hp<=0)continue;g.oilT-=dt;if(g.oilT<=0){g.oilT=14;if(wm.some(m=>dist(m.x,m.y,g.cx,g.cy)<16&&wallRing(m.x,m.y)===g.ring)){let hit=0;const X=g.cx+g.nx*6,Y=g.cy+g.ny*6;for(const m of men)if(m.alive&&!m.esc&&!m.onWall&&m.u.side!==SG.def&&dist(m.x,m.y,X,Y)<7){hurt(m,6);hit++;}if(!hit)g.oilT=1;if(hit){g.oilFx=1.2;toast(SG.def===0?'Your men pour burning oil on them!':'Burning oil poured on the gate!');}}}}
  if(SG.fx){for(const f of SG.fx)f.t-=dt;SG.fx=SG.fx.filter(f=>f.t>0);}
  let att=0,def=0;for(const m of men){if(!m.alive||m.esc||m.u.rout||m.onWall)continue;const d=dist(m.x,m.y,SG.sq.x,SG.sq.y);if(m.u.side!==SG.def&&d<SG.sq.r)att++;if(m.u.side===SG.def&&d<25)def++;}
@@ -529,6 +546,8 @@ function aiAssault(dt){
    else if(u.fightN===0){const R1=SG.rings[u.wr],q=ringS(R1,u.cx,u.cy),dl=dist(q.x,q.y,R1.cx,R1.cy)||1,p={x:q.x+(R1.cx-q.x)/dl*17,y:q.y+(R1.cy-q.y)/dl*17,u};freeSpot(p,u.wr+1);order(u,p.x,p.y,'move');}continue;}
   if(u.ladder)continue;
   const mis=u.cls==='mis'&&u.ammo>0,held=u.general&&!(SG.opA&&time>SG.opA+45)&&foot.length>0;
+  // horse run down men who flee for their lives
+  if(u.cls==='cav'&&!u.general&&u.fightN===0){const fl=units.filter(f=>f.side===0&&f.rout&&f.flo&&!f.gone&&dist(f.cx,f.cy,u.cx,u.cy)<75&&(zone(f.cx,f.cy)===z||tr>0)).sort((a,b)=>dist(a.cx,a.cy,u.cx,u.cy)-dist(b.cx,b.cy,u.cx,u.cy))[0];if(fl){if(u.order!=='pursue'||u.tgt!==fl)order(u,fl.cx,fl.cy,'pursue',fl);continue;}}
   // men who sally out of the gate are met in the open
   if(z===0&&u.order!=='gate'){const so=F.filter(f=>!f.onWall&&f.cls!=='siege'&&zone(f.cx,f.cy)===0&&dist(f.cx,f.cy,u.cx,u.cy)<(u.general?32:u.cls==='cav'?95:70)).sort((a,b)=>dist(a.cx,a.cy,u.cx,u.cy)-dist(b.cx,b.cy,u.cx,u.cy))[0];if(so){if(u.tgt!==so||u.order!=='attack')order(u,so.cx,so.cy,'attack',so);continue;}else if(u.order==='attack'&&u.tgt&&!u.tgt.onWall&&tr===0&&zone(u.tgt.cx,u.tgt.cy)>0){u.order='idle';u.tgt=null;u.path=[];}}
   if(held){if(u.order==='idle'&&u.x<front-150)order(u,front-130,150,'move');continue;}
@@ -699,7 +718,7 @@ function wq(x,y){let q=1e4;if(MAP.sea)q=coastY(x)-y;for(const [cx,cy,rx,ry] of M
 function genTerrain(){
  const H=MAP.hills||[];
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;
-  let e=(fb(x/60,y/60)-.5)*3;for(const [hx,hy,h,rx,ry,a] of H){const c=Math.cos(a),sn=Math.sin(a),dx=x-hx,dy=y-hy,u=dx*c+dy*sn,v=-dx*sn+dy*c;e+=h*Math.exp(-(u*u/(2*rx*rx)+v*v/(2*ry*ry)));}
+  if(!i){ZT.fill(0);FTG={};}let e=(fb(x/60,y/60)-.5)*3;for(const [hx,hy,h,rx,ry,a] of H){const c=Math.cos(a),sn=Math.sin(a),dx=x-hx,dy=y-hy,u=dx*c+dy*sn,v=-dx*sn+dy*c;e+=h*Math.exp(-(u*u/(2*rx*rx)+v*v/(2*ry*ry)));}
   if(MAP.sea)e=Math.min(e,Math.max(0,(coastY(x)-y)*.12));
   EL[i]=Math.max(0,e);
   let t=0;const n=fb(x/33+5,y/33+5);
@@ -811,6 +830,8 @@ function dist(ax,ay,bx,by){return Math.hypot(ax-bx,ay-by);}
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=6.283185;while(d<-Math.PI)d+=6.283185;return d;}
 function route(ax,ay,txx,tyy){
  if(MODE==='siege')return routeSiege(ax,ay,txx,tyy);
+ const P=routeRiver(ax,ay,txx,tyy);let x=ax,y=ay;for(const q of P){if(!sgLine(x,y,Math.max(1,Math.min(MW-1.1,q[0])),Math.max(1,Math.min(MH-1.1,q[1])))){const g=routeSiege(ax,ay,txx,tyy);g.short=false;return g;}x=q[0];y=q[1];}return P;}
+function routeRiver(ax,ay,txx,tyy){
  const sa=Math.sign(ax-riverX(ay)),st=Math.sign(txx-riverX(tyy));if(sa==st||sa==0)return [[txx,tyy]];
  if(!MAP.river)return [[txx,tyy]];
  const c=(MAP.cross||[]).map(q=>q.y).map(cy=>{const cx=riverX(cy),e=[cx+sa*12,cy],x2=[cx-sa*12,cy];return {d:dist(ax,ay,e[0],e[1])+24+dist(txx,tyy,x2[0],x2[1]),p:[e,x2,[txx,tyy]]};});
@@ -841,7 +862,12 @@ function buildGrid(){grid=new Array(GW*GH);for(const m of men){if(!m.alive||m.es
 function near(x,y,r,fn){const gx0=Math.max(0,((x-r)/GC|0)+1),gx1=Math.min(GW-1,((x+r)/GC|0)+1),gy0=Math.max(0,((y-r)/GC|0)+1),gy1=Math.min(GH-1,((y+r)/GC|0)+1);
  for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){const c=grid[gy*GW+gx];if(c)for(const m of c)fn(m);}}
 function nearestEnemyMan(m,r){let best=null,bd=r;near(m.x,m.y,r,o=>{if(o.u.side==m.u.side||o.u.rout||!!o.onWall!==!!m.onWall)return;const d=dist(m.x,m.y,o.x,o.y);if(d<bd){bd=d;best=o;}});return best;}
-function nearestEnemyUnit(u){let best=null,bd=1e9;for(const o of units){if(o.side==u.side||o.gone||o.rout||o.hid)continue;const d=dist(u.cx,u.cy,o.cx,o.cy);if(d<=rngTo(u,o)&&d<bd){bd=d;best=o;}}return best;}
+// can a bowman at ax,ay see a man? A standing wall or a shut gate hides men on the ground behind it. Men up on a wall
+// see over their own wall, and are seen by everyone; a breach or a fallen gate is open to the eye. own: the ring he stands on, or -1
+function clearShot(ax,ay,own,m){if(MODE!=='siege'||m.onWall)return true;const dx=m.x-ax,dy=m.y-ay,n=Math.ceil(Math.hypot(dx,dy));for(let i=1;i<n;i++){const x=ax+dx*i/n,y=ay+dy*i/n;if(x<0||y<0||x>=MW||y>=MH)continue;const c=ci(x,y),t=T[c];if((t===8||t===9)&&(ZT[c]>>1)!==own)return false;}return true;}
+function shotsAt(u,t){const own=u.onWall?u.wr||0:-1;return t.alive.filter(m=>clearShot(u.cx,u.cy,own,m));}
+function seesUnit(u,t){if(MODE!=='siege'||t.onWall)return true;const own=u.onWall?u.wr||0:-1,al=t.alive;if(clearShot(u.cx,u.cy,own,{x:t.cx,y:t.cy}))return true;const st=Math.max(1,al.length/5|0);for(let i=0;i<al.length;i+=st)if(clearShot(u.cx,u.cy,own,al[i]))return true;return false;}
+function nearestEnemyUnit(u){let best=null,bd=1e9;for(const o of units){if(o.side==u.side||o.gone||o.rout||o.hid)continue;const d=dist(u.cx,u.cy,o.cx,o.cy);if(d<=rngTo(u,o)&&d<bd&&seesUnit(u,o)){bd=d;best=o;}}return best;}
 
 // ---------- combat ----------
 function strike(a,d){
@@ -873,7 +899,7 @@ let DYING=[];
 function kill(d){d.alive=false;d.u.lost++;const dk=kitOf(d.u)||'spear';if(d.u.cls!=='cav'&&SPR.ok&&SPR.die&&SPR.die[dk]&&SPR.die[dk][d.u.side]&&!d.onWall){d._dk=dk;d._da=d.a;DYING.push({m:d,t0:time});}else bakeBody(d);
  if(d.gen&&!genDead[d.u.side]){genDead[d.u.side]=true;toast(SIDE[d.u.side].name+"'s general has fallen!");}}
 function volley(u,t){
- const tal=t.alive;if(!tal.length)return;
+ const tal=MODE==='siege'?shotsAt(u,t):t.alive;if(!tal.length)return;
  for(const m of u.alive){if(m.fight)continue;const tm=tal[(Math.random()*tal.length)|0];const D=dist(m.x,m.y,tm.x,tm.y);
   // lead a moving target: aim where he will be when the shot lands
   const t0=-Math.random()*.7,T=D/(u.wpn=='jav'?22:38)+.25,ld=(T-t0)*(.75+Math.random()*.4);
@@ -884,7 +910,7 @@ function updProj(dt){
  for(const p of proj){p.t+=dt;if(p.stone){if(p.t>=p.T&&!p.done){p.done=true;stoneLand(p);}continue;}if(p.t>=p.T&&!p.done){p.done=true;let tm=p.tm;
   // missed the aimed man: in a packed or moving block the shot can still strike the man beside him
   if(p.mv&&Math.random()<.4&&!(tm.alive&&!tm.esc&&dist(tm.x,tm.y,p.tx,p.ty)<1.6)){let nb=null,bd=1.1;for(const o of tm.u.alive){if(o.esc)continue;const d=dist(o.x,o.y,p.tx,p.ty);if(d<bd){bd=d;nb=o;}}if(nb)tm=nb;}
-  if(tm.alive&&!tm.esc&&dist(tm.x,tm.y,p.tx,p.ty)<1.6){let pr=.4+(p.ab||0)-.03*tm.u.def+(p.dh>2?.08:0);if(tm.onWall&&!p.fw)pr*=.6;if(tAt(tm.x,tm.y)==1)pr*=.5;
+  if(tm.alive&&!tm.esc&&dist(tm.x,tm.y,p.tx,p.ty)<1.6){let pr=.4+(p.ab||0)-.03*tm.u.def+(p.dh>2?.08:0);if(tm.onWall){const r=SG.rings[tm.u.onWall?tm.u.wr||0:Math.max(0,wallRing(tm.x,tm.y))];if(ringD(r,p.x0,p.y0)>0)pr*=p.fw?.6:.3;}if(tAt(tm.x,tm.y)==1)pr*=.5;
    if(tm.u.shield&&Math.abs(angDiff(Math.atan2(p.y0-tm.y,p.x0-tm.x),tm.u.face))<1.05)pr*=p.xb?.75:.5;
    pr=Math.max(.05,pr);if(p.sd!=null)pr*=WX.hit*((TRT[p.sd]&&TRT[p.sd].acc)||1);if(tm.u.wpn==='ram')pr*=.3;   // the crew works under the ram's roof
    if(p.ar)pr=tm.u.cls==='cav'&&(tm.u.run||tm.u.runO||tm.u.chargeNow)&&tm.spd>tm.u.walk*1.3?.165*WX.hit*((p.sd!=null&&TRT[p.sd]&&TRT[p.sd].acc)||1):pr*.25;if(Math.random()<pr)hurt(tm,p.dmg*(ARMOUR[tm.u.type]||1));}}}
@@ -897,7 +923,8 @@ function updUnit(u,dt){RSIDE=u.side;
  let sx=0,sy=0;for(const m of u.alive){sx+=m.x;sy+=m.y;}u.cx=sx/u.alive.length;u.cy=sy/u.alive.length;
  u.fightN=u.fighting;u.fighting=0;if(u.dis>0){u.dis-=dt;for(const m of u.alive)m.fight=null;}
  if(u.rout){
-  if(!u.rallied&&time-u.routT>12&&u.alive.length>=u.n0*.3){let threat=false;for(const o of units){if(o.side!=u.side&&!o.gone&&!o.rout&&dist(o.cx,o.cy,u.cx,u.cy)<35){threat=true;break;}}
+  if(MODE==='siege'&&u.side===SG.def&&!u.flo&&(u.rq=(u.rq||0)-dt)<=0){u.rq=3;if(heartLost(u)&&time-u.routT>4){siegeRout(u);u.rq=5;}}
+  if(!u.rallied&&!u.flo&&time-u.routT>12&&u.alive.length>=u.n0*.3){let threat=false;for(const o of units){if(o.side!=u.side&&!o.gone&&!o.rout&&dist(o.cx,o.cy,u.cx,u.cy)<35){threat=true;break;}}
    if(!threat){u.rout=false;u.rallied=true;u.rB=45;u.path=[];u.order='idle';u.tgt=null;u.x=u.cx;u.y=u.cy;for(const m of u.alive)m.fp=null;toast(uName(u)+' have rallied!');}}
   return;}
  const allowed=Math.min(.9,u.mor*MORF);let M=100*(1-(u.lost/u.n0)/allowed)+u.rB;
@@ -911,12 +938,12 @@ function updUnit(u,dt){RSIDE=u.side;
   if(MODE==='siege')siegeRout(u);else{const ex=u.side==0?-6:MW+6;for(const m of u.alive){m.fp=route(m.x,m.y,ex,m.y);m.fight=null;}}
   toast(uName(u)+' are fleeing!');return;}
  if(MODE==='siege')siegeUnit(u,dt);
- if(u.order=='pursue'){const t=u.tgt;if(t&&!t.gone&&!t.rout){u.order='attack';}else if(!t||t.gone){u.order='idle';u.tgt=null;u.path=[];u.runO=false;}else if((u.rt-=dt)<=0){u.rt=.4;u.runO=true;u.path=[[t.cx,t.cy]];}}
+ if(u.order=='pursue'){const t=u.tgt;if(t&&!t.gone&&!t.rout){u.order='attack';}else if(!t||t.gone){u.order='idle';u.tgt=null;u.path=[];u.runO=false;}else if((u.rt-=dt)<=0){u.rt=.4;u.runO=true;u.path=MODE==='siege'?routeSiege(u.x,u.y,t.cx,t.cy):[[t.cx,t.cy]];}}
  if(u.order=='attack'){const t=u.tgt;
   if(!t||t.gone||t.rout){u.order='idle';u.tgt=null;u.path=[];u.runO=false;}
   else{const d=dist(u.cx,u.cy,t.cx,t.cy);
-   if(u.rng>0&&u.ammo>0&&d<rngTo(u,t)*.9){u.path=[];u.face=turnTo(u.face,Math.atan2(t.cy-u.cy,t.cx-u.cx),dt*2);}
-   else if((u.rt-=dt)<=0){u.rt=.5;const tw=MODE==='siege'?upOn(t):-1;if(u.onWall){const c=tw===u.wr?upPos(t):null,W=c&&wallWalk(u,c[0],c[1]);if(W)u.path=W;else if(u.side===SG.def&&u.rng>0&&u.ammo>0)u.path=[];else order(u,t.cx,t.cy,'attack',t);}else if(tw>=0&&!(u.rng>0&&u.ammo>0)&&MODE==='siege'){order(u,t.cx,t.cy,'attack',t);}else{const f=u.ao?Math.max(0,Math.min(1,(d-6)/22)):0;u.path=route(u.x,u.y,t.cx+(u.ao?u.ao[0]*f:0),t.cy+(u.ao?u.ao[1]*f:0));}}}}
+   if(u.rng>0&&u.ammo>0&&d<rngTo(u,t)*.9&&seesUnit(u,t)){u.path=[];u.face=turnTo(u.face,Math.atan2(t.cy-u.cy,t.cx-u.cx),dt*2);}
+   else if((u.rt-=dt)<=0){u.rt=.5;const tw=MODE==='siege'?upOn(t):-1;if(u.onWall){const c=tw===u.wr?upPos(t):null,W=c&&wallWalk(u,c[0],c[1]);if(W)u.path=W;else if(u.side===SG.def&&u.rng>0&&u.ammo>0)u.path=[];else order(u,t.cx,t.cy,'attack',t);}else if(tw>=0&&!(u.rng>0&&u.ammo>0)&&MODE==='siege'){order(u,t.cx,t.cy,'attack',t);}else{const f=u.ao?Math.max(0,Math.min(1,(d-6)/22)):0;u.path=route(u.x,u.y,t.cx+(u.ao?u.ao[0]*f:0),t.cy+(u.ao?u.ao[1]*f:0));if(u.path.short&&u.rng>0&&u.ammo>0){u.order='idle';u.tgt=null;u.path=[];}}}}}
  u.chargeNow=u.order=='attack'&&u.tgt&&u.rng==0&&dist(u.cx,u.cy,u.tgt.cx,u.tgt.cy)<32;
  const cav=u.cls=='cav';
  let base=u.grpSpd||u.walk;const run=u.run||u.runO||u.chargeNow;
@@ -932,7 +959,7 @@ function updUnit(u,dt){RSIDE=u.side;
  u.narrow=MODE==='siege'&&u.path.length>0&&!u.onWall&&ringD(SG.rings[0],u.x,u.y)<9;if(MAP.river&&MODE!=='siege')for(const cy of (MAP.cross||[]).map(q=>q.y)){if(Math.abs(u.x-riverX(cy))<19&&Math.abs(u.y-cy)<17)u.narrow=true;}
  assignSlots(u);
  if(u.rng>0&&u.ammo>0&&u.fightN==0&&!u.moving&&u.wpn!=='cat'){u.rl-=dt;
-  if(u.rl<=0){let t=(u.order=='attack'&&u.tgt&&!u.tgt.gone&&!u.tgt.rout&&dist(u.cx,u.cy,u.tgt.cx,u.tgt.cy)<=rngTo(u,u.tgt))?u.tgt:nearestEnemyUnit(u);
+  if(u.rl<=0){let t=(u.order=='attack'&&u.tgt&&!u.tgt.gone&&!u.tgt.rout&&dist(u.cx,u.cy,u.tgt.cx,u.tgt.cy)<=rngTo(u,u.tgt)&&seesUnit(u,u.tgt))?u.tgt:nearestEnemyUnit(u);
    if(t){volley(u,t);u.rl=RELOAD[u.wpn]*(u.type==='Archers'?.6:1)*(.9+Math.random()*.2);u.ammo--;}else u.rl=.5;}}
 }
 function turnTo(a,b,rate){const d=angDiff(b,a);return a+Math.max(-rate,Math.min(rate,d));}
@@ -944,7 +971,8 @@ function updMan(m,dt){RSIDE=m.u.side;
  let dvx=0,dvy=0;
  if(u.rout){
   if(m.fp&&m.fp.length){const [px,py]=m.fp[0];const dx=px-m.x,dy=py-m.y,d=Math.hypot(dx,dy);if(d<1.5)m.fp.shift();else{const sp=u.walk*1.6*m.smul*terrMul(m.x,m.y,cav)*slopeMul(m.x,m.y,dx,dy);dvx=dx/d*sp;dvy=dy/d*sp;}}
-  if(m.x<-3||m.x>MW+3){m.esc=true;return;}
+  if(m.x<-3||m.x>MW+3||MODE==='siege'&&(m.y<-3||m.y>MH+3)){m.esc=true;return;}
+  if(u.flo&&!(m.fp&&m.fp.length)&&(m.rp=(m.rp||0)-dt)<=0){m.rp=3;const e=zone(m.x,m.y)===0?escapeOut(u,m.x,m.y):escapeWay(u,m.x,m.y);if(e)m.fp=e.out?routeSiege(m.x,m.y,e.out[0],e.out[1]).concat(e.far):e.far;}
   if(MODE==='siege'&&!(m.fp&&m.fp.length)&&u.side!==SG.def&&m.x>0&&(m.rp=(m.rp||0)-dt)<=0){m.rp=1.5;const z=zone(m.x,m.y);if(z>0&&!ringOpen(z-1)){const r=SG.rings[z-1],w=ringS(r,m.x,m.y),fx=w.x-w.e.nx*4.2,fy=w.y-w.e.ny*4.2;if(dist(m.x,m.y,fx,fy)<3)glide(m,w.x+w.e.nx*4.4,w.y+w.e.ny*4.4,2.6);else m.fp=routeSiege(m.x,m.y,fx,fy);}else m.fp=routeSiege(m.x,m.y,-6,m.y);}
  } else {
   if(u.order=='pursue'&&u.tgt&&u.tgt.rout){let c=null,cd=cav?2.4:1.7;near(m.x,m.y,cd,o=>{if(o.u===u.tgt&&o.alive&&!o.esc){const dd=dist(m.x,m.y,o.x,o.y);if(dd<cd){cd=dd;c=o;}}});
@@ -1489,7 +1517,10 @@ function campSpot(p,i){const key=p.id+'_'+i;if(SPOTS[key])return SPOTS[key];if(!
  OBS.push([best[0]-44,best[1]-52,best[0]+42,best[1]+30,2]);return SPOTS[key]=best;}
 // where a chosen army can march: moving chevrons and a marker on every town in reach (red: a fight, gold: open, white: yours)
 const HCOL={foe:'#ff2d1a',free:'#ffd21f',own:'#ffffff'};
-function hTargets(sa){return [...CADJ[PI[sa.prov]]].map(j=>{const p=PROV[j],foe=CS.armies.some(z=>z.prov===p.id&&z.o!=='caelan'),own=CS.prov[p.id]==='caelan';return{j,p,t:foe?'foe':own?'own':'free'};});}
+// the army that has a city of its own side shut in, or null if the army is free to go
+function shutIn(a){const s=CS.sg&&CS.sg[a.prov];if(!s||CS.prov[a.prov]!==a.o)return null;const A=CS.armies.find(z=>z.id===s.a);return A&&A.o!==a.o&&A.u.length&&CADJ[PI[A.prov]].has(PI[a.prov])?A:null;}
+async function shutAsk(a,A){const v=await cDlg(a.name+' is under siege',A.name+' has '+PROV[PI[a.prov]].n+' surrounded. Nobody gets out without a fight. Your '+armyMen(a)+' men can break out by attacking the '+armyMen(A)+' men who besiege you, or hold the city.',[['Attack the besiegers','go','pri'],['Hold the city','no']]);if(v==='go')await cMove(a,A.prov);}
+function hTargets(sa){const SB=shutIn(sa);return [...CADJ[PI[sa.prov]]].filter(j=>!SB||PROV[j].id===SB.prov).map(j=>{const p=PROV[j],foe=CS.armies.some(z=>z.prov===p.id&&z.o!=='caelan'),own=CS.prov[p.id]==='caelan';return{j,p,t:foe?'foe':own?'own':'free'};});}
 function hPath(sa,p){const x0=sa._x,y0=sa._y,x1=p.x,y1=p.y+4,L=Math.hypot(x1-x0,y1-y0)||1,cx=(x0+x1)/2,cy=(y0+y1)/2-Math.min(34,L*.2),f=t=>[(1-t)*(1-t)*x0+2*t*(1-t)*cx+t*t*x1,(1-t)*(1-t)*y0+2*t*(1-t)*cy+t*t*y1],a=Math.min(.35,34/L);return{f,a,e:Math.max(a+.12,1-40*tScale()/L),L};}
 function hChev(g,P,col,T){const z=tScale(),step=17*z/P.L,o=(T*.9%1)*step;g.save();g.lineCap='round';g.lineJoin='round';for(let t=P.a+o;t<P.e+.02;t+=step){const q=P.f(t),n=P.f(t+.02),an=Math.atan2(n[1]-q[1],n[0]-q[0]),k=(.75+.5*(t-P.a)/(P.e-P.a))*z;g.save();g.translate(q[0],q[1]);g.rotate(an);g.scale(k,k);g.globalAlpha=Math.min(1,(t-P.a)*9+.25);for(const[c,w]of[['#140a05',11],[col,6.5]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(-6,-10);g.lineTo(5,0);g.lineTo(-6,10);g.stroke();}g.restore();}g.restore();}
 function hMark(g,q,T,y0){const c=HCOL[q.t],x=q.p.x,y=y0-Math.abs(Math.sin(T*3))*5;g.save();g.translate(x,y);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,19-(y-y0),12,4,0,0,7);g.fill();g.beginPath();g.arc(0,-6,16,Math.PI*.80,Math.PI*.20);g.lineTo(0,18);g.closePath();g.strokeStyle='#140a05';g.lineWidth=6;g.lineJoin='round';g.stroke();g.fillStyle=c;g.fill();g.strokeStyle='#fff';g.lineWidth=1.4;g.stroke();g.lineCap='round';const ink=q.t==='foe'?'#fff':'#2a1608';
@@ -1612,13 +1643,14 @@ function cTap(ev){if(!CS)return;
  if(sa&&sa.o==='caelan'&&hit&&hit.o==='caelan'&&hit!==sa&&(hit.prov===sa.prov||CADJ[PI[sa.prov]].has(PI[hit.prov]))){buzz();cMergeAsk(sa,hit);return;}
  // a tap on a neighbouring region always means: march there
  if(sa&&sa.o==='caelan'&&pi>=0&&pi!==PI[sa.prov]&&!(hit&&hit.o==='caelan'&&hit!==sa&&hit.prov!==PROV[pi].id&&dA(hit)<30)){
-  if(CADJ[PI[sa.prov]].has(pi)){if(sa.mv){buzz();cToast(sa.name+' has already marched this season.');return;}cMove(sa,PROV[pi].id);return;}
+  if(CADJ[PI[sa.prov]].has(pi)){if(sa.mv){buzz();cToast(sa.name+' has already marched this season.');return;}const SB=shutIn(sa);if(SB&&PROV[pi].id!==SB.prov){buzz();shutAsk(sa,SB);return;}cMove(sa,PROV[pi].id);return;}
   if(!hit){buzz();cToast(PROV[pi].n+' is too far. An army can only march to a neighbouring region.');}}
  if(hit){CSEL=hit.id;buzz();}else if(pi>=0){const own=CS.armies.find(a=>a.prov===PROV[pi].id&&!a.anim&&a.o==='caelan')||CS.armies.find(a=>a.prov===PROV[pi].id&&!a.anim);CSEL=own?own.id:null;}else CSEL=null;cPanel();}
 async function cMergeAsk(src,dst){const near=src.prov!==dst.prov;
  const v=await cDlg(src.name+' and '+dst.name,'What do you want '+src.name+' to do?',[['Merge into '+dst.name,'m','pri'],['Select '+dst.name+' instead','s'],['Cancel','x']]);
  if(v==='s'){CSEL=dst.id;cPanel();return;}if(v!=='m')return;
  if(near&&src.mv){cToast(src.name+' has already marched this season.');return;}
+ if(near){const S1=shutIn(src),S2=shutIn(dst);if(S1){await shutAsk(src,S1);return;}if(S2){cToast(PROV[PI[dst.prov]].n+' is surrounded. Beat '+S2.name+' to reach your men there.');return;}}
  let msg='';const L=src.u;
  for(;;){const room=10-dst.u.length;
   const row=(x,i)=>'<label class="mu"><input type="checkbox" class="rf" value="'+i+'" checked><span>'+(SHORT[x.t]||x.t)+'</span><small>'+x.n+' men</small></label>';
@@ -1634,22 +1666,23 @@ async function cMergeAsk(src,dst){const near=src.prov!==dst.prov;
 function cMergeInto(src,dst){while(src.u.length&&dst.u.length<10)dst.u.push(src.u.shift());if(!src.u.length){CS.armies=CS.armies.filter(z=>z!==src);CSEL=dst.id;}
  const gen=dst.u.findIndex(x=>x.t==="General's guard");if(gen>0)dst.u.unshift(dst.u.splice(gen,1)[0]);if(dst.name!=="Caelan's army"&&dst.u.some(x=>x.t==="General's guard"))dst.name="Caelan's army";
  cToast(src.u.length?'Armies merged; '+src.u.length+' units did not fit (10 is the most).':'Armies merged.');cSave();cPanel();}
-async function cMove(a,pid){if(CS.part===2){const fo=CS.armies.find(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)),ko=fo?fo.o:CS.prov[pid];
+async function cMove(a,pid){{const SB=shutIn(a);if(SB&&SB.prov!==pid){await shutAsk(a,SB);return;}const s=CS.prov[pid]==='caelan'&&CS.sg&&CS.sg[pid],B=s&&CS.armies.find(z=>z.id===s.a);if(B&&B.o!=='caelan'&&B.prov!==a.prov&&CADJ[PI[B.prov]].has(PI[pid])){cToast(PROV[PI[pid]].n+' is surrounded. Beat '+B.name+' to get in.');return;}}
+ if(CS.part===2){const fo=CS.armies.find(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)),ko=fo?fo.o:CS.prov[pid];
   if(guest(ko)){const v=await cDlg('The roads of '+OWN[ko].n+' are open',OWN[ko].n+' lets your army pass through '+PROV[PI[pid]].n+' in peace.',[['March through','go','pri'],['Attack '+OWN[ko].n,'war'],['Cancel','no']]);
    if(v==='go'){CSEL=a.id;CBUSY=true;a.mv=true;await cWalk(a,pid);CBUSY=false;const m=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(m)cMergeInto(a,m);await plgNow();cPanel();cSave();return;}
    if(v!=='war')return;}
   if(isNation(ko)&&!CS.p2.war[ko]&&!(await p2Declare(ko)))return;await lentReturn();if(!CS.armies.includes(a))return;}
- let foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x));CSEL=a.id;
+ const SB0=shutIn(a),byS=(x,y)=>(y===SB0)-(x===SB0);let foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)).sort(byS);CSEL=a.id;
  if(foe.length){const f=foe[0],P=PROV[PI[pid]],th=power(a)+cNearby(pid,a,f.o).filter(z=>!z.mv).reduce((q,z)=>q+power(z),0);
   const w=!inOwnWalls(f)&&f.o!=='ormana'&&power(f)<power(a)*.6&&wallsNear(f,f.o).filter(q=>q.id!==a.prov)[0];
-  if(w){await cDlg(f.name+' falls back',f.name+' will not meet you in the open field. It falls back behind the walls of '+w.n+'.',[['Continue','ok','pri']]);CBUSY=true;await sgJoin(f,w.id);CBUSY=false;cRender();}
+  if(w){await cDlg(f.name+' falls back',f.name+' will not meet you in the open field. It falls back behind the walls of '+w.n+'.',[['Continue','ok','pri']]);CBUSY=true;await sgJoin(f,w.id);CBUSY=false;if(CS.sg)for(const q in CS.sg)if(CS.sg[q].a===f.id){delete CS.sg[q];cToast('The siege of '+PROV[PI[q]].n+' is lifted.');}cRender();}
   else if(Math.random()<surrOdds(f,th)){a.mv=true;await armySurr(f,'As your army comes over the hill, '+f.name+' sees it cannot win. A rider comes out under a white cloth.',a);}
-  foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x));}
+  foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)).sort(byS);}
  if(foe.length){const f=foe[0],r=power(a)/(power(a)+power(f));
   const near=cNearby(pid,a,f.o).filter(z=>!z.mv),efar=cFoeNear(pid,f),ep=power(f)+efar.reduce((q,z)=>q+power(z),0),tot=armyMen(a)+near.reduce((q,z)=>q+armyMen(z),0),r2=(power(a)+near.reduce((q,z)=>q+power(z),0));const rr=r2/(r2+ep);
-  const r1=power(a)/(power(a)+ep),v=await cDlg('Attack '+f.name+'?','Your '+armyMen(a)+' men against '+armyMen(f)+'.'+(efar.length?' <b style="color:#ff8a6e">Enemy reinforcements will join them: '+efar.map(z=>z.name+(z.o!==f.o?' ('+OWN[z.o].n+')':'')+', '+armyMen(z)+' men').join('; ')+'.</b>':'')+' Odds: '+(r1>.6?'in your favour':r1>.45?'even':'against you')+'.'+(near.length?' With all reinforcements: '+tot+' men, odds '+(rr>.6?'in your favour':rr>.45?'even':'against you')+'.':'')+(PROV[PI[pid]].walls?' Their army is behind the walls of '+PROV[PI[pid]].n+'. <b>Storm</b> the walls now, or <b>besiege</b> the city and starve them out: its granary holds about '+sgLeft(pid)+' season'+(sgLeft(pid)===1?'':'s')+' of food for the men inside.':'')+cRfHtml(near,true),[[PROV[PI[pid]].walls?'Storm the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],...(PROV[PI[pid]].walls&&CS.prov[pid]===f.o?[[isBesieged(pid)?'Keep up the siege':'Besiege (starve them out)','siege']]:[]),['Cancel','no']]);
+  const r1=power(a)/(power(a)+ep),v=await cDlg('Attack '+f.name+'?','Your '+armyMen(a)+' men against '+armyMen(f)+'.'+(efar.length?' <b style="color:#ff8a6e">Enemy reinforcements will join them: '+efar.map(z=>z.name+(z.o!==f.o?' ('+OWN[z.o].n+')':'')+', '+armyMen(z)+' men').join('; ')+'.</b>':'')+' Odds: '+(r1>.6?'in your favour':r1>.45?'even':'against you')+'.'+(near.length?' With all reinforcements: '+tot+' men, odds '+(rr>.6?'in your favour':rr>.45?'even':'against you')+'.':'')+(PROV[PI[pid]].walls?CS.prov[pid]!==f.o?' Their army holds the walls of '+PROV[PI[pid]].n+'.':' Their army is behind the walls of '+PROV[PI[pid]].n+'. <b>Storm</b> the walls now, or <b>besiege</b> the city and starve them out: its granary holds about '+sgLeft(pid)+' season'+(sgLeft(pid)===1?'':'s')+' of food for the men inside.':'')+cRfHtml(near,true),[[PROV[PI[pid]].walls?'Storm the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],...(PROV[PI[pid]].walls&&CS.prov[pid]===f.o?[[isBesieged(pid)?'Keep up the siege':'Besiege (starve them out)','siege']]:[]),['Cancel','no']]);
   if(v==='no')return;
-  if(v==='siege'){a.mv=true;CS.sg=CS.sg||{};if(!isBesieged(pid))CS.sg[pid]={a:a.id,h:0};else CS.sg[pid].a=a.id;cRender();cToast('You lay siege to '+PROV[PI[pid]].n+'. Keep this army next to the city.');cSave();cPanel();return;}const rf=near.length?cRfPick():[];a.mv=true;rf.forEach(z=>z.mv=true);await cBattle(a,f,pid,v==='auto',true,rf);}
+  if(v==='siege'){a.mv=true;CS.sg=CS.sg||{};if(!isBesieged(pid)){cityGr(pid);CS.sg[pid]={a:a.id,h:0};}else CS.sg[pid].a=a.id;cRender();cToast('You lay siege to '+PROV[PI[pid]].n+'. Keep this army next to the city.');cSave();cPanel();return;}const rf=near.length?cRfPick():[];a.mv=true;rf.forEach(z=>z.mv=true);await cBattle(a,f,pid,v==='auto',true,rf);}
  else{CBUSY=true;a.mv=true;await cWalk(a,pid);CBUSY=false;const o=CS.prov[pid];if(o!=='caelan'&&!cede(pid,o)){CS.prov[pid]='caelan';cRender();cToast(PROV[PI[pid]].n+' is yours.');cCheckBros();SACKQ.push([pid,o]);await sackFlush();}
   const mate=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(mate)cMergeInto(a,mate);}
  await broFallQ();await plgNow();cPanel();cSave();cCheckEnd();}
@@ -1665,8 +1698,8 @@ function isAllyArmy(z){return !!(CS.part===2&&CS.p2&&(sworn(z.o)||CS.p2.ally&&CS
 // only a sworn ally fights your other wars; everyone else joins you against Ormana alone
 function helpsVs(z,foe){return isAllyArmy(z)&&(foe==='ormana'||sworn(z.o));}
 function foeSide(a,b){if(a===b)return true;if(CS.part!==2||!CS.p2)return false;const P=CS.p2;if(isNation(a)&&isNation(b))return !!(P.coal&&P.war[a]&&P.war[b]);return false;}
-function cFoeNear(pid,foe){return CS.armies.filter(z=>z!==foe&&z.o!=='caelan'&&!isAllyArmy(z)&&!z.anim&&z.u.length&&foeSide(z.o,foe.o)&&(z.prov===pid||CADJ[PI[pid]].has(PI[z.prov]))).slice(0,2);}
-function cNearby(pid,main,foe){return CS.armies.filter(z=>z!==main&&(z.o==='caelan'||helpsVs(z,foe))&&!z.anim&&(z.prov!==pid&&CADJ[PI[pid]].has(PI[z.prov])||z.prov===pid&&z.o!=='caelan')&&z.u.length);}
+function cFoeNear(pid,foe){return CS.armies.filter(z=>z!==foe&&z.o!=='caelan'&&!isAllyArmy(z)&&!z.anim&&z.u.length&&foeSide(z.o,foe.o)&&!(shutIn(z)&&z.prov!==pid&&shutIn(z).prov!==pid)&&(z.prov===pid||CADJ[PI[pid]].has(PI[z.prov]))).slice(0,2);}
+function cNearby(pid,main,foe){return CS.armies.filter(z=>z!==main&&(z.o==='caelan'||helpsVs(z,foe))&&!z.anim&&!(shutIn(z)&&z.prov!==pid&&shutIn(z).prov!==pid)&&(z.prov!==pid&&CADJ[PI[pid]].has(PI[z.prov])||z.prov===pid&&z.o!=='caelan')&&z.u.length);}
 function cRfHtml(list,attack){if(!list.length)return '';return '<div style="margin-top:8px"><b>Reinforcements</b> nearby'+(attack?' (they use up their move)':'')+':'+list.map(z=>'<label style="display:block;margin:4px 0"><input type="checkbox" class="rf" value="'+z.id+'" checked> '+z.name+(z.o!=='caelan'?' ('+OWN[z.o].n+(sworn(z.o)?', your ally)':', also at war with Ormana)'):'')+' at '+PROV[PI[z.prov]].n+' · '+armyMen(z)+' men</label>').join('')+'</div>';}
 function cRfPick(){return (window._rf||[]).map(id=>CS.armies.find(z=>z.id===id)).filter(Boolean);}
 
@@ -2067,10 +2100,12 @@ function cPath(from,goal){const prev={},q=[PI[from]],seen=new Set(q);while(q.len
 const STORM={ormana:.85,bran:.5,odei:.5,varen:.3,vaskar:.3,terfein:.25,yova:.15,osric:.1,trevelle:.1};
 function stormCh(a,t,pid){const r=power(a)/Math.max(1,power(t)),s=CS.sg&&CS.sg[pid];if(r<.8)return 0;let c=(STORM[a.o]||.2)+(r-1)*.4+(s?.08*(s.n||0)+(s.h?.25:0):0);if(r<1)c*=.7;return Math.max(0,Math.min(.95,c));}
 function armyWho(a){return a.q==='holm'?'Marshal Holm':OWN[a.o].n;}
-async function cAI(a){if(a.o==='rebels'&&a.q!=='holm')return;if(a.o==='ormana'&&a.name==='Maskhold guard'){if(a.prov!=='maskhold'){const st=cPath(a.prov,c=>PROV[c].id==='maskhold');if(st&&!CS.armies.some(z=>z.prov===st&&z.o!=='ormana'))await cWalk(a,st);}return;}if(CS.part===2){if(isNation(a.o)&&!CS.p2.war[a.o]){if(CS.p2.orm===1)await ormFight(a);else if(nwOf(a.o))await natFight(a);return;}}else{if(a.o==='osric'&&CS.turn<4)return;if(a.o==='bran'&&CS.turn<3)return;if(a.o==='varen'&&CS.turn<3)return;}const mine=CS.armies.filter(x=>x.o==='caelan');
+async function guestLeaves(a){if(CS.part!==2||!isNation(a.o)||!CS.p2.war[a.o]||CS.prov[a.prov]!=='caelan'||isAllyArmy(a))return false;const q=[PI[a.prov]],seen=new Set(q),free=p=>!CS.armies.some(z=>z!==a&&z.prov===p.id&&z.o!==a.o);let to=null;while(q.length&&!to){const c=q.shift();for(const n of CADJ[c]){if(seen.has(n))continue;seen.add(n);if(CS.prov[PROV[n].id]===a.o&&free(PROV[n])){to=PROV[n];break;}q.push(n);}}if(!to)return false;cToast(a.name+' leaves your lands now that you are at war.');await sgJoin(a,to.id);cRender();return true;}
+async function cAI(a){if(await guestLeaves(a))return;if(a.o==='rebels'&&a.q!=='holm')return;if(a.o==='ormana'&&a.name==='Maskhold guard'){if(a.prov!=='maskhold'){const st=cPath(a.prov,c=>PROV[c].id==='maskhold');if(st&&!CS.armies.some(z=>z.prov===st&&z.o!=='ormana'))await cWalk(a,st);}return;}if(CS.part===2){if(isNation(a.o)&&!CS.p2.war[a.o]){if(CS.p2.orm===1)await ormFight(a);else if(nwOf(a.o))await natFight(a);return;}}else{if(a.o==='osric'&&CS.turn<4)return;if(a.o==='bran'&&CS.turn<3)return;if(a.o==='varen'&&CS.turn<3)return;}const mine=CS.armies.filter(x=>x.o==='caelan');
  let storm=null;const sgp=CS.sg&&Object.keys(CS.sg).find(q=>CS.sg[q].a===a.id);
- if(sgp){const t=mine.find(m=>m.prov===sgp),s=CS.sg[sgp];s.n=(s.n||0)+1;if(!t||CS.prov[sgp]!=='caelan'||Math.random()>=stormCh(a,t,sgp))return;delete CS.sg[sgp];storm=sgp;}
+ if(sgp){const t=mine.find(m=>m.prov===sgp),s=CS.sg[sgp];s.n=(s.n||0)+1;if(!t||CS.prov[sgp]!=='caelan'||Math.random()>=stormCh(a,t,sgp))return;delete CS.sg[sgp];storm=sgp;}const ringed=storm;
  if(await aiSally(a))return;
+ if(shutIn(a))return;   // shut in: it holds the city until it sallies or starves
  if(CS.part===2&&CS.p2.orm===1&&isNation(a.o)&&await ormFight(a))return;
  if(CS.part===2&&!CS.p2.orm&&nwOf(a.o)&&!(Object.keys(CS.p2.plg||{}).some(q=>CS.p2.plg[q].f===a.o)&&[...CADJ[PI[a.prov]]].some(j=>CS.armies.some(z=>z.o==='caelan'&&z.prov===PROV[j].id)))&&await natFight(a))return;
  if(await aiShelter(a))return;
@@ -2080,9 +2115,9 @@ async function cAI(a){if(a.o==='rebels'&&a.q!=='holm')return;if(a.o==='ormana'&&
   if(city&&storm!==pid&&power(a)<power(t)*bold*1.25){if(power(a)>=power(t)*.7&&!isBesieged(pid)){CS.sg=CS.sg||{};CS.sg[pid]={a:a.id,h:0};cRender();cSave();
    await cDlg(a.name+' besieges '+PROV[j2].n,a.name+' surrounds '+PROV[j2].n+' and settles down to starve your army out. The city’s granary holds '+cityGr(pid)+' grain, about '+sgLeft(pid)+' season'+(sgLeft(pid)===1?'':'s')+' of food for the men inside. Attack the besiegers to break the siege, or hold out.',[['Continue','ok','pri']]);return;}continue;}
   if(t&&(storm===pid||power(a)>=power(t)*bold)){
-  const safe=[...CADJ[j2]].map(k=>PROV[k].id).filter(q=>(CS.prov[q]==='caelan'||guest(CS.prov[q]))&&!isBesieged(q)&&!CS.armies.some(z=>z.prov===q&&z.o!=='caelan')&&q!==a.prov).sort((x,y)=>(CS.prov[y]==='caelan')-(CS.prov[x]==='caelan')||(PROV[PI[y]].walls?1:0)-(PROV[PI[x]].walls?1:0));const sw=safe.length&&PROV[PI[safe[0]]].walls;
+  const safe=[...CADJ[j2]].map(k=>PROV[k].id).filter(q=>(CS.prov[q]==='caelan'||guest(CS.prov[q]))&&!isBesieged(q)&&!CS.armies.some(z=>z.prov===q&&z.o!=='caelan')&&q!==a.prov&&ringed!==pid).sort((x,y)=>(CS.prov[y]==='caelan')-(CS.prov[x]==='caelan')||(PROV[PI[y]].walls?1:0)-(PROV[PI[x]].walls?1:0));const sw=safe.length&&PROV[PI[safe[0]]].walls;
   const tp=power(t)*(city?1.3:1),rr=tp/(tp+power(a)),odds=rr>.6?'in your favour':rr>.45?'even':'against you';
-  const v=await cDlg(city?armyWho(a)+' storms '+PROV[j2].n+'!':armyWho(a)+' attacks!',(city?a.name+' will not wait for hunger. They come at the walls of '+PROV[j2].n+' with a ram, a catapult and ladders. You will fight from your own walls. ':a.name+' marches on your army at '+PROV[j2].n+'. ')+armyMen(a)+' men against your '+armyMen(t)+'. Odds: '+odds+'.<br><br>'+(safe.length?'<b>Retreat</b>: your army falls back '+(sw?'behind the walls of ':'to ')+PROV[PI[safe[0]]].n+'. The rearguard loses about 1 man in 10, and '+PROV[j2].n+' falls to '+armyWho(a)+'.':'<b>No retreat possible</b>: there is no safe province of yours next to '+PROV[j2].n+'.')+cRfHtml(cNearby(pid,t,a.o),false),
+  const v=await cDlg(city?armyWho(a)+' storms '+PROV[j2].n+'!':armyWho(a)+' attacks!',(city?a.name+' will not wait for hunger. They come at the walls of '+PROV[j2].n+' with a ram, a catapult and ladders. You will fight from your own walls. ':a.name+' marches on your army at '+PROV[j2].n+'. ')+armyMen(a)+' men against your '+armyMen(t)+'. Odds: '+odds+'.<br><br>'+(safe.length?'<b>Retreat</b>: your army falls back '+(sw?'behind the walls of ':'to ')+PROV[PI[safe[0]]].n+'. The rearguard loses about 1 man in 10, and '+PROV[j2].n+' falls to '+armyWho(a)+'.':ringed===pid?'<b>No retreat possible</b>: the city is surrounded.':'<b>No retreat possible</b>: there is no safe province of yours next to '+PROV[j2].n+'.')+cRfHtml(cNearby(pid,t,a.o),false),
    [[city?'Defend the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],[sw?'Retreat behind the walls':'Retreat','ret',safe.length?'':'dis']]);
   if(v==='ret'){t.u.forEach(x=>{x.n=Math.max(1,Math.round(x.n*(.86+Math.random()*.08)));});const to=safe[0];
    await cWalk(t,to);const mate=CS.armies.find(z=>z!==t&&z.o==='caelan'&&z.prov===to);if(mate)cMergeInto(t,mate);
@@ -2113,10 +2148,10 @@ async function aiSally(a){if(!isBesieged(a.prov))return false;const s=CS.sg[a.pr
  await cBattle(a,A,A.prov,v==='auto',false,[]);return true;}
 // ---- sieges, city granaries and surrender ----
 function grCap(p){return p.g*6;}
-function cityGr(pid){CS.gran=CS.gran||{};if(CS.gran[pid]==null)CS.gran[pid]=PROV[PI[pid]].g*4;return CS.gran[pid];}
+function cityGr(pid){CS.gran=CS.gran||{};if(pid==='maskhold'&&!isBesieged(pid))CS.gran[pid]=10*Math.max(1,sgNeed(sgDef(pid)));if(CS.gran[pid]==null)CS.gran[pid]=PROV[PI[pid]].g*4;return CS.gran[pid];}
 function sgDef(pid){const o=CS.prov[pid];return CS.armies.find(z=>z.prov===pid&&z.o===o&&z.u.length);}
 function sgNeed(d){return (d?d.u.reduce((s,x)=>s+eatOf(x.t),0):0)+GARG;}
-function sgLeft(pid){return Math.floor(cityGr(pid)/sgNeed(sgDef(pid)));}
+function sgLeft(pid){return Math.floor(cityGr(pid)/Math.max(1,sgNeed(sgDef(pid)||CS.armies.find(z=>z.prov===pid&&z.u.length))));}
 function isBesieged(pid){return !!(CS.sg&&CS.sg[pid]);}
 function inOwnWalls(a){const p=PROV[PI[a.prov]];return !!(p.walls&&CS.prov[a.prov]===a.o);}
 function wallsNear(a,o){return [...CADJ[PI[a.prov]]].map(j=>PROV[j]).filter(p=>p.walls&&CS.prov[p.id]===o&&!isBesieged(p.id)&&!CS.armies.some(z=>z.prov===p.id&&z.o!==o));}
@@ -2182,7 +2217,7 @@ async function cEvents(){if(CS.part===2&&!CS.tribEnd){CS.tribEnd=1;await sceneHe
  if(CS.part!==2&&CS.turn>=2&&!CS.tribI){CS.tribI=1;await sceneHere([{img:'raids',fx:['embers'],cam:[.5,.5,1.1,.5,.5,1.03],t:'The price of a divided kingdom',x:'“While Arden is split three ways, the neighbours smell weakness, '+lord()+'. Yova, Terfein, Trevelle, all of them. Their riders will cross the border and take what they like.”',bg:'dirt',tint:'rgba(20,10,0,.35)'},{img:'tribute',fx:['dust'],cam:[.5,.5,1.03,.5,.5,1.1],t:'Tribute',x:'“Pay them in grain. It costs us less than a raid. Keep their goodwill up until your brothers are beaten. Once Arden is united, no king will dare ask for tribute again.”',bg:'dirt',tint:'rgba(20,10,0,.35)'}]);cSave();}
  if(CS.part===2){const ok=await p2Turn();if(ok){await p2Check();await seekPeace();await ormWarn();await bnTurn();chat();}cSave();return;}chat();
  if(CS.turn===3&&!CS.trev){CS.trev=1;const v=await cDlg('A letter from King Aldous','“To Caelan, son of my old friend. I hear you hold Calder alone against three brothers. Trevelle cannot choose your war for you, but it can lend you steel. Six companies of my highlanders are yours. Pay me 100 silver a season for six seasons, when you can. I will charge you nothing more.”',[['Accept his help','yes','pri'],['Decline politely','no']]);
-  if(v==='yes'){CS.loan={left:6,amt:100,missed:0};CS.gw.trevelle=Math.min(100,CS.gw.trevelle+20);const home=PROV.find(p=>CS.prov[p.id]==='caelan');CS.armies.push({id:CS.nid++,o:'caelan',prov:home?home.id:'calder',name:'Trevelle company',u:[U('Spearmen'),U('Spearmen'),U('Pikemen'),U('Archers'),U('Crossbowmen'),U('Light cavalry')].map(x=>(x.lent='trevelle',x)),mv:false});cPanel();cAdv('Trevelle’s highlanders have arrived. March them into the same province as your army to merge them, or use them as a second army.');}
+  if(v==='yes'){CS.loan={left:6,amt:100,missed:0};CS.gw.trevelle=Math.min(100,CS.gw.trevelle+20);const mineP=PROV.filter(p=>CS.prov[p.id]==='caelan'),home=mineP.find(p=>!CS.armies.some(z=>z.prov===p.id&&z.o!=='caelan'))||mineP[0]||PROV.find(p=>CS.armies.some(z=>z.prov===p.id&&z.o==='caelan'));CS.armies.push({id:CS.nid++,o:'caelan',prov:home?home.id:'calder',name:'Trevelle company',u:[U('Spearmen'),U('Spearmen'),U('Pikemen'),U('Archers'),U('Crossbowmen'),U('Light cavalry')].map(x=>(x.lent='trevelle',x)),mv:false});cPanel();cAdv('Trevelle’s highlanders have arrived. March them into the same province as your army to merge them, or use them as a second army.');}
   else cAdv('Aldous writes back within the month: “As you wish, my boy. The offer stands, if you ever need it.”');}
  if(CS.turn===4)cAdv('Winter. Your brothers will not wait for spring, and neither will the neighbours: keep an eye on their goodwill.');
  cSave();}
@@ -3454,7 +3489,7 @@ function buzz(){try{navigator.vibrate&&navigator.vibrate(8);}catch(e){}}
 let lastCnt=[0,0];
 
 function toast(msg){const e=$('toast');if(!e)return;e.textContent=msg;e.classList.toggle('bad',/Arden.*(fleeing|fallen)/.test(msg));e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2300);}
-function endGame(win,msg){const e=$('end');if(!e)return;musResult(win);{const ws=win?0:1,ls=1-ws;for(const m of men){if(!m.alive||m.esc||m.u.side!==ls||!m.u.rout)continue;if(units.some(o=>o.side===ws&&!o.gone&&!o.rout&&dist(o.cx,o.cy,m.x,m.y)<30)){m.alive=false;m.cap=true;CAPT[ws]++;}}}if(CB){if(typeof advEnd==='function')advEnd(win);setTimeout(()=>campBattleDone(win),2600);return;}if(typeof advEnd==='function')advEnd(win);if(STORY&&win){setTimeout(()=>storyWin(),2200);return;}
+function endGame(win,msg){if(DEPLOY){DEPLOY=false;AIHOLD=false;}{const d=$('dep');if(d)d.style.display='none';}const e=$('end');if(!e)return;musResult(win);{const ws=win?0:1,ls=1-ws;for(const m of men){if(!m.alive||m.esc||m.u.side!==ls||!m.u.rout)continue;if(units.some(o=>o.side===ws&&!o.gone&&!o.rout&&dist(o.cx,o.cy,m.x,m.y)<30)){m.alive=false;m.cap=true;CAPT[ws]++;}}}if(CB){if(typeof advEnd==='function')advEnd(win);setTimeout(()=>campBattleDone(win),2600);return;}if(typeof advEnd==='function')advEnd(win);if(STORY&&win){setTimeout(()=>storyWin(),2200);return;}
  const k0=units.filter(u=>u.side==0).reduce((s,u)=>s+u.lost,0),k1=units.filter(u=>u.side==1).reduce((s,u)=>s+u.lost,0);
  $('endT').textContent=win?'Victory!':'Defeat';$('endP').textContent=(msg?msg+' ':(win?(MODE==='siege'?'The defenders are broken. The town is taken! ':SIDE[1].name+' has been driven from the field. '):'Your army has broken. '))+'Arden lost '+k0+' men, '+SIDE[1].name+' lost '+k1+'. Time: '+fmtT(time)+'.'+(CAPT[0]?' You took '+CAPT[0]+' prisoners.':'')+(CAPT[1]?' The enemy took '+CAPT[1]+' of your men.':'');
  setTimeout(()=>e.style.display='flex',1200);}

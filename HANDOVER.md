@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 27 December 2026, build 108. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 27 December 2026, build 109. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -159,7 +159,16 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 108
 - A tap on the rubble of a breach or a fallen gate means the gap (`gapAt`), never the wall or tower beside it. Several units sent there line up behind the first. Defenders go out and in through any breach, tested in all cities (`gap.py`).
-- Open question put to the owner: broken defenders now always run to the keep. Offered rule: run to the keep if the way is open, else escape out of the nearest gap or gate and be lost. Not built until he says yes.
+- Broken defenders: the owner chose the rule built in 109.
+
+## Build 109
+- Walls stop arrows (`clearShot`, `seesUnit`, `shotsAt`): men on the ground behind a standing wall or shut gate cannot be shot from the other side, both ways. A breach or fallen gate opens the view. Men on a wall see over their own wall. Battlements: shots from outside hit men on the wall 70% less, no cover from inside. Bowmen in the street ordered at men outside go up on the wall. Towers weakened (damage 2, reach 42) to keep storms possible (`bal.py`).
+- Broken defenders run to the heart of the city; if it is lost (`heartLost`) or the way is blocked they escape by the nearest gate or gap (`escapeWay`, `u.flo`) and off the map. Enemy horse chase them.
+- Campaign: an army in a besieged city can only attack its besieger (`shutIn`, `shutAsk`); nobody marches or merges in or out, no reinforcement elsewhere, no retreat when stormed out of a siege. Same for enemy armies.
+- Maskhold always starts a siege with food for ten seasons (`cityGr`).
+- The Start battle bar is closed by `endGame`. River bends, lakes and rocks in field battles are walked round (`route` falls back to the grid way-finder). No more "Infinity seasons". A kingdom at war with Arden leaves Arden's towns (`guestLeaves`). Trevelle's loaned company never arrives on top of an enemy.
+- Tests: `sweep.py` (fast campaigns, reads every message), `field.py`, `n109.py`, `c109.py`, `dep.py`.
+- Open question put to the owner: peace with Trevelle before the coalition forms. Diplomacy hides Trevelle until then (`P.coal||k!=='trevelle'` in `p2Diplo`). If Trevelle makes peace, the coalition (needs two conquered kingdoms) must still be able to form.
 
 ## Play Store plan
 

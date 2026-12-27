@@ -1,0 +1,11 @@
+from inv0 import *
+with sync_playwright() as p:
+    errs=[];b,pg=boot(p,errs);pg.evaluate("""window.BAD={};window.EX=[];window.rec=(k,m)=>{BAD[k]=(BAD[k]||0)+1;if(BAD[k]<3)EX.push(k+' t'+(time|0)+' s'+m.u.side+' '+m.u.type+' '+m.x.toFixed(0)+','+m.y.toFixed(0)+' '+m.u.order+' rout '+m.u.rout);};
+    window.inv=()=>{for(const m of men){if(!m.alive||m.esc||m.x<0||m.x>=MW)continue;const u=m.u;if(!isFinite(m.x+m.y))rec('lost position',m);const t=tAt(m.x,m.y);if(t===3||t===7){m.W=(m.W||0)+1;if(m.W===4)rec('standing in water or rock',m);}else m.W=0;const ds=dist(m.x,m.y,m.sx,m.sy);if(!u.rout&&!m.fight&&!u.path.length&&ds>6&&m.spd<.4){m.Q=(m.Q||0)+1;if(m.Q===15)rec('stuck away from unit',m);}else m.Q=0;if(u.rout&&m.spd<.2){m.Z=(m.Z||0)+1;if(m.Z===20)rec('fleeing but stuck',m);}else m.Z=0;}
+     for(const u of units)if(!u.gone&&!u.rout&&u.path.length&&u.fightN===0){const k=(u.cx|0)+','+(u.cy|0);if(u._k===k){u._n=(u._n||0)+1;if(u._n===15)rec('unit not moving',u.alive[0]);}else{u._k=k;u._n=0;}}else u._n=0;};let sd=5;window.rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};0""")
+    for mp in pg.evaluate("MAPS.map(m=>m.id)"):
+      for rep in range(2):
+        pg.evaluate("""(m=>{started=false;ENDS=null;const u=l=>l.map(t=>U(t));const A=u(["General's guard",'Swordsmen','Spearmen','Axemen','Archers','Crossbowmen','Heavy cavalry','Light cavalry']),B=u(["General's guard",'Swordsmen','Pikemen','Spearmen','Archers','Javelin skirmishers','Horse archers','Heavy cavalry']);CB={mine:{u:A},foe:{u:B},done:()=>{}};launchBattle({land:m,map:m,siege:false,A,B,enemy:'Bran',winter:false,wx:'clear'});})(%s);0"""%json.dumps(mp));pg.wait_for_timeout(1500)
+        r=pg.evaluate("""(()=>{if(DEPLOY)endDeploy();BAD={};EX=[];while(time<360&&!over){const t1=time+1;while(time<t1&&!over)step(.05);inv();if((time|0)%8===0){const A=units.filter(u=>u.side===0&&!u.gone&&!u.rout),F=units.filter(u=>u.side===1&&!u.gone&&!u.rout);if(A.length&&F.length){sel=new Set([A[rnd()*A.length|0]]);if(rnd()<.6)attackOrder(F[rnd()*F.length|0]);else moveOrder(20+rnd()*(MW-40),15+rnd()*(MH-30));}}}return [time|0,over];})()""")
+        print(mp,r,pg.evaluate("cnt0=[0,1].map(s=>men.filter(m=>m.alive&&!m.esc&&m.u.side===s).length)"),pg.evaluate("BAD"),*pg.evaluate("EX"),sep='  ',flush=True)
+    print(errs);b.close()
