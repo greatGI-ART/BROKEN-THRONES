@@ -180,6 +180,23 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
 .cmd.on,.ic.on{background:linear-gradient(var(--ckr1),var(--ckr2))!important;border-color:#e0bf73!important}
 @media (max-width:900px){#ctop #cseason{background:#15130e!important;border:1px solid var(--ckg)!important;border-radius:3px!important}}
 #cdlg{z-index:40!important}
+/* phones: the unit cards get the whole bottom row, the command buttons sit in a row above them */
+@media (max-width:1000px){
+#dock{height:54px;padding:3px 5px}#bot{gap:4px;padding-top:3px}
+.card{flex:1 1 0;width:auto;min-width:64px;max-width:118px;height:44px;padding:2px 4px;gap:4px}.uic{width:18px;height:24px;padding-top:3px}.uic svg{width:13px;height:13px}
+.nm{font-size:9.5px}.sub{font-size:9px}.sub .w{display:none}.sub .hd{color:#ff9d80;font-weight:700}
+#cmds{position:absolute;right:5px;bottom:58px;pointer-events:none}#cmds .cmd{pointer-events:auto;width:48px;height:38px;gap:1px;font-size:8px;letter-spacing:0;line-height:1}.cmd svg{width:18px;height:18px}.cmd span{display:inline!important;white-space:nowrap}
+#cmds #bDis{width:58px}
+#selc{right:auto;left:8px;bottom:62px}
+}
+@media (max-width:560px){#cmds .cmd{width:38px}#cmds .cmd span{display:none!important}}
+@media (max-height:480px){
+.cdp{max-width:min(780px,94vw)!important;max-height:94vh!important;margin:4px!important;padding:12px 18px!important;box-sizing:border-box}
+.tpanel{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;width:560px;max-width:94vw;padding:8px 10px;box-sizing:border-box}
+.tpanel .tbtn{width:auto!important;min-width:0!important;margin:0!important}.tlogo,.tsub,.tload,#tPic,.tfoot{grid-column:1/-1}.tlogo{font-size:34px!important}.tsub{margin:0 0 6px!important;font-size:16px!important}
+}
+@media (max-width:1300px){#ctop #cseason{position:absolute;left:6px;top:52px;max-width:70vw;padding:3px 10px;font-size:11.5px;flex:none;background:#15130e!important;border:1px solid var(--ckg)!important;border-radius:3px!important}}
+#cdMore{position:sticky;bottom:-13px;margin:6px -8px -6px;padding:3px 0;text-align:center;font:600 12px Cinzel,Georgia,serif;color:#e9cf8c;background:#17140f;border-top:1px solid #7a6136;pointer-events:none}
 #cKB.kbHas{background:#6b4a12!important;color:#ffe9b0!important}#cKB.kbUrg{background:#8a1f12!important;color:#fff!important;animation:kbp 1.6s ease-in-out infinite}@keyframes kbp{50%{filter:brightness(1.35)}}
 </style>
 </head>
@@ -193,7 +210,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
   <button id="bSpeed" class="ic"></button><button id="bPause" class="ic"></button><button id="bMus" class="ic" title="Music">♪</button><button id="bHelp" class="ic" title="Menu">☰</button>
 </div>
 <div id="dock"><div id="bot"></div>
-  <div id="cmds"><button id="bClear" class="cmd"></button><button id="bMulti" class="cmd"></button><button id="bBox" class="cmd"></button><button id="bGroup" class="cmd"></button><button id="bUngroup" class="cmd"></button><button id="bHalt" class="cmd"></button><button id="bDis" class="cmd"></button><button id="bRun" class="cmd"></button></div>
+  <div id="cmds"><button id="bClear" class="cmd"></button><button id="bMulti" class="cmd"></button><button id="bBox" class="cmd"></button><button id="bGroup" class="cmd"></button><button id="bUngroup" class="cmd"></button><button id="bHalt" class="cmd"></button><button id="bDis" class="cmd"></button><button id="bRun" class="cmd"></button><button id="bFire" class="cmd" style="display:none"></button></div>
 </div>
 <div id="selc"></div>
 <div id="toast"></div>
@@ -220,7 +237,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
   <button id="cKB">King’s business</button><button id="cRaise">Dread &amp; Honour</button><button id="cDip">Diplomacy</button><button id="cTre">Treasury</button><button id="cEnd" class="pri">End turn</button><button id="cMus" title="Music">♪</button><button id="cSaveB">Save</button><button id="cMenu">Menu</button></div>
  <div id="cpan"><div style="flex:1;min-width:0"><div id="cpn"></div><div id="cpu"></div></div><button id="cDis">Disband</button><button id="cMrg">Merge</button><button id="cRec">Recruit</button></div>
 </div>
-<div id="cdlg" class="ov" style="display:none;z-index:8"><div class="panel cdp"><h2 id="cdT"></h2><div id="cdB"></div><div id="cdF"></div></div></div>
+<div id="cdlg" class="ov" style="display:none;z-index:8"><div class="panel cdp"><h2 id="cdT"></h2><div id="cdB"></div><div id="cdF"></div><div id="cdMore" style="display:none">▼ More below</div></div></div>
 <div id="scene" style="display:none"><div id="sbg"></div><canvas id="scv" style="position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%"></canvas><div id="stint"></div>
   <div id="sbox"><div id="stitle"></div><div id="stext"></div><div id="shint">Tap to continue</div></div>
   <button id="sskip">Skip ›</button><div id="sprog"></div></div>
@@ -961,8 +978,8 @@ function updUnit(u,dt){RSIDE=u.side;
  u.narrow=MODE==='siege'&&u.path.length>0&&!u.onWall&&ringD(SG.rings[0],u.x,u.y)<9;if(MAP.river&&MODE!=='siege')for(const cy of (MAP.cross||[]).map(q=>q.y)){if(Math.abs(u.x-riverX(cy))<19&&Math.abs(u.y-cy)<17)u.narrow=true;}
  assignSlots(u);
  if(u.rng>0&&u.ammo>0&&u.fightN==0&&!u.moving&&u.wpn!=='cat'){u.rl-=dt;
-  if(u.rl<=0){let t=(u.order=='attack'&&u.tgt&&!u.tgt.gone&&!u.tgt.rout&&dist(u.cx,u.cy,u.tgt.cx,u.tgt.cy)<=rngTo(u,u.tgt)&&seesUnit(u,u.tgt))?u.tgt:nearestEnemyUnit(u);
-   if(t){volley(u,t);u.rl=RELOAD[u.wpn]*(u.type==='Archers'?.6:1)*(.9+Math.random()*.2);u.ammo--;}else u.rl=.5;}}
+  if(u.rl<=0){let t=(u.order=='attack'&&u.tgt&&!u.tgt.gone&&!u.tgt.rout&&dist(u.cx,u.cy,u.tgt.cx,u.tgt.cy)<=rngTo(u,u.tgt)&&seesUnit(u,u.tgt))?u.tgt:u.hf?null:nearestEnemyUnit(u);
+   if(t){volley(u,t);u.rl=RELOAD[u.wpn]*(u.type==='Archers'?.6:1)*(.9+Math.random()*.2);u.ammo--;}else u.rl=u.hf?.2:.5;}}
 }
 function turnTo(a,b,rate){const d=angDiff(b,a);return a+Math.max(-rate,Math.min(rate,d));}
 function updMan(m,dt){RSIDE=m.u.side;
@@ -3269,7 +3286,7 @@ function preSpeech(foe){const o=foe.o,hasGen=foe.u.some(x=>x.t==="General's guar
 // ---- campaign guide: offered at the start of a new campaign, and always in the Menu ----
 const GUIDE=[
  ['Your armies','Each standing figure on the map is an army of up to ten units. Tap one of your armies to select it: the provinces it can march to light up. Tap a lit province to march there. Each army marches once a season.<br><br>Marching into an enemy army or town starts a battle. Marching two of your armies into the same province lets you merge them and choose which units go where.'],
- ['Battles','Before a battle you place your army in the green area. Select units by tapping them, then tap the ground to send them there, or draw a line to set their front. Double-tap the ground to make them run.<br><br>Keep spears in front of cavalry, archers behind your line, and save your horsemen to hit the enemy in the flank or rear. A unit that breaks and runs can be chased down.'],
+ ['Battles','Before a battle you place your army in the green area. Select units by tapping them, then tap the ground to send them there, or draw a line to set their front. Double-tap the ground to make them run.<br><br>Keep spears in front of cavalry, archers behind your line, and save your horsemen to hit the enemy in the flank or rear. A unit that breaks and runs can be chased down.<br><br>Archers shoot at any enemy in range. To save their arrows, select them and tap <b>Auto fire</b>: it changes to <b>Hold fire</b>, and they shoot only at an enemy you tap. Tap it again to let them shoot freely.'],
  ['Silver and grain','Silver comes from taxes on the regions you hold, and pays for new units and their wages. Grain feeds your armies every season; cavalry eats more than foot soldiers.<br><br>Recruit new units from the army panel when your army stands in one of your towns. Grain is harvested once a year, in autumn. If silver or grain runs out, a tenth of every unit deserts.<br><br>Open Treasury to see what comes in and goes out, and to buy or sell grain.'],
  ['Taxes and revolts','In the Treasury you set taxes to Light, Fair or Heavy. Heavy taxes fill your coffers but anger your people. Keep them Heavy for too many seasons and a region will rise in revolt, and you will have to march out and put it down.<br><br>The more your people fear you, the longer they will bear heavy taxes before they rise.'],
  ['Dread and Honour','Your choices build two reputations. Dread is fear: cruelty, executions, burning. Honour is trust: mercy, keeping your word, feeding the hungry.<br><br>Both grow slowly and fade if you do nothing. Each one gives its own strengths as it grows, and you can spend them in Dread &amp; Honour: Dread raises a levy of fear, Honour brings volunteers. Break a promise and you will be called two-faced.<br><br>Too much Dread has a price: recruits cost 25% more at Dread 50, and 50% more at Dread 75.'],
@@ -3544,16 +3561,25 @@ function tap(sx,sy){
  if(sel.size){const [wx,wy]=s2w(sx,sy);moveOrder(wx,wy);}
  else if(MODE==='siege'){const [wx,wy]=s2w(sx,sy);const st=siegeInfoAt(wx,wy);if(st)showTip(sx,sy,st,2600);}
 }
+// nothing may run off a small screen: the bar on the map and the title page shrink until they fit
+function fitScreen(){try{
+ const t=$('ctop');if(t&&t.offsetParent!==null){const k=innerWidth+t.textContent;if(t.dataset.f!==k){t.dataset.f=k;t.style.zoom='';const r=t.clientWidth/t.scrollWidth;if(r<1){let z=Math.max(.6,Math.floor(r*100)/100);t.style.zoom=z;for(let i=0;i<8&&z>.6&&t.scrollWidth>t.clientWidth+1;i++){z-=.02;t.style.zoom=z;}}}}
+ const q=document.querySelector('#title .tpanel');if(q&&q.offsetHeight){const k=innerWidth+'x'+innerHeight+[...q.children].map(e=>e.offsetHeight?1:0).join('');if(q.dataset.f!==k){q.dataset.f=k;q.style.zoom='';const r=innerHeight/(q.offsetHeight+4);if(r<1)q.style.zoom=Math.max(.6,Math.floor(r*100)/100);}}
+ const d=$('cdlg'),m=$('cdMore');if(m){let on=false;if(d.style.display!=='none'){const w=d.firstElementChild;on=w.scrollHeight-w.clientHeight-w.scrollTop>24;}const v=on?'':'none';if(m.style.display!==v)m.style.display=v;}
+}catch(e){}}
+if(typeof window!=='undefined'){setInterval(fitScreen,300);window.addEventListener('resize',()=>setTimeout(fitScreen,60));}
+function bowSel(){return selList().filter(u=>u.rng>0&&u.wpn!=='cat');}
 function refreshUI(){
  const bot=$('bot');if(!bot)return;
  const mine=units.filter(u=>u.side==0);
  if(bot.children.length!=mine.length){bot.innerHTML='';mine.forEach(u=>{const b=document.createElement('button');b.className='card';b.addEventListener('pointerdown',buzz);b.onclick=()=>{if(u.gone||u.rout)return;selectUnit(u);if(!multi){cam.x=u.cx;cam.y=u.cy;}};bot.appendChild(b);});}
  mine.forEach((u,i)=>{const b=bot.children[i];const mf=Math.max(0,Math.min(1,u.M/100)),hf=u.alive.length/u.n0;const mc=mf<.3?'#e05a4a':(mf<.6?'#e0b23c':'#9fc7ef');
-  const k=[u.alive.length,Math.round(mf*20),u.rout,u.gone,u.group,u.ammo,sel.has(u)].join('|');if(b.dataset.k===k)return;b.dataset.k=k;
-  b.innerHTML='<div class="uic"'+(banOf(u)?' style="background:'+TEAMC[banOf(u)]+'"':'')+'>'+uIcon(u)+'</div><div class="cd"><div class="nm">'+SHORT[u.type]+'</div><div class="bars"><i><b style="width:'+(hf*100)+'%;background:#7fd06a"></b></i><i><b style="width:'+(u.rout?0:mf*100)+'%;background:'+mc+'"></b></i></div><div class="sub">'+(u.gone?'gone':u.alive.length+'/'+u.n0+(u.rng&&!u.rout?' · '+u.ammo+' shots':''))+'</div></div>'+(u.group?'<span class="gb">G'+u.group+'</span>':'')+(u.rout?'<span class="flee">FLEEING</span>':'');
+  const k=[u.alive.length,Math.round(mf*20),u.rout,u.gone,u.group,u.ammo,u.hf,sel.has(u)].join('|');if(b.dataset.k===k)return;b.dataset.k=k;
+  b.innerHTML='<div class="uic"'+(banOf(u)?' style="background:'+TEAMC[banOf(u)]+'"':'')+'>'+uIcon(u)+'</div><div class="cd"><div class="nm">'+SHORT[u.type]+'</div><div class="bars"><i><b style="width:'+(hf*100)+'%;background:#7fd06a"></b></i><i><b style="width:'+(u.rout?0:mf*100)+'%;background:'+mc+'"></b></i></div><div class="sub">'+(u.gone?'gone':u.alive.length+'/'+u.n0+(u.rng&&!u.rout?' · '+(u.hf?'<span class="hd">':'')+u.ammo+'<span class="w">'+(u.hf?' held':' shots')+'</span>'+(u.hf?'</span>':''):''))+'</div></div>'+(u.group?'<span class="gb">G'+u.group+'</span>':'')+(u.rout?'<span class="flee">FLEEING</span>':'');
   b.classList.toggle('on',sel.has(u));b.classList.toggle('rout',u.rout&&!u.gone);b.classList.toggle('gone',u.gone);});
  mine.forEach((u,i)=>bot.children[i].classList.toggle('fight',u.fightN>0&&!u.rout&&!u.gone));
  [0,1].forEach(sd=>{const n=men.filter(m=>m.alive&&!m.esc&&m.u.side==sd).length,el2=$(sd?'cb':'ca');if(n<lastCnt[sd]){el2.classList.add('bump');setTimeout(()=>el2.classList.remove('bump'),180);}lastCnt[sd]=n;el2.textContent=n;});$('tm').textContent=fmtT(time)+(MODE==='siege'&&SG&&SG.hold>0?' · ⚑ '+Math.floor(SG.hold)+'/60':'');
+ {const W=bowSel(),h=W.length>0&&W.every(u=>u.hf),k=W.length?(h?'h':'a'):'',B=$('bFire');if(B.dataset.k!==k){B.dataset.k=k;B.style.display=k?'':'none';if(k)setBtn('bFire',IC.bow,h?'Hold fire':'Auto fire');B.classList.toggle('on',h);}}
  const L=selList();$('bRun').classList.toggle('on',L.length>0&&L.every(u=>u.run||u.runO));
  ['bGroup','bHalt','bRun','bUngroup','bDis'].forEach(id=>$(id).classList.toggle('dis',!L.length));if(L.length&&!L.some(u=>u.fightN>0))$('bDis').classList.add('dis');if(L.length&&(L.length<2||L.length>4))$('bGroup').classList.add('dis');if(L.length&&!L.some(u=>u.group))$('bUngroup').classList.add('dis');
  const sc=$('selc');sc.textContent=L.length+' selected  ✕';sc.style.opacity=L.length?1:0;sc.style.pointerEvents=L.length?'auto':'none';$('bClear').classList.toggle('dis',!L.length);
@@ -3587,7 +3613,7 @@ function boot(){
  cv.addEventListener('dblclick',e=>e.preventDefault());
  cv.addEventListener('wheel',e=>{e.preventDefault();const [wx,wy]=s2w(e.clientX,e.clientY);cam.z*=Math.exp(-e.deltaY*.0015);clampCam();const [wx2,wy2]=s2w(e.clientX,e.clientY);cam.x+=wx-wx2;cam.y+=wy-wy2;clampCam();},{passive:false});
  IC.clear=SV('<path d="M6 6l12 12M18 6L6 18"/>');setBtn('bClear',IC.clear,'Clear');const clearSel=()=>{sel=new Set();refreshUI();};$('bClear').onclick=clearSel;$('selc').onclick=clearSel;
- setBtn('bMulti',IC.multi,'Multi');setBtn('bBox',IC.box,'Box');setBtn('bGroup',IC.group,'Group');setBtn('bUngroup',IC.ungroup,'Split');setBtn('bHalt',IC.halt,'Halt');setBtn('bDis',IC.diseng,'Disengage');setBtn('bRun',IC.run,'Run');
+ setBtn('bMulti',IC.multi,'Multi');setBtn('bBox',IC.box,'Box');setBtn('bGroup',IC.group,'Group');setBtn('bUngroup',IC.ungroup,'Split');setBtn('bHalt',IC.halt,'Halt');setBtn('bDis',IC.diseng,'Disengage');setBtn('bRun',IC.run,'Run');setBtn('bFire',IC.bow,'Auto fire');
  const setPause=()=>{setBtn('bPause',paused?IC.play:IC.pause,'');$('bPause').classList.toggle('on',paused);};const setSpeed=()=>{setBtn('bSpeed',IC.ff,'');$('bSpeed').insertAdjacentHTML('beforeend','<span>'+speed+'x</span>');$('bSpeed').classList.toggle('on',speed>1);};setPause();setSpeed();
  document.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',buzz));
  $('bMulti').onclick=()=>{multi=!multi;$('bMulti').classList.toggle('on',multi);};
@@ -3596,6 +3622,7 @@ function boot(){
  $('bUngroup').onclick=()=>{selList().forEach(u=>{u.group=0;u.grpSpd=0;});refreshUI();};
  $('bHalt').onclick=()=>{selList().forEach(u=>{u.path=[];u.order='idle';u.tgt=null;u.runO=false;});};
   $('bDis').onclick=()=>{let n=0;selList().forEach(u=>{if(u.rout||u.gone)return;const b=u.face+Math.PI;let bx=u.cx+Math.cos(b)*34,by=u.cy+Math.sin(b)*34;if(DEFN()&&!u.onWall){RSIDE=0;let l=34,px=u.cx,py=u.cy;for(const q of routeSiege(u.cx,u.cy,SG.sq.x,SG.sq.y)){const d=dist(px,py,q[0],q[1]);if(d>=l){px+=(q[0]-px)/d*l;py+=(q[1]-py)/d*l;break;}l-=d;px=q[0];py=q[1];}bx=px;by=py;}order(u,bx,by,'move',null,u.face);if(u.order==='move'){u.dis=4.5;u.runO=true;n++;}});if(n)toast(n>1?'Your units pull back from the fight.':'Your unit pulls back from the fight.');};
+ $('bFire').onclick=()=>{const L=bowSel();if(!L.length)return;const h=!L.every(u=>u.hf);L.forEach(u=>{u.hf=h;});toast(h?'They hold their fire. Tap an enemy to make them shoot at it.':'They shoot at any enemy in range.');refreshUI();};
  $('bRun').onclick=()=>{const L=selList();const r=!L.every(u=>u.run);L.forEach(u=>u.run=r);refreshUI();};
  $('bSpeed').onclick=()=>{speed=speed==1?2:1;setSpeed();};
  $('bPause').onclick=()=>{paused=!paused;setPause();};

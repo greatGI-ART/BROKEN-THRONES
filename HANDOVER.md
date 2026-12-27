@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 27 December 2026, build 113. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 27 December 2026, build 114. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -191,6 +191,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Shots, same on both sides: Archers and Outlaw bowmen 45, Crossbowmen 25, Horse archers and Steppe archers 20, Khan's Riders 22, Deepwood Rangers 50. Before this only the Ormana Steppe archers (20 against 15) had more than the player's like unit.
 - Shields (front only, about 60 degrees each side): half the chance of an arrow hit, a quarter less for crossbow bolts. Pikemen, Axemen, Archers, Crossbowmen and Horse archers have none.
 - Pikemen against Axemen is about even (7 of 16 test duels).
+
+## Build 114 (hold fire, small screens)
+- `u.hf`: a unit told to hold its fire shoots only at a target the player taps. Button `bFire` (Auto fire / Hold fire) shows only when units that shoot are selected. Every battle starts on Auto fire. Enemy units never hold.
+- Small screens (owner plays on a Samsung S21, about 800x360 or less): under 1000 px wide the unit cards fill the whole bottom row and the command buttons sit in a row above. `fitScreen` shrinks the map bar (`#ctop`) and the title page until nothing is cut. Title buttons are in two columns, dialogs are wider, and `#cdMore` says when there is more below.
+- MainActivity locks the text zoom at 100 so the phone's font size cannot push buttons off.
+- Tests: `hold.py`, `fit.py`, `cam2.py`.
 
 ## Play Store plan
 

@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideBars();
+        // the phone's own font size setting must not push buttons off the screen
+        try { getBridge().getWebView().getSettings().setTextZoom(100); } catch (Exception e) { }
         try { getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false); } catch (Exception e) { }
     }
 
