@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 27 December 2026, build 114. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 27 December 2026, build 115. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -197,6 +197,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Small screens (owner plays on a Samsung S21, about 800x360 or less): under 1000 px wide the unit cards fill the whole bottom row and the command buttons sit in a row above. `fitScreen` shrinks the map bar (`#ctop`) and the title page until nothing is cut. Title buttons are in two columns, dialogs are wider, and `#cdMore` says when there is more below.
 - MainActivity locks the text zoom at 100 so the phone's font size cannot push buttons off.
 - Tests: `hold.py`, `fit.py`, `cam2.py`.
+
+## Build 115 (every screen size)
+- Tablets (1001 to 1700 px wide) use the same two rows as phones. Custom battle: choices first, Start buttons pinned (`#pGo`), instructions underneath. `fitScreen` now measures the Menu button itself.
+- `dev.py` checks 11 screen sizes, from 640x360 to 1480x924 with foldables, over the title, custom battle, map, dialogs and battle. Run it after any layout change.
 
 ## Play Store plan
 

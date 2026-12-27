@@ -10,7 +10,7 @@ with sync_playwright() as p:
         pg.evaluate("['scene','cdlg','title'].forEach(i=>$(i).style.display='none');CSEL=CS.armies.find(z=>z.o==='caelan').id;CS.silver=12450;CS.grain=8820;CS.dread=45;cPanel();cRender();0");pg.wait_for_timeout(700)
         print(w,pg.evaluate("[$('ctop').style.zoom,$('ctop').scrollWidth-$('ctop').clientWidth]"),pg.evaluate(JS));pg.screenshot(path='/tmp/m.png');im.append(Image.open('/tmp/m.png').convert('RGB'))
         if w==712:
-            pg.evaluate("cDlg("Long","x<br>".repeat(30),[["Close","no"]]);0");pg.wait_for_timeout(700);pg.screenshot(path='/tmp/m.png');im.append(Image.open('/tmp/m.png').convert('RGB'));print(pg.evaluate("$('cdMore').style.display")," end:",pg.evaluate("(()=>{const w=$('cdlg').firstElementChild;w.scrollTop=9999;fitScreen();return $('cdMore').style.display})()"))
+            pg.evaluate("cDlg('Long','x<br>'.repeat(30),[['Close','no']]);0");pg.wait_for_timeout(700);pg.screenshot(path='/tmp/m.png');im.append(Image.open('/tmp/m.png').convert('RGB'));print(pg.evaluate("$('cdMore').style.display")," end:",pg.evaluate("(()=>{const w=$('cdlg').firstElementChild;w.scrollTop=9999;fitScreen();return $('cdMore').style.display})()"))
         pg.close()
     H=sum(i.height for i in im);o=Image.new('RGB',(1280,H));y=0
     for i in im:o.paste(i,(0,y));y+=i.height
