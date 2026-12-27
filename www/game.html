@@ -394,9 +394,11 @@ function routeSiege(ax,ay,bx,by){const tx2=Math.max(1,Math.min(MW-1.1,bx)),ty2=M
  const got=E>=0&&pv[E]>=0,P=[];for(let c=got?E:near;c!==S;c=pv[c])P.unshift([(c%W)*2+1,((c/W)|0)*2+1]);if(got)P.push([bx,by]);if(!P.length)P.push([ax,ay]);
  const out=[];let cx=ax,cy=ay,i=0;while(i<P.length){let k=i;for(let j=Math.min(P.length-1,i+60);j>i;j--)if(sgLine(cx,cy,P[j][0],P[j][1])){k=j;break;}out.push(P[k]);cx=P[k][0];cy=P[k][1];i=k+1;}
  out.short=!got&&nd>60;return out;}
+// a tap on the rubble of a breach or a fallen gate means the gap, not the wall or tower beside it
+function gapAt(x,y){if(tAt(x,y)===11)return[x,y];for(let k=0;k<8;k++){const X=x+Math.cos(k*.7854)*1.5,Y=y+Math.sin(k*.7854)*1.5;if(tAt(X,Y)===11)return[X,Y];}return null;}
 // returns true if fully handled
 function siegeOrder(u,x,y,kind,tgt){RSIDE=u.side;
- const LD=u.ladder;u.ladder=null;if(u.wpn!=='cat')u.ctgt=null;const me=u.side===0,def=u.side===SG.def,G=gateHit(x,y,2),TW=towerAt(x,y,2),SC=secAt(x,y,2);
+ const LD=u.ladder;u.ladder=null;if(u.wpn!=='cat')u.ctgt=null;const me=u.side===0,def=u.side===SG.def,GP=tgt?null:gapAt(x,y);if(GP){x=GP[0];y=GP[1];}const G=GP?null:gateHit(x,y,2),TW=GP?null:towerAt(x,y,2),SC=GP?null:secAt(x,y,2);
  if(u.wpn==='cat'){let c=null;if(tgt)c={k:'unit',ref:tgt};else if(G&&G.hp>0)c={k:'gate',ref:G};else if(TW)c={k:'tower',ref:TW};else if(SC&&!SC.broken)c={k:'sec',ref:SC};
   if(c){u.ctgt=c;u.order='bombard';u.path=[];if(me)toast('Catapult: target set');return true;}return false;}
  let wr=tgt?upOn(tgt):G?(G.hp>0?G.ring:-1):TW?TW.ring:SC&&!SC.broken?SC.ring:onWallCell(tAt(x,y))?wallRing(x,y):-1;
@@ -3473,7 +3475,10 @@ function selectUnit(u){
  else{sel=new Set(list);}refreshUI();}
 function selList(){return [...sel].filter(u=>!u.gone&&!u.rout);}
 function moveOrder(wx,wy){const L=selList();if(!L.length)return;
- if(MODE==='siege'&&(gateHit(wx,wy,2)||towerAt(wx,wy,2)||secAt(wx,wy,2)||onWallCell(tAt(wx,wy)))){const G=gateHit(wx,wy,2),mv=!(G&&G.hp>0&&SG.def!==0),W=projWall(wx,wy,G?G.ring:wallRing(wx,wy)),r=SG.rings[W.k],F=L.filter(u=>u.cls==='inf'||u.cls==='mis').sort((a,b)=>sGap(r,W.s,ringS(r,a.cx,a.cy).s)-sGap(r,W.s,ringS(r,b.cx,b.cy).s)),w=u=>u.men.filter(m=>m.alive&&!m.esc).length*1.05+2;let c=-F.reduce((q,u)=>q+w(u),0)/2;const at=new Map();for(const u of F){at.set(u,c+w(u)/2);c+=w(u);}L.forEach(u=>{if(mv&&F.length>1&&at.has(u)&&u.wpn!=='cat'){const q=ringAt(r,W.s+at.get(u));order(u,q.x,q.y,'move');}else order(u,wx,wy,'move');});flash={x:wx,y:wy,t:time+.6};return;}let cx=0,cy=0;L.forEach(u=>{cx+=u.x;cy+=u.y;});cx/=L.length;cy/=L.length;
+ const GP=MODE==='siege'?gapAt(wx,wy):null;
+ // into the gap: the first unit fills it, the others close up behind on the side they come from
+ if(GP&&L.length>1){const r=SG.rings[wallRing(GP[0],GP[1])]||SG.rings[0],e=ringS(r,GP[0],GP[1]).e,O=L.filter(u=>u.wpn!=='cat').sort((a,b)=>dist(a.cx,a.cy,GP[0],GP[1])-dist(b.cx,b.cy,GP[0],GP[1])),n=[0,0];O.forEach((u,i)=>{const o=ringD(r,u.cx,u.cy)>0&&!u.onWall?1:0,d=i?(o?1:-1)*(4+9*++n[o]):0;order(u,GP[0]+e.nx*d,GP[1]+e.ny*d,'move');});flash={x:GP[0],y:GP[1],t:time+.6};return;}
+ if(MODE==='siege'&&!GP&&(gateHit(wx,wy,2)||towerAt(wx,wy,2)||secAt(wx,wy,2)||onWallCell(tAt(wx,wy)))){const G=gateHit(wx,wy,2),mv=!(G&&G.hp>0&&SG.def!==0),W=projWall(wx,wy,G?G.ring:wallRing(wx,wy)),r=SG.rings[W.k],F=L.filter(u=>u.cls==='inf'||u.cls==='mis').sort((a,b)=>sGap(r,W.s,ringS(r,a.cx,a.cy).s)-sGap(r,W.s,ringS(r,b.cx,b.cy).s)),w=u=>u.men.filter(m=>m.alive&&!m.esc).length*1.05+2;let c=-F.reduce((q,u)=>q+w(u),0)/2;const at=new Map();for(const u of F){at.set(u,c+w(u)/2);c+=w(u);}L.forEach(u=>{if(mv&&F.length>1&&at.has(u)&&u.wpn!=='cat'){const q=ringAt(r,W.s+at.get(u));order(u,q.x,q.y,'move');}else order(u,wx,wy,'move');});flash={x:wx,y:wy,t:time+.6};return;}let cx=0,cy=0;L.forEach(u=>{cx+=u.x;cy+=u.y;});cx/=L.length;cy/=L.length;
  const minW=Math.min(...L.map(u=>u.walk));
  L.forEach(u=>{let ox=u.x-cx,oy=u.y-cy;if(MODE==='siege'){const z=zone(wx,wy);let k=1;while(k>0&&(zone(wx+ox*k,wy+oy*k)!==z||onWallCell(tAt(wx+ox*k,wy+oy*k))||SG.rings.some(r=>Math.abs(ringD(r,wx+ox*k,wy+oy*k)+SWW/2)<5)&&!SG.rings.some(r=>Math.abs(ringD(r,wx,wy)+SWW/2)<5)))k-=.1;k=Math.max(0,k);ox*=k;oy*=k;}order(u,wx+ox,wy+oy,'move');u.grpSpd=L.length>1?minW:0;});flash={x:wx,y:wy,t:time+.6};}
 function attackOrder(t){const L=selList();if(!L.length)return;if(t.rout){L.forEach(u=>{order(u,t.cx,t.cy,'pursue',t);u.runO=true;});flash={x:t.cx,y:t.cy,t:time+.6};toast('Pursue and capture them!');return;}const g=L.every(u=>u.group&&u.group==L[0].group);const minW=Math.min(...L.map(u=>u.walk));

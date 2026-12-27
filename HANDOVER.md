@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 27 December 2026, build 107. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 27 December 2026, build 108. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -156,6 +156,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Defenders go in and out by their own gate (sally); the attackers turn on men who come out.
 - Broken defenders run to the heart of the city (`siegeRout`), attackers to their camp. Disengage inside a city also pulls back towards the heart.
 - Tests: `inv.py` (random orders in all cities, looks for men in houses, off the wall or stuck), `scen.py` (sally, every breach, wall fight), `bal.py` (difficulty), all in `tools/tests/`.
+
+## Build 108
+- A tap on the rubble of a breach or a fallen gate means the gap (`gapAt`), never the wall or tower beside it. Several units sent there line up behind the first. Defenders go out and in through any breach, tested in all cities (`gap.py`).
+- Open question put to the owner: broken defenders now always run to the keep. Offered rule: run to the keep if the way is open, else escape out of the nearest gap or gate and be lost. Not built until he says yes.
 
 ## Play Store plan
 
