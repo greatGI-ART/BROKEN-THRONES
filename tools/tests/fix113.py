@@ -1,0 +1,17 @@
+p='/home/claude/game.html';s=open('/home/claude/game.112.html',encoding='utf-8').read()
+def R(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:80]);s=s.replace(a,b)
+R("rain:{k:'rain',n:'Rain',hit:1,rng:1,spd:1,mor:0,d:'It does not change how anyone fights.'}","rain:{k:'rain',n:'Rain',hit:.6,rng:.85,spd:.85,mor:0,d:'Wet bowstrings: archers miss more. The ground is heavy, so everyone moves slower.'}")
+R("and changes nothing in the fight. <b>Fog</b>","and wets the bowstrings: archers miss more and shoot less far, and everyone moves slower in the mud. <b>Fog</b>")
+R("!['clear','rain'].includes(CS.wxNow)","CS.wxNow!=='clear'")
+R("if(k)return P.seat===k&&num<2;","if(k)return P.seat===k&&num<(k===a.o?2:1);")
+R("two units at a time, only","two units at a time (one for Arden when it holds the city), only")
+R("only in this city, two units at a time.","only in this city, one unit at a time.")
+R("'bow',5,2,2,1,8,35,4,0]","'bow',5,2,2,1,8,45,4,0]")
+R("'xbow',4,3,4,1,6,15,5,0]","'xbow',4,3,4,1,6,25,5,0]")
+R("'bow',9,2,2,2,6,15,4,0]","'bow',9,2,2,2,6,20,4,0]")
+R("'bow',5,2,2,1,8,35,3,0]","'bow',5,2,2,1,8,45,3,0]")
+R("'bow',8,9,9,9,6,18,12,1]","'bow',8,9,9,9,6,22,12,1]")
+R("'bow',6,6,5,2,10,40,9,0]","'bow',6,6,5,2,10,50,9,0]")
+open(p,'w',encoding='utf-8').write(s)

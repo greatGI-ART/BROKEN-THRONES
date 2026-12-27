@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 27 December 2026, build 112. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 27 December 2026, build 113. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -54,7 +54,7 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 - Selling: Part 1 is free. Part 2 is a one-time unlock ($2), with no ads. See Build 104 for where the lock comes.
 - No sellswords. Corvin's outlaw band exists as a story army only.
-- All in-battle decisions are removed. Archers carry 35 arrows. Ormana lands in three waves.
+- All in-battle decisions are removed. Archers carry 45 arrows (build 113, was 35). Ormana lands in three waves.
 - King's business panel (11 matters) is on the campaign map.
 - Peaceful-king ending and the secret chronicle are in; the five other extra story moments were scrapped.
 - The weeping statue dilemma is removed (owner felt it could offend Catholics).
@@ -66,7 +66,7 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Build 81: kingdoms go to war with each other before Ormana lands (natQuarrel, natFight), and the One Banner mission unites them (bannerDlg, bnJoin). Paintings `council` and `onebanner` still use stand-ins through SCALIAS until the owner makes them.
 - `www/index.html` must always be the small loader (tools/loader.html); release.sh copies it in.
 
-- Rain has no effect in battle (build 82). It is only for looks.
+- Rain has its effect again (build 113, the owner asked for it back): hits x0.6, range x0.85, speed x0.85.
 - Osric is fat, fair and untrained. He never fights: his champion, Sir Aldric Vane, leads his men and makes the last stand (build 83).
 - City defence battles (build 83): when an enemy storms a walled city Arden holds, Arden fights from inside (`CB.defend`, `SG.def===0`, `aiAssault`, `initDefence`). STORM and `stormCh` decide who storms and when; Osric and Trevelle prefer to starve you out, Ormana almost always storms.
 - Arrows hit charging horsemen about 1 time in 10 (build 83). Nothing else about archers changed.
@@ -185,6 +185,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Pikes: reach 2.9 to the front, -3 to whoever attacks them from the front, horse that charges them is hurt. They beat spears and horse, lose to swords. `duel.py` measures this.
 - Every side buys catapults (`aiPick`).
 - Map soldiers: each land has its own figures (`figOf`), made with `tools/map3d/nat.py`, `sheetnat.py`, `packnat.py` (Blender, bpy). Soldiers sworn to Arden's banner keep their own look.
+
+## Build 113 (rain, arrows, elites)
+- The player raises one elite unit from each foreign capital held; each kingdom still raises two of its own.
+- Shots, same on both sides: Archers and Outlaw bowmen 45, Crossbowmen 25, Horse archers and Steppe archers 20, Khan's Riders 22, Deepwood Rangers 50. Before this only the Ormana Steppe archers (20 against 15) had more than the player's like unit.
+- Shields (front only, about 60 degrees each side): half the chance of an arrow hit, a quarter less for crossbow bolts. Pikemen, Axemen, Archers, Crossbowmen and Horse archers have none.
+- Pikemen against Axemen is about even (7 of 16 test duels).
 
 ## Play Store plan
 
