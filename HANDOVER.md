@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 27 December 2026, build 110. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 27 December 2026, build 111. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -172,6 +172,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 110
 - The campaign guide (`GUIDE`) must not spoil the story (owner's rule). Pages on the One Banner and on kingdoms in danger are gone: the advisor's One Banner scene (`P.bnA`) and the envoys explain them when they happen. Do not name Ormana, the Seer, the coalition or the One Banner in the guide.
+
+## Build 111
+- Nothing gets into a surrounded city: no recruits, no recovery, no new army, for either side (`shutIn`, `isBesieged`).
+- Horse archers are not Arden's (owner's rule): gone from Arden's recruiting and from Bran. Odei has them; Ormana has its own Steppe archers. Units already in a save stay.
+- Two of Arden's armies in one province fight together and leave together (`leaveWith`). Before this the second stayed in the lost province with the enemy.
+- Open question put to the owner: units of their own for each land. Common: Spearmen, Swordsmen, Archers. Arden: Crossbowmen, Light and Heavy cavalry, Catapults, Calder's knights. Trevelle: Pikemen. Terfein and Vaskar: Axemen. Yova and Vaskar: Javelins. Odei: Horse archers. Arden could recruit a special unit only while standing in that land. Not built until he says yes.
 
 ## Play Store plan
 
