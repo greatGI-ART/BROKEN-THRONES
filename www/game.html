@@ -2546,7 +2546,7 @@ async function cActEnd(){if(CS.fs&&CS.fs.st>=3&&CS.bros[CS.fs.o]!=='free'&&!CS.f
  cSave();
  await new Promise(r=>playScenes([{img:'seernight',fx:['mist'],cam:[.55,.5,1.15,.5,.45,1.04],t:'The prophecy',x:'Among your guests stands a woman in a grey hood. No one saw her enter. “Trevelle will be your death, little king. Take their mountains and their silver before next winter’s end, or Arden will not see three more years.” Across the hall, King Aldous’s envoy raises a cup to your health.',bg:'leaves',tint:'rgba(10,0,20,.7)'},
   {img:'letter',fx:['candles'],cam:[.5,.5,1.05,.5,.45,1.15],t:'A letter from Trevelle',x:'Of all the kings of the mainland, only one sends word. A rider brings it from King Aldous: “To my friend and brother king. Trevelle rejoices with Arden. Whatever you need, ask, and it is yours.”',bg:'dirt',tint:'rgba(20,10,0,.55)'},
-  {t:'Part 2',x:'Betray the friend who stood by you, or trust him and risk everything?',bg:'dirt',tint:'rgba(0,0,0,.7)'}],r));
+  {t:'A king’s choice',x:'Betray the friend who stood by you, or trust him and risk everything?',bg:'dirt',tint:'rgba(0,0,0,.7)'}],r));
  p2Go(true);}
 function cExit(){$('camp').style.display='none';advHide();if(MUS.res==='finale')MUS.res=null;$('title').style.display='flex';if(window.refreshTitle)refreshTitle();}
 // ================= PART 2: the betrayal, the coalition and Ormana =================
@@ -3129,7 +3129,7 @@ function payDue(){const P=CS&&CS.part===2&&!CS.done&&CS.p2;if(!P)return null;if(
  if(P.obey===true){if(P.obT==null)P.obT=CS.turn;if(CS.turn>=P.obT+PAYSEASONS)return 'year';}return P.orm||P.coal?'late':null;}
 async function payGate(why){PAYUP=true;cSave();const B=window.TBTPAY||{},pr=B.price||'$2';let note='';
  const T={struck:['Trevelle has struck','Aldous’s army is over the border, and your men are looking to you.'],conq:['Two kingdoms have fallen','Two crowns lie at your feet, and the kings who are left have begun to count their soldiers.'],year:['A year of war','You broke your word to the only king who called you friend. Now the whole of Ethrann is watching what you do next.'],late:['The war goes on','The kings of Ethrann are gathering their soldiers.']}[why];
- for(;;){const v=await cDlg(T[0],T[1]+'<br><br>This is where the free part ends, '+lord()+'. Unlock the rest of the war with <b>one payment of '+pr+'</b>. It is yours for good, with no adverts.<br><br>Your game is saved. You will carry on from this very season.'+(note?'<br><br><span style="color:#ff8a6e">'+note+'</span>':''),[['Unlock the rest','buy','pri'],['I have already paid','rest'],['Main menu','menu']]);
+ for(;;){const v=await cDlg(T[0],T[1]+'<br><br>This is where Part 1 ends, '+lord()+'. Unlock Part 2 with <b>one payment of '+pr+'</b>. It is yours for good, with no adverts.<br><br>Your game is saved. You will carry on from this very season.'+(note?'<br><br><span style="color:#ff8a6e">'+note+'</span>':''),[['Unlock Part 2','buy','pri'],['I have already paid','rest'],['Main menu','menu']]);
   if(v==='menu'){cExit();break;}
   let ok=false;try{ok=!!(v==='buy'?B.buy&&await B.buy():B.restore&&await B.restore());}catch(e){errLog('pay: '+e);}
   if(ok){try{localStorage.setItem('tbt_full','1');}catch(e){}cToast('Thank you, '+lord()+'. The war is yours.');break;}
@@ -3140,7 +3140,7 @@ setInterval(()=>{try{if(!PAYON||PAYUP||payOwned())return;const off=id=>{const e=
  if(typeof CBUSY==='undefined'||CBUSY||off('camp')||!off('cdlg')||!off('scene')||!payDue()){PAYT=0;return;}if(++PAYT>=4)payGate(payDue());}catch(e){errLog('lock: '+e);}},300);
 function p2Go(scene){MUS.res=null;p2Begin();CSEL=null;if(MIMG.ok)p2Imgs();$('camp').style.display='none';$('load').style.display='flex';
  setTimeout(()=>{cBuild();CIMG=null;$('load').style.display='none';cShow();cFit();
-  setTimeout(()=>p2Say('Part 2. The five other kingdoms are now on the map: Odei, the largest, then Trevelle, Terfein, Yova and Vaskar. The Seer says Trevelle will be your death unless you strike before '+seasonName(CS.p2.dl)+'. Attack Trevelle to obey her, or keep the peace and see what comes. Knights can now be raised in Calder.'+(PAYON&&!payOwned()?' The first part of this war is free. Later, one payment unlocks the rest for good.':'')),600);},40);}
+  setTimeout(()=>p2Say('The five other kingdoms are now on the map: Odei, the largest, then Trevelle, Terfein, Yova and Vaskar. The Seer says Trevelle will be your death unless you strike before '+seasonName(CS.p2.dl)+'. Attack Trevelle to obey her, or keep the peace and see what comes. Knights can now be raised in Calder.'+(PAYON&&!payOwned()?' This is still Part 1, and it is free. Later, one payment unlocks Part 2 for good.':'')),600);},40);}
 // ================= Honour, Dread, titles, raising armies and the voices around the king =================
 function hon(){return CS.honour||0;}
 function addH(n){let f=hFv();f=Math.max(0,Math.min(100,f+repGain(f,n)));CS.hF=f;CS.honour=Math.round(f);}
@@ -3335,7 +3335,7 @@ const SCMUS={ethrann:'k_exploration',rising:'k_finalbattle',hunt:'k_confront',fi
  trevstrikes:'k_laments',knife:'k_lamentpe',coalition:'k_mystery',holmdefects:'k_mystery',thorne1:'k_sinister',truth:'k_sinister',cameforfather:'k_sinister',seerwarn:'k_darkquest',blacksails:'k_runaway',gather:'k_runaway',
  thorne2:'k_melancholy',ormwins:'k_defeat',seatakes:'k_hordedrums',kingeth:'k_legend',seerlast:'k_depressed',thornelast:'k_atwhatcost',theend:'k_lament'};
 const SCK={'The high king':'highking','King Halvard':'highking','The tournament':'joust','The last joust':'spear','Holm':'holmtrain','The Iron Mask':'ironmask','Ethrann':'ethrann','The Great Rising':'rising','The royal hunt':'hunt','By the fire':'fire','Out of nowhere':'spear','The realm has noted':'noted','They lay down their arms':'surrender','Marshal Holm’s counsel':'feast','The knight in plain armour':'truth','Lord Thorne':'thorne1','Osric’s attempt':'osricplot','The king falls':'fall','The old decree':'decree','Three crowns':'crowns','The marshal’s choice':'holm','Calder Fields':'calder',
- 'Calder holds':'calderholds','Watched':'watched','The Brothers’ War begins':'brotherswar','The last banner falls':'lastbanner','The coronation':'coronation','The feast':'feast','The prophecy':'seernight','A letter from Trevelle':'letter','Part 2':'part2',
+ 'Calder holds':'calderholds','Watched':'watched','The Brothers’ War begins':'brotherswar','The last banner falls':'lastbanner','The coronation':'coronation','The feast':'feast','The prophecy':'seernight','A letter from Trevelle':'letter','A king’s choice':'part2',
  'Trevelle strikes':'trevstrikes','A knife in the dark':'knife','The Coalition':'herald','Holm turns':'holmdefects','The truth about the spear':'truth','Those who came for your father':'cameforfather','Black sails':'blacksails','Gather everything':'gather',
  'Black sails over Ethrann':'ormwins','The sea takes them back':'seatakes','King of Ethrann':'kingeth','The End':'theend'};
 function sceneKey(q){const t=q.t||'',x=q.x||'';if(q.img&&/^pl_/.test(q.img)&&INTROIMG[q.img])return q.img;if(SCK[t])return SCK[t];

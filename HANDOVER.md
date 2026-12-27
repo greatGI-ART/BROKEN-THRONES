@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 27 December 2026, build 115. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 27 December 2026, build 116. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -201,6 +201,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 ## Build 115 (every screen size)
 - Tablets (1001 to 1700 px wide) use the same two rows as phones. Custom battle: choices first, Start buttons pinned (`#pGo`), instructions underneath. `fitScreen` now measures the Menu button itself.
 - `dev.py` checks 11 screen sizes, from 640x360 to 1480x924 with foldables, over the title, custom battle, map, dialogs and battle. Run it after any layout change.
+
+## Build 116 (no "Part 2" before the lock)
+- The card after the prophecy is now "A king's choice", and Holm's message no longer says Part 2. For the player Part 1 lasts until the lock; the lock message says "This is where Part 1 ends". In the code `CS.part===2` still starts at the prophecy: do not change that, saves depend on it.
 
 ## Play Store plan
 
