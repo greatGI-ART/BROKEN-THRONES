@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 28 December 2026, build 119. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 28 December 2026, build 120. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -216,6 +216,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 119 (horse archers fall back)
 - With Fall back on, mounted archers (Horse archers, Khan's Riders) ride back 42 m from any enemy within 30 m, horsemen included, up to ten times. Foot archers are unchanged (22 m, 18 m, five times, foot only). The enemy's horse archers keep their old behaviour. Test: `skh.py`.
+
+## Build 120 (archers outrange crossbows)
+- Archers and Outlaw bowmen range 100 m (was 80), Deepwood Rangers 120 (was 100), Crossbowmen stay at 60. Same on both sides. Archers against Crossbowmen that must walk in: 119 of 200 won, 29 before. Up close crossbows still win. Sieges measured the same.
+- The owner turned down shooters stepping forward by themselves when outranged. Do not add it.
+- Enemy arrows are not stronger than the player's (2,000 mirror duels: 965 v 1,025). Yova's commanders have the bowmaster trait on purpose.
+- Tests: `bows3.py`, `bows6.py`, `bala.py`.
 
 ## Play Store plan
 
