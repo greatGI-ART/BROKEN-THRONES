@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 28 December 2026, build 118. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 28 December 2026, build 119. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -213,6 +213,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 118 (Ormana burns only undefended towns)
 - Owner's rule: a landing takes and burns a town only if no army stands there. The shore named by the spy (`landAt`) is skipped when any army is on it, and `ormSack` gives a town back if its own army is still in it. A town whose army is beaten in battle is still burned. Test: `burn.py`.
+
+## Build 119 (horse archers fall back)
+- With Fall back on, mounted archers (Horse archers, Khan's Riders) ride back 42 m from any enemy within 30 m, horsemen included, up to ten times. Foot archers are unchanged (22 m, 18 m, five times, foot only). The enemy's horse archers keep their old behaviour. Test: `skh.py`.
 
 ## Play Store plan
 
