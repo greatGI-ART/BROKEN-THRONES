@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 27 December 2026, build 116. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 28 December 2026, build 117. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -204,6 +204,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 116 (no "Part 2" before the lock)
 - The card after the prophecy is now "A king's choice", and Holm's message no longer says Part 2. For the player Part 1 lasts until the lock; the lock message says "This is where Part 1 ends". In the code `CS.part===2` still starts at the prophecy: do not change that, saves depend on it.
+
+## Build 117 (landings, fall back, ten units)
+- Ormana lands only at regions in `SHORES` (18 with a real coast, nearest to Ormana first). Never inland. Owner's rule. If no shore is free the wave waits.
+- `u.sk` and button `bSkir` (Stand / Fall back): in field battles only, never in sieges, shooting units of the player step back about 22 m from enemy foot within 18 m, blended towards the nearest own foot, then turn and shoot. Five times a battle (`SKMAX`), the same as the enemy's archers. Foot archers do not run from horsemen. Off by default.
+- No army may hold more than ten units. Cause of the 29-unit armies: `recGo`/`recBack` put every returning soldier of a sworn kingdom in one army. `capArmies()` (run at every save, on load and there) splits the rest into new armies next door. During a battle reinforcements are joined into one list: `BJ` marks that, and `cSaveStr` writes the armies apart.
+- Tests: `land.py`, `skir.py`, `cap.py`, `big2.py`. Note that `boot()` in the test helper replaces `endGame`.
 
 ## Play Store plan
 

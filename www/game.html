@@ -219,7 +219,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
   <button id="bSpeed" class="ic"></button><button id="bPause" class="ic"></button><button id="bMus" class="ic" title="Music">♪</button><button id="bHelp" class="ic" title="Menu">☰</button>
 </div>
 <div id="dock"><div id="bot"></div>
-  <div id="cmds"><button id="bClear" class="cmd"></button><button id="bMulti" class="cmd"></button><button id="bBox" class="cmd"></button><button id="bGroup" class="cmd"></button><button id="bUngroup" class="cmd"></button><button id="bHalt" class="cmd"></button><button id="bDis" class="cmd"></button><button id="bRun" class="cmd"></button><button id="bFire" class="cmd" style="display:none"></button></div>
+  <div id="cmds"><button id="bClear" class="cmd"></button><button id="bMulti" class="cmd"></button><button id="bBox" class="cmd"></button><button id="bGroup" class="cmd"></button><button id="bUngroup" class="cmd"></button><button id="bHalt" class="cmd"></button><button id="bDis" class="cmd"></button><button id="bRun" class="cmd"></button><button id="bFire" class="cmd" style="display:none"></button><button id="bSkir" class="cmd" style="display:none"></button></div>
 </div>
 <div id="selc"></div>
 <div id="toast"></div>
@@ -1102,8 +1102,23 @@ function updHidden(){
   let seen=false;for(const m of men){if(m.alive&&!m.esc&&m.u.side!=u.side&&dist(m.x,m.y,u.cx,u.cy)<fr){seen=true;break;}}
   u.hid=!seen;}}
 function sideActive(s){return units.some(u=>u.side==s&&!u.gone&&!u.rout&&!(MODE==='siege'&&u.cls==='siege'));}
+let skT=0;const SKMAX=5;
+function skirmish(){const own=units.filter(o=>!o.side&&!o.gone&&!o.rout&&o.rng===0&&o.cls!=='cav');
+ for(const u of units){if(u.side||!u.sk||u.gone||u.rout||!(u.rng>0)||u.wpn==='cat')continue;
+  if(u.skB){if(u.path.length&&u.order==='move')continue;const t=u.skB.t;u.skB=null;if(t&&!t.gone&&!t.rout){order(u,t.cx,t.cy,'attack',t);continue;}}
+  if((u.skN||0)>=SKMAX||(u.path.length&&u.order==='move'))continue;
+  let th=null,bd=18;for(const f of units){if(!f.side||f.gone||f.rout||f.hid||f.rng>0&&f.ammo>0||(f.cls==='cav'&&u.cls!=='cav'))continue;const d=dist(u.cx,u.cy,f.cx,f.cy);if(d<bd&&(f.fightN===0||u.fightN>0)){bd=d;th=f;}}
+  if(!th)continue;
+  let ax=u.cx-th.cx,ay=u.cy-th.cy,l=Math.hypot(ax,ay)||1;ax/=l;ay/=l;
+  // back, and a little towards our own foot if they are not on the enemy's side
+  let near=null,nd=90;for(const o of own){const d=dist(u.cx,u.cy,o.cx,o.cy);if(d>10&&d<nd){nd=d;near=o;}}
+  if(near){const hx=(near.cx-u.cx)/nd,hy=(near.cy-u.cy)/nd;if(hx*ax+hy*ay>-.2){ax+=hx*.6;ay+=hy*.6;}}
+  const a0=Math.atan2(ay,ax);for(const da of [0,.6,-.6,1.2,-1.2]){const a=a0+da,bx=u.cx+Math.cos(a)*22,by=u.cy+Math.sin(a)*22;
+   if(bx<8||bx>MW-8||by<8||by>MH-8||blocked(bx,by)||blocked((bx+u.cx)/2,(by+u.cy)/2))continue;
+   const t=u.order==='attack'?u.tgt:null,hit=u.fightN>0;order(u,bx,by,'move',null,Math.atan2(th.cy-by,th.cx-bx));if(hit)u.dis=4.5;u.runO=true;for(const m of u.men)m.dl=Math.random()*.2;u.skB={t};u.skN=(u.skN||0)+1;break;}}}
 function step(dt){
  time+=dt;buildGrid();
+ if(MODE==='field'&&!DEPLOY&&(skT-=dt)<=0){skT=.4;skirmish();}
  for(const u of units)updUnit(u,dt);
  for(const m of men)if(m.alive&&!m.esc)updMan(m,dt);
  updProj(dt);if(MODE==='siege'){siegeStep(dt);if(SG.def===0)aiAssault(dt);else aiSiege(dt);}else ai(dt);
@@ -1576,8 +1591,19 @@ function cNew(){CS={turn:1,silver:900,grain:700,bs:{osric:900,bran:450,varen:450
  A('varen','northwatch',"Varen's host",[U("General's guard"),U('Spearmen'),U('Crossbowmen'),U('Swordsmen'),U('Archers')]);
  A('osric','aurenhall',"Osric's host",[U("General's guard"),U('Spearmen'),U('Spearmen'),U('Swordsmen'),U('Spearmen'),U('Archers'),U('Archers'),U('Heavy cavalry')]);}
 let MEMSAVE=null,STORE_OK=(()=>{try{const k='tbt_t';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok;}catch(e){return false;}})(),SAVEWARN=false;
-function cSaveStr(){return JSON.stringify(CS,(k,v)=>k==='_x'||k==='_y'||k==='anim'?undefined:v);}
-function cSave(){try{ormSack();}catch(e){}try{if(CS)stMap();}catch(e){}const str=cSaveStr();MEMSAVE=str;let ok=false;try{localStorage.setItem('tbt_save',str);ok=localStorage.getItem('tbt_save')===str;}catch(e){}
+function cSaveStr(){const b=BJ,m=b&&b.mine.u,f=b&&b.foe.u;if(b){b.mine.u=m.filter(x=>!b.r.has(x));b.foe.u=f.filter(x=>!b.e.has(x));}
+ const s=JSON.stringify(CS,(k,v)=>k==='_x'||k==='_y'||k==='anim'||(b&&k==='ban')?undefined:v);if(b){b.mine.u=m;b.foe.u=f;}return s;}
+// no army is ever larger than ten units. Anything over that forms a new army next to it, or beside it if there is no room
+let BJ=null;
+function capArmies(){if(!CS||!CS.armies||BJ)return false;let ch=false;
+ for(const a of CS.armies.slice()){if(!a.u||a.u.length<=10)continue;ch=true;if(a.u.some(x=>x.ban))a.u=a.u.filter(x=>!x.ban);
+  const g=a.u.findIndex(x=>x.t==="General's guard");if(g>0)a.u.unshift(a.u.splice(g,1)[0]);
+  let rest=a.u.splice(10),k=2;const shut=CS.sg&&CS.sg[a.prov];
+  while(rest.length){let to=a.prov;if(CADJ&&!shut){const q=[...(CADJ[PI[a.prov]]||[])].map(j=>PROV[j]).find(p=>!p.isl&&CS.prov[p.id]===a.o&&!CS.armies.some(z=>z.prov===p.id)&&!(CS.sg&&CS.sg[p.id]));if(q)to=q.id;}
+   const n=a.o==='caelan'&&!/banner/.test(a.name)?'Arden’s army':a.name.replace(/ \(\d\)$/,'');CS.armies.push({id:CS.nid++,o:a.o,prov:to,name:n+' ('+k+++')',u:rest.splice(0,10),mv:!!a.mv});}}
+ if(ch)setTimeout(()=>{try{if(!CB&&$('camp').style.display!=='none'){cRender();cPanel();}}catch(e){}},30);
+ return ch;}
+function cSave(){try{capArmies();}catch(e){errLog('cap: '+e);}try{ormSack();}catch(e){}try{if(CS)stMap();}catch(e){}const str=cSaveStr();MEMSAVE=str;let ok=false;try{localStorage.setItem('tbt_save',str);ok=localStorage.getItem('tbt_save')===str;}catch(e){}
  if(!ok){STORE_OK=false;if(!SAVEWARN){SAVEWARN=true;setTimeout(()=>toast('This browser is not keeping saves. Use Menu → Copy save code to keep your progress.'),300);}}}
 function rawSave(){let s=null;try{s=localStorage.getItem('tbt_save');}catch(e){}return s||MEMSAVE;}
 function cLoad(){try{const s=rawSave();if(s){CS=JSON.parse(s);return true;}}catch(e){}return false;}
@@ -1760,9 +1786,10 @@ function cBattle0(att,def,pid,auto,playerAtt,rf){return new Promise(res=>{const 
  const BG0={};['bran','varen'].forEach(o=>BG0[o]=CS.bros[o]==='free'&&CS.armies.some(z=>z.o===o&&z.u.some(x=>x.t==="General's guard"&&x.n>0)));const hadGen=mine.u.some(x=>x.t==="General's guard"&&x.n>0);
  const rset=new Set();rf.forEach(z=>z.u.forEach(x=>{rset.add(x);if(z.o!==mine.o)x.ban=z.o;}));if(rf.length){mine.u=mine.u.concat(...rf.map(z=>z.u));cToast(rf.length+(rf.length>1?' armies march':' army marches')+' to reinforce.');}
  const ef=cFoeNear(pid,foe),eset=new Set();ef.forEach(z=>z.u.forEach(x=>{eset.add(x);if(z.o!==foe.o)x.ban=z.o;}));if(ef.length){foe.u=foe.u.concat(...ef.map(z=>z.u));setTimeout(()=>cToast(ef.map(z=>z.name).join(' and ')+(ef.length>1?' march':' marches')+' to aid '+foe.name+'.'),900);}
+ BJ={mine,foe,r:rset,e:eset};
  const st0=armyMen(mine),st1=armyMen(foe);
- const split=()=>{if(rf.length){mine.u=mine.u.filter(x=>!rset.has(x));rf.forEach(z=>{z.u=z.u.filter(x=>x.n>0);z.u.forEach(x=>delete x.ban);});rf.length=0;}if(ef.length){foe.u=foe.u.filter(x=>!eset.has(x));ef.forEach(z=>{z.u=z.u.filter(x=>x.n>0);z.u.forEach(x=>delete x.ban);});ef.length=0;}};
- const finish=(win,lostGen,pm,pf)=>{CB=null;pm=pm||0;pf=pf||0;const l0=Math.max(0,st0-armyMen(mine)),l1=Math.max(0,st1-armyMen(foe));pf=Math.min(pf,l0);pm=Math.min(pm,l1);const tally=warAdd(win,l0,l1,pm,pf,foe);try{stBattle(win,foe,P.n,st0+st1,l1,DF,!!(P.walls&&foe===def),auto);}catch(e){}split();{const fin=foe.o==='ormana'&&foe.u.some(x=>x.t==="General's guard");renownBattle(win,fin?10:(P.walls||P.seat||lostGen)?6:3);}const loser=win?foe:mine,winner=win?mine:foe;
+ const split=()=>{BJ=null;if(rf.length){mine.u=mine.u.filter(x=>!rset.has(x));rf.forEach(z=>{z.u=z.u.filter(x=>x.n>0);z.u.forEach(x=>delete x.ban);});rf.length=0;}if(ef.length){foe.u=foe.u.filter(x=>!eset.has(x));ef.forEach(z=>{z.u=z.u.filter(x=>x.n>0);z.u.forEach(x=>delete x.ban);});ef.length=0;}};
+ const finish=(win,lostGen,pm,pf)=>{CB=null;pm=pm||0;pf=pf||0;const l0=Math.max(0,st0-armyMen(mine)),l1=Math.max(0,st1-armyMen(foe));pf=Math.min(pf,l0);pm=Math.min(pm,l1);split();const tally=warAdd(win,l0,l1,pm,pf,foe);try{stBattle(win,foe,P.n,st0+st1,l1,DF,!!(P.walls&&foe===def),auto);}catch(e){}{const fin=foe.o==='ormana'&&foe.u.some(x=>x.t==="General's guard");renownBattle(win,fin?10:(P.walls||P.seat||lostGen)?6:3);}const loser=win?foe:mine,winner=win?mine:foe;
   let fell=null,kingLost=false;if(lostGen&&foe.o!=='caelan'&&CS.bros[foe.o]==='free'){if(foe.o==='osric'){CS.bros.osric='captured';CS.armies=CS.armies.filter(z=>z!==foe);cToast('Osric’s champion is down, and Osric is taken alive!');}else{CS.bros[foe.o]='dead';fell=foe.o;foe.u=foe.u.filter(x=>x.t!=="General's guard");}}
   // Bran or Varen whose own guard was wiped out (even when he only came to reinforce) dies on the field
   for(const o of ['bran','varen'])if(o!==fell&&BG0[o]&&CS.bros[o]==='free'&&!CS.armies.some(z=>z.o===o&&z.u.some(x=>x.t==="General's guard"&&x.n>0)))broTake(o);
@@ -2587,7 +2614,7 @@ function ormSeen(){return !!(CS&&CS.part===2&&CS.p2&&(CS.p2.reveal||CS.p2.orm));
 for(const k in NB)NB[k].seeds=PROV2.filter(q=>q.o===k).map(q=>[q.x,q.y]);
 const P1N=PROV.length;
 function p2Ext(){if(PROV.length>P1N)return;PROV2.forEach(p=>PROV.push(p));PROV.forEach((p,i)=>PI[p.id]=i);PIX=null;CIMG=null;}
-function cMigrate(){if(!CS)return;for(const a of CS.armies||[])if(a.o==='caelan'&&a.name==='Trevelle company')a.u.forEach(x=>{if(x.t!=="General's guard")x.lent=x.lent||'trevelle';});for(const p of PROV)if(!CS.prov[p.id])CS.prov[p.id]=(CS.part===2&&['osric','bran','varen'].includes(p.o))?'caelan':p.o;
+function cMigrate(){if(!CS)return;BJ=null;setTimeout(()=>{try{if(capArmies())cSave();}catch(e){}},0);for(const a of CS.armies||[])if(a.o==='caelan'&&a.name==='Trevelle company')a.u.forEach(x=>{if(x.t!=="General's guard")x.lent=x.lent||'trevelle';});for(const p of PROV)if(!CS.prov[p.id])CS.prov[p.id]=(CS.part===2&&['osric','bran','varen'].includes(p.o))?'caelan':p.o;
  for(const a of CS.armies)if(PI[a.prov]==null)a.prov=(PROV.find(p=>CS.prov[p.id]===a.o)||PROV[0]).id;if(CS.tax==null)CS.tax=1;if(CS.p2&&!CS.p2.orm&&CS.p2.t0!=null&&!CS.p2.tl6){CS.p2.tl6=1;CS.p2.ormT=Math.max(CS.turn+5,CS.p2.t0+24);}if(CS.p2&&CS.p2.t0!=null&&!CS.p2.tl12){CS.p2.tl12=1;if(!CS.p2.orm){CS.p2.ormT=Math.max(CS.turn+8,CS.p2.t0+48);CS.p2.w1=0;}if(CS.p2.obey===null)CS.p2.dl=Math.max(CS.p2.dl,CS.p2.t0+12);}if(CS.gw.vaskar==null)CS.gw.vaskar=55;if(CS.part===2&&CS.bs.vaskar==null){CS.bs.vaskar=900;for(const q of ['farwood','karrow','northreach'])if(CS.prov[q]==='odei'||CS.prov[q]==='terfein')CS.prov[q]='vaskar';}}
 function isNation(o){return NATIONS.includes(o);}
 function natProvs(k){return PROV.filter(p=>CS.prov[p.id]===k);}
@@ -2839,7 +2866,7 @@ function recallEv(id,k){const N=OWN[k].n;return {id,days:1,t:N+' calls its soldi
 function recGo(k){const P=CS.p2,N=OWN[k].n,M=bnMen(k);for(const a of CS.armies)if(a.o==='caelan')a.u=a.u.filter(x=>x.bn!==k);CS.armies=CS.armies.filter(a=>a.o!=='caelan'||a.u.length);if(CSEL&&!CS.armies.some(z=>z.id===CSEL))CSEL=null;
  M.forEach(x=>x.rec=1);const h=hHeart(k,(danger(k)||{}).f),free=[PROV[PI[h]],...natProvs(k)].find(p=>p&&CS.prov[p.id]===k&&!CS.armies.some(z=>z.prov===p.id));
  if(free){const a=mkArmy(k,free.id,N+'’s returning soldiers',[]);a.u=M;}else{const a=natArmies(k)[0];if(a)a.u.push(...M);}
- (P.rec=P.rec||{})[k]=CS.turn;CS.gw[k]=Math.min(100,(CS.gw[k]||0)+10);addH(3);cRender();
+ (P.rec=P.rec||{})[k]=CS.turn;CS.gw[k]=Math.min(100,(CS.gw[k]||0)+10);addH(3);capArmies();cRender();
  return 'The soldiers of '+N+' march home through the night. Those who live will come back to your banner when '+N+' is safe.';}
 function recStay(k){const P=CS.p2,N=OWN[k].n,how=P.bn[k];(P.recNo=P.recNo||{})[k]=CS.turn;addH(-6);CS.gw[k]=Math.max(0,(CS.gw[k]||0)-25);
  if(k!==wedTo()&&Math.random()<(how==='fear'?.35:.5)){bnLeave(k);cRender();return 'You order them to stay. In the morning their tents are empty. '+N+' has left the council, and taken its soldiers with it.';}
@@ -2852,7 +2879,7 @@ async function recTurn(){const P=CS.p2;if(!P.rec)return;for(const k of Object.ke
 async function recBack(k,M,fell){const P=CS.p2;const own=PROV.filter(p=>CS.prov[p.id]==='caelan'&&!CS.armies.some(z=>z.prov===p.id)),at=own.find(p=>[...CADJ[PI[p.id]]].some(j=>CS.prov[PROV[j].id]===k))||own[0];
  let to=at?null:CS.armies.find(z=>z.o==='caelan'&&z.u.length+M.length<=10);if(!at&&!to)return;
  for(const a of natArmies(k))a.u=a.u.filter(x=>!x.rec);CS.armies=CS.armies.filter(a=>a.u.length);M.forEach(x=>{delete x.rec;x.bn=k;});
- if(at){const a=mkArmy('caelan',at.id,OWN[k].n+'’s banner',[]);a.u=M;}else to.u.push(...M);
+ if(at){const a=mkArmy('caelan',at.id,OWN[k].n+'’s banner',[]);a.u=M;}else to.u.push(...M);capArmies();
  delete P.rec[k];cRender();cSave();cPanel();const n=M.reduce((q,x)=>q+x.n,0);
  await cDlg('The soldiers of '+OWN[k].n+' return',(fell?OWN[k].n+' is gone, and '+n+' of its soldiers have come back to you. They have no other home now.':OWN[k].n+' is safe, and '+n+' of its soldiers march back to your banner, as they swore to.')+' They wait at <b>'+PROV[PI[at?at.id:to.prov]].n+'</b>.',[['Continue','ok','pri']]);}
 // every season: promises kept or broken, soldiers returning, and new calls for help
@@ -3190,12 +3217,12 @@ const MASKHOLD=[["General's guard"],['Masked nobles'],['Crossbowmen'],['Crossbow
 function maskArmy(){const P=CS&&CS.p2;if(!P||P.orm!==1||P.mh)return;P.mh=1;const a=CS.armies.find(z=>z.name==='Maskhold guard'&&z.o==='ormana'&&z.prov==='maskhold');if(a)a.u=MASKHOLD.map(q=>U(q[0]));}
 const ORM_ARMY=[["General's guard"],['Masked nobles'],['Masked nobles'],['Steppe archers'],['Steppe archers'],['Ormana footmen'],['Ormana footmen'],['Ormana footmen'],['Spearmen'],['Spearmen']];
 const ORM_WAVE=[['Masked nobles'],['Steppe archers'],['Steppe archers'],['Steppe archers'],['Ormana footmen'],['Ormana footmen'],['Ormana footmen'],['Spearmen'],['Spearmen'],['Spearmen']];
-// where a fleet of n armies comes ashore: the coast first, then open country next to it. Never a walled town inland, never on top of another army
-function ormCoast(n,first){if(!CADJ)cBuild();const C=['frostmark','yovard','whitefell','northwatch','icewater','brackwater','thornwood'],free=q=>!CS.armies.some(z=>z.prov===q),L=first?[first]:[];
- for(const q of C)if(L.length<n&&!L.includes(q)&&free(q))L.push(q);
- if(L.length<n){const near=[...C,...L],seen=new Set(near);while(near.length&&L.length<n){const c=near.shift();for(const j of CADJ[PI[c]]||[]){const p=PROV[j];if(p.isl||seen.has(p.id))continue;seen.add(p.id);near.push(p.id);if(L.length<n&&free(p.id)&&!p.walls&&!p.seat&&!isBesieged(p.id))L.push(p.id);}}}
+// where a fleet of n armies comes ashore: only regions with a real shore, the ones nearest Ormana first. Never inland, never on top of another army
+const SHORES=['frostmark','yovard','whitefell','northwatch','icewater','brackwater','thornwood','northreach','redsteppe','saltplain','kurgan','skarn','silverpass','stonegate','redcliff','ironhold','dunmere','sunmere'];
+function ormCoast(n,first){const L=first?[first]:[];
+ for(const q of SHORES)if(L.length<n&&!L.includes(q)&&!CS.armies.some(z=>z.prov===q)&&!isBesieged(q))L.push(q);
  return L.slice(0,n);}
-async function ormWave(){const P=CS.p2;P.wave=(P.wave||1)+1;const L=ormCoast(4),HN=['Ormana’s fresh host','Ormana’s second host','Ormana’s third host','Ormana’s fourth host'];
+async function ormWave(){const P=CS.p2,L=ormCoast(4);if(!L.length)return;P.wave=(P.wave||1)+1;const HN=['Ormana’s fresh host','Ormana’s second host','Ormana’s third host','Ormana’s fourth host'];
  L.forEach((q,i)=>{CS.prov[q]='ormana';mkArmy('ormana',q,HN[i],ORM_WAVE);});CS.bs.ormana=(CS.bs.ormana||0)+1500;cRender();cSave();
  await cDlg('More black sails',(P.wave===3?'The last and greatest of Ormana’s fleets':'Another Ormana fleet')+' comes ashore. '+['No','One army','Two armies','Three armies','Four armies'][L.length]+' landed at '+L.map(q=>PROV[PI[q]].n).join(', ').replace(/, ([^,]*)$/,' and $1')+'. They keep coming, like the sand of the shore.',[['Continue','ok','pri']]);
  say(P.wave===3?'That is the last of their ships, '+lord()+'. I have seen it from the cliffs: the sea behind them is empty. Break these, and it is over.':'More of them, '+lord()+'. Every man we lose must cost them three.');}
@@ -3295,7 +3322,7 @@ function preSpeech(foe){const o=foe.o,hasGen=foe.u.some(x=>x.t==="General's guar
 // ---- campaign guide: offered at the start of a new campaign, and always in the Menu ----
 const GUIDE=[
  ['Your armies','Each standing figure on the map is an army of up to ten units. Tap one of your armies to select it: the provinces it can march to light up. Tap a lit province to march there. Each army marches once a season.<br><br>Marching into an enemy army or town starts a battle. Marching two of your armies into the same province lets you merge them and choose which units go where.'],
- ['Battles','Before a battle you place your army in the green area. Select units by tapping them, then tap the ground to send them there, or draw a line to set their front. Double-tap the ground to make them run.<br><br>Keep spears in front of cavalry, archers behind your line, and save your horsemen to hit the enemy in the flank or rear. A unit that breaks and runs can be chased down.<br><br>Archers shoot at any enemy in range. To save their arrows, select them and tap <b>Auto fire</b>: it changes to <b>Hold fire</b>, and they shoot only at an enemy you tap. Tap it again to let them shoot freely.'],
+ ['Battles','Before a battle you place your army in the green area. Select units by tapping them, then tap the ground to send them there, or draw a line to set their front. Double-tap the ground to make them run.<br><br>Keep spears in front of cavalry, archers behind your line, and save your horsemen to hit the enemy in the flank or rear. A unit that breaks and runs can be chased down.<br><br>Archers shoot at any enemy in range. To save their arrows, select them and tap <b>Auto fire</b>: it changes to <b>Hold fire</b>, and they shoot only at an enemy you tap. Tap it again to let them shoot freely.<br><br>In the open field, archers also have a <b>Stand</b> button. Tap it and it changes to <b>Fall back</b>: when enemy foot soldiers come close, they run a short way towards your own lines, turn and shoot again. They can do this five times in a battle. They cannot outrun horsemen.'],
  ['Silver and grain','Silver comes from taxes on the regions you hold, and pays for new units and their wages. Grain feeds your armies every season; cavalry eats more than foot soldiers.<br><br>Recruit new units from the army panel when your army stands in one of your towns. Grain is harvested once a year, in autumn. If silver or grain runs out, a tenth of every unit deserts.<br><br>Open Treasury to see what comes in and goes out, and to buy or sell grain.'],
  ['Taxes and revolts','In the Treasury you set taxes to Light, Fair or Heavy. Heavy taxes fill your coffers but anger your people. Keep them Heavy for too many seasons and a region will rise in revolt, and you will have to march out and put it down.<br><br>The more your people fear you, the longer they will bear heavy taxes before they rise.'],
  ['Dread and Honour','Your choices build two reputations. Dread is fear: cruelty, executions, burning. Honour is trust: mercy, keeping your word, feeding the hungry.<br><br>Both grow slowly and fade if you do nothing. Each one gives its own strengths as it grows, and you can spend them in Dread &amp; Honour: Dread raises a levy of fear, Honour brings volunteers. Break a promise and you will be called two-faced.<br><br>Too much Dread has a price: recruits cost 25% more at Dread 50, and 50% more at Dread 75.'],
@@ -3588,7 +3615,8 @@ function refreshUI(){
   b.classList.toggle('on',sel.has(u));b.classList.toggle('rout',u.rout&&!u.gone);b.classList.toggle('gone',u.gone);});
  mine.forEach((u,i)=>bot.children[i].classList.toggle('fight',u.fightN>0&&!u.rout&&!u.gone));
  [0,1].forEach(sd=>{const n=men.filter(m=>m.alive&&!m.esc&&m.u.side==sd).length,el2=$(sd?'cb':'ca');if(n<lastCnt[sd]){el2.classList.add('bump');setTimeout(()=>el2.classList.remove('bump'),180);}lastCnt[sd]=n;el2.textContent=n;});$('tm').textContent=fmtT(time)+(MODE==='siege'&&SG&&SG.hold>0?' · ⚑ '+Math.floor(SG.hold)+'/60':'');
- {const W=bowSel(),h=W.length>0&&W.every(u=>u.hf),k=W.length?(h?'h':'a'):'',B=$('bFire');if(B.dataset.k!==k){B.dataset.k=k;B.style.display=k?'':'none';if(k)setBtn('bFire',IC.bow,h?'Hold fire':'Auto fire');B.classList.toggle('on',h);}}
+ {const W=bowSel(),h=W.length>0&&W.every(u=>u.hf),k=W.length?(h?'h':'a'):'',B=$('bFire');if(B.dataset.k!==k){B.dataset.k=k;B.style.display=k?'':'none';if(k)setBtn('bFire',IC.bow,h?'Hold fire':'Auto fire');B.classList.toggle('on',h);}
+  const q=W.length>0&&W.every(u=>u.sk),z=W.length&&MODE==='field'?(q?'s':'n'):'',K=$('bSkir');if(K.dataset.k!==z){K.dataset.k=z;K.style.display=z?'':'none';if(z)setBtn('bSkir',IC.diseng,q?'Fall back':'Stand');K.classList.toggle('on',q);}}
  const L=selList();$('bRun').classList.toggle('on',L.length>0&&L.every(u=>u.run||u.runO));
  ['bGroup','bHalt','bRun','bUngroup','bDis'].forEach(id=>$(id).classList.toggle('dis',!L.length));if(L.length&&!L.some(u=>u.fightN>0))$('bDis').classList.add('dis');if(L.length&&(L.length<2||L.length>4))$('bGroup').classList.add('dis');if(L.length&&!L.some(u=>u.group))$('bUngroup').classList.add('dis');
  const sc=$('selc');sc.textContent=L.length+' selected  ✕';sc.style.opacity=L.length?1:0;sc.style.pointerEvents=L.length?'auto':'none';$('bClear').classList.toggle('dis',!L.length);
@@ -3622,7 +3650,7 @@ function boot(){
  cv.addEventListener('dblclick',e=>e.preventDefault());
  cv.addEventListener('wheel',e=>{e.preventDefault();const [wx,wy]=s2w(e.clientX,e.clientY);cam.z*=Math.exp(-e.deltaY*.0015);clampCam();const [wx2,wy2]=s2w(e.clientX,e.clientY);cam.x+=wx-wx2;cam.y+=wy-wy2;clampCam();},{passive:false});
  IC.clear=SV('<path d="M6 6l12 12M18 6L6 18"/>');setBtn('bClear',IC.clear,'Clear');const clearSel=()=>{sel=new Set();refreshUI();};$('bClear').onclick=clearSel;$('selc').onclick=clearSel;
- setBtn('bMulti',IC.multi,'Multi');setBtn('bBox',IC.box,'Box');setBtn('bGroup',IC.group,'Group');setBtn('bUngroup',IC.ungroup,'Split');setBtn('bHalt',IC.halt,'Halt');setBtn('bDis',IC.diseng,'Disengage');setBtn('bRun',IC.run,'Run');setBtn('bFire',IC.bow,'Auto fire');
+ setBtn('bMulti',IC.multi,'Multi');setBtn('bBox',IC.box,'Box');setBtn('bGroup',IC.group,'Group');setBtn('bUngroup',IC.ungroup,'Split');setBtn('bHalt',IC.halt,'Halt');setBtn('bDis',IC.diseng,'Disengage');setBtn('bRun',IC.run,'Run');setBtn('bFire',IC.bow,'Auto fire');setBtn('bSkir',IC.diseng,'Stand');
  const setPause=()=>{setBtn('bPause',paused?IC.play:IC.pause,'');$('bPause').classList.toggle('on',paused);};const setSpeed=()=>{setBtn('bSpeed',IC.ff,'');$('bSpeed').insertAdjacentHTML('beforeend','<span>'+speed+'x</span>');$('bSpeed').classList.toggle('on',speed>1);};setPause();setSpeed();
  document.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',buzz));
  $('bMulti').onclick=()=>{multi=!multi;$('bMulti').classList.toggle('on',multi);};
@@ -3631,6 +3659,7 @@ function boot(){
  $('bUngroup').onclick=()=>{selList().forEach(u=>{u.group=0;u.grpSpd=0;});refreshUI();};
  $('bHalt').onclick=()=>{selList().forEach(u=>{u.path=[];u.order='idle';u.tgt=null;u.runO=false;});};
   $('bDis').onclick=()=>{let n=0;selList().forEach(u=>{if(u.rout||u.gone)return;const b=u.face+Math.PI;let bx=u.cx+Math.cos(b)*34,by=u.cy+Math.sin(b)*34;if(DEFN()&&!u.onWall){RSIDE=0;let l=34,px=u.cx,py=u.cy;for(const q of routeSiege(u.cx,u.cy,SG.sq.x,SG.sq.y)){const d=dist(px,py,q[0],q[1]);if(d>=l){px+=(q[0]-px)/d*l;py+=(q[1]-py)/d*l;break;}l-=d;px=q[0];py=q[1];}bx=px;by=py;}order(u,bx,by,'move',null,u.face);if(u.order==='move'){u.dis=4.5;u.runO=true;n++;}});if(n)toast(n>1?'Your units pull back from the fight.':'Your unit pulls back from the fight.');};
+ $('bSkir').onclick=()=>{const L=bowSel();if(!L.length||MODE!=='field')return;const h=!L.every(u=>u.sk);L.forEach(u=>{u.sk=h;});toast(h?'They will step back when enemy foot soldiers come close.':'They will stand their ground.');refreshUI();};
  $('bFire').onclick=()=>{const L=bowSel();if(!L.length)return;const h=!L.every(u=>u.hf);L.forEach(u=>{u.hf=h;});toast(h?'They hold their fire. Tap an enemy to make them shoot at it.':'They shoot at any enemy in range.');refreshUI();};
  $('bRun').onclick=()=>{const L=selList();const r=!L.every(u=>u.run);L.forEach(u=>u.run=r);refreshUI();};
  $('bSpeed').onclick=()=>{speed=speed==1?2:1;setSpeed();};

@@ -1,0 +1,10 @@
+from sgsim import *
+with sync_playwright() as p:
+    errs=[];b,pg=boot(p,errs);pg.evaluate("p2Go(true);0");pg.wait_for_timeout(4000)
+    print(pg.evaluate("""(()=>{const bad=new Set(),cnt={};let mn=9;const keep=CS.armies;for(let i=0;i<3000;i++){const n=(Math.random()*24)|0;CS.armies=PROV.filter(p=>!p.isl).sort(()=>Math.random()-.5).slice(0,n).map(p=>({prov:p.id,o:'x',u:[]}));const L=ormCoast(4);mn=Math.min(mn,L.length);for(const q of L){cnt[q]=(cnt[q]||0)+1;let c=0;const k=PI[q];for(let y=1;y<CH-1;y+=1)if(i<1)for(let x=1;x<CW-1;x++){const z=y*CW+x;if(PIX[z]===k&&(PIX[z-1]<0||PIX[z+1]<0||PIX[z-CW]<0||PIX[z+CW]<0))c++;}if(!SHORES.includes(q))bad.add(q);}}CS.armies=keep;return [mn,[...bad],cnt];})()"""))
+    # the case the player met: the seven near shores all held
+    print(pg.evaluate("(()=>{CS.armies=SHORES.slice(0,6).map(q=>({prov:q,o:'caelan',u:[]}));return ormCoast(4);})()"))
+    pg.evaluate("""(()=>{started=false;CB={mine:{u:[U('Archers')]},foe:{u:[U('Swordsmen')]},done:()=>{}};launchBattle({land:'arden_fields',siege:true,city:'aurenhall',A:[U('Archers'),U('Spearmen')],B:[U('Archers')],enemy:'Bran',winter:false,wx:'clear'});})();0""");pg.wait_for_timeout(2500)
+    print(pg.evaluate("(()=>{sel=new Set(units.filter(u=>!u.side&&u.rng>0));refreshUI();return [MODE,sel.size,$('bFire').style.display,$('bSkir').style.display]})()"));print(errs[:3])
+    pg.evaluate("""(()=>{started=false;const T=['Archers','Archers','Archers','Crossbowmen','Crossbowmen','Spearmen','Spearmen','Swordsmen','Swordsmen','Heavy cavalry'];const A=T.map(t=>U(t)),B=T.map(t=>U(t));CB={mine:{u:A},foe:{u:B},done:()=>{}};launchBattle({land:'arden_fields',map:'odei_open',siege:false,A,B,enemy:'Bran',winter:false,wx:'clear'});})();0""");pg.wait_for_timeout(900)
+    print(pg.evaluate("(()=>{paused=true;if(DEPLOY)endDeploy();units.forEach(u=>{if(!u.side&&u.rng)u.sk=true});let a=performance.now(),k=0;for(let i=0;i<800&&!over;i++){step(.05);}const T=performance.now()-a;a=performance.now();for(let i=0;i<2000;i++)skirmish();k=performance.now()-a;return ['ms per step',T/800,'ms per skirmish check',k/2000,'checks per second 2.5'];})()"));print(errs[:3]);b.close()
