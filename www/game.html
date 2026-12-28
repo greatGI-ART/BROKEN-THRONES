@@ -1889,6 +1889,7 @@ function isSk(pid){return !!(CS.sacked&&CS.sacked[pid]>CS.turn);}
 // Ormana puts every town it takes to the sack, whoever it takes it from. Compares the map with the last look, so no capture is missed
 function ormSack(){const P=CS.p2;if(CS.part!==2||!P||!P.orm)return;const was=P.osk;P.osk={};for(const p of PROV)P.osk[p.id]=CS.prov[p.id];if(!was)return;
  const L=[];for(const p of PROV){const prev=was[p.id];if(CS.prov[p.id]!=='ormana'||!prev||prev==='ormana'||p.o==='ormana')continue;
+  if(CS.armies.some(z=>z.prov===p.id&&z.o!=='ormana'&&z.u.length&&(z.o==='caelan'||z.o===prev))){CS.prov[p.id]=prev;P.osk[p.id]=prev;continue;}
   if(prev==='caelan'){if(!(CS.sacked&&CS.sacked[p.id]>=CS.turn+3))lootBy('ormana',p.id);}
   else{const tre=CS.bs[prev]||0,t=Math.round(Math.min(1500,tre*(p.walls||p.seat?.4:.15)));CS.bs[prev]=Math.max(0,tre-t);CS.bs.ormana=(CS.bs.ormana||0)+100+t;L.push(p.n);}
   (CS.sacked=CS.sacked||{})[p.id]=CS.turn+4;P.oskN=P.oskN||[];if(!P.oskN.includes(p.id))P.oskN.push(p.id);}
@@ -2941,7 +2942,7 @@ async function p2Turn(){const P=CS.p2;ormJoin();await natQuarrel();
  if(P.orm===1&&!P.mainClear&&CS.turn>P.ormT+32&&ormMain().length){CS.done=1;cSave();await p2Scene([{img:'rising',fx:['embers'],cam:[.5,.5,1.05,.5,.5,1.15],t:'Black sails over Ethrann',x:'Ormana’s grip closes on the mainland, one town at a time. The black sails fill every harbour, and Arden kneels to the Iron Mask.',bg:'sand',tint:'rgba(0,0,0,.6)'}]);try{localStorage.removeItem('tbt_save');}catch(e){}cExit();return false;}
  return true;}
 async function p2Landing(){const P=CS.p2;P.orm=1;PIX=null;CIMG=null;
- const coast=['frostmark','yovard','whitefell','northwatch','icewater'].filter(q=>!CS.armies.some(z=>z.prov===q&&z.o==='caelan'));
+ const coast=['frostmark','yovard','whitefell','northwatch','icewater'].filter(q=>!CS.armies.some(z=>z.prov===q));
  if(P.landAt&&coast.includes(P.landAt)){coast.splice(coast.indexOf(P.landAt),1);coast.unshift(P.landAt);}
  const L=ormCoast(4,P.landAt&&coast.includes(P.landAt)?P.landAt:null);if(!L.length)L.push('sunmere');P.osk=Object.assign({},CS.prov);CS.prov[L[0]]='ormana';
  mkArmy('ormana',L[0],'The Iron Mask’s host',ORM_ARMY);
