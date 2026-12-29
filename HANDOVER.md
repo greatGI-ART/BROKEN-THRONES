@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 29 December 2026, build 122. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 29 December 2026, build 123. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -233,6 +233,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - The Iron Mask fights on the mainland. Maskhold guard has no General's guard (old saves changed on load in `maskArmy`). If his host is lost before he met Caelan (`P.parley`), `ormWave` or `maskLand` brings him back; no ending while `maskDue()`.
 - Winter sieges: ram and catapult crews have no kit, so the cloak check threw in `drawMan` when zoomed in, and men, flags and the selection ring after them were not drawn. Fixed; the battle loop also catches errors. Tests: `ms4.py`, `ms5.py`, `maskt.py`.
 - LOWMEM now on for phones reporting 4 GB or less. Darker edge on the selection ring.
+
+## Build 123
+- Small screens: story text is smaller under 480 px high and is cut into pages that fit (`pagesOf` in `playScenes`), with reading time by length instead of a 16 s limit. Notices wrap and stay longer. Dialogs are wider. Tests: `words.py`, `words2.py`, `dev.py`.
 
 ## Play Store plan
 

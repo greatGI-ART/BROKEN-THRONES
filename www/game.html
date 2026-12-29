@@ -205,6 +205,10 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
 .tpanel .tbtn{width:auto!important;min-width:0!important;margin:0!important}.tlogo,.tsub,.tload,#tPic,.tfoot{grid-column:1/-1}.tlogo{font-size:34px!important}.tsub{margin:0 0 6px!important;font-size:16px!important}
 }
 @media (max-width:1300px){#ctop #cseason{position:absolute;left:6px;top:52px;max-width:70vw;padding:3px 10px;font-size:11.5px;flex:none;background:#15130e!important;border:1px solid var(--ckg)!important;border-radius:3px!important}}
+#stext{white-space:pre-line}#toast{white-space:normal;width:max-content;max-width:92vw;box-sizing:border-box;text-align:center}
+#advt{max-height:calc(100vh - 230px);min-height:19px;overflow:auto}
+@media (max-height:480px){#sbox{left:6%;right:6%;bottom:5%}#stitle{font-size:21px!important;margin-bottom:5px}#stext{font-size:17.5px!important;line-height:1.42!important;max-width:none}#shint{margin-top:7px}
+.cdp{max-width:min(720px,92vw)}#cdlg .panel{max-height:94vh;margin:4px;box-sizing:border-box}#end .panel{max-height:94vh;margin:4px;box-sizing:border-box}}
 #cdMore{position:sticky;bottom:-13px;margin:6px -8px -6px;padding:3px 0;text-align:center;font:600 12px Cinzel,Georgia,serif;color:#e9cf8c;background:#17140f;border-top:1px solid #7a6136;pointer-events:none}
 #cKB.kbHas{background:#6b4a12!important;color:#ffe9b0!important}#cKB.kbUrg{background:#8a1f12!important;color:#fff!important;animation:kbp 1.6s ease-in-out infinite}@keyframes kbp{50%{filter:brightness(1.35)}}
 </style>
@@ -3497,7 +3501,12 @@ function scParts(fx,W,H){const P=[];const add=(n,f)=>{for(let i=0;i<n;i++)P.push
 function playScenes(list,done){try{list.slice(0,2).forEach(q=>scImg(sceneKey(q),q.img));}catch(e){}const sc=$('scene'),cv=$('scv'),g=cv.getContext('2d');let i=-1,raf=0,timer=0;sc.style.display='block';$('sbg').style.display='none';
  // the paintings are 1024 wide: drawing them on a canvas much bigger than that only costs speed on a phone
  const fit=()=>{const d=Math.min(devicePixelRatio||1,1280/Math.max(1,innerWidth),1.5);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);};fit();
- const durOf=q=>Math.min(16,Math.max(5.5,3+q.x.length*.055));
+ const readT=t=>Math.max(6.5,4+t.length*.09);
+ // cut the words into pages that fit this screen, at the end of a paragraph or a sentence
+ const pagesOf=q=>{const b=$('sbox'),e=$('stext'),lim=innerHeight*.76;$('stitle').textContent=q.t;const fits=t=>{e.textContent=t;return b.offsetHeight<=lim;};
+  if(fits(q.x))return [q.x];const bits=q.x.split(/(\n\n)/).reduce((A,p)=>{if(p==='\n\n')A.push(p);else A.push(...(p.match(/[^.!?]*(?:[.!?]+[”’"]*\s*|$)/g)||[p]).filter(Boolean));return A;},[]);
+  const out=[];let c='';for(const t of bits){if(c.trim()&&!fits((c+t).trim())){out.push(c.trim());c='';}c+=t;}if(c.trim())out.push(c.trim());return out;};
+ let pages=[],pg=0;
  let cur=null,prev=null;
  const drawPic=(st,a,now)=>{if(!st||a<=0)return;const W=cv.width,H=cv.height,q=st.q,k=Math.min(1,(now-st.t0)/(st.D*1000+1500)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   const c=q.cam||[.5,.5,1.06,.5,.5,1.16],cx=c[0]+(c[3]-c[0])*e,cy=c[1]+(c[4]-c[1])*e,z=c[2]+(c[5]-c[2])*e;g.globalAlpha=a;
@@ -3526,19 +3535,20 @@ function playScenes(list,done){try{list.slice(0,2).forEach(q=>scImg(sceneKey(q),
   raf=requestAnimationFrame(loop);};
  const finish=()=>{cancelAnimationFrame(raf);clearTimeout(timer);sceneMusEnd();sc.style.display='none';sc.onclick=null;removeEventListener('resize',fit);SCN=null;done&&done();};
  const show=()=>{i++;clearTimeout(timer);if(i>=list.length){finish();return;}const q=list[i];
-  prev=cur;cur={q,t0:performance.now(),D:durOf(q),P:scParts(q.fx,cv.width,cv.height)};const im0=scImg(sceneKey(q),q.img);if(list[i+1])scImg(sceneKey(list[i+1]),list[i+1].img);if(list[i+2])scImg(sceneKey(list[i+2]),list[i+2].img);
+  prev=cur;pages=pagesOf(q);pg=0;cur={q,t0:performance.now(),D:pages.reduce((n,t)=>n+readT(t),0),P:scParts(q.fx,cv.width,cv.height)};const im0=scImg(sceneKey(q),q.img);if(list[i+1])scImg(sceneKey(list[i+1]),list[i+1].img);if(list[i+2])scImg(sceneKey(list[i+2]),list[i+2].img);
   $('stint').style.background='radial-gradient(ellipse at 50% 42%,transparent 38%,rgba(0,0,0,.82)),linear-gradient(transparent 55%,rgba(0,0,0,.55))';
-  const b=$('sbox');b.classList.remove('in');void b.offsetWidth;b.classList.add('in');$('stitle').textContent=q.t;$('stext').textContent=q.x;if(i===0)sceneMus(q);
+  const b=$('sbox');b.classList.remove('in');void b.offsetWidth;b.classList.add('in');$('stitle').textContent=q.t;$('stext').textContent=pages[0];if(i===0)sceneMus(q);
   // give a slow painting up to 3 seconds to arrive before the scene's clock starts
-  const me=cur,w0=performance.now(),go=()=>{if(cur!==me)return;if(im0&&!(im0.complete&&im0.naturalWidth)&&performance.now()-w0<8000){timer=setTimeout(go,150);return;}me.t0=performance.now();timer=setTimeout(show,me.D*1000);};go();};
- addEventListener('resize',fit);SCN={next:show};
- sc.onclick=e=>{if(e.target.id==='sskip')return;buzz();show();};$('sskip').onclick=e=>{e.stopPropagation();i=list.length-1;show();};
+  const me=cur,w0=performance.now(),go=()=>{if(cur!==me)return;if(im0&&!(im0.complete&&im0.naturalWidth)&&performance.now()-w0<8000){timer=setTimeout(go,150);return;}me.t0=performance.now();timer=setTimeout(turn,readT(pages[pg])*1000);};go();};
+ const turn=()=>{if(pg+1>=pages.length){show();return;}clearTimeout(timer);pg++;const b=$('sbox');b.classList.remove('in');void b.offsetWidth;b.classList.add('in');$('stext').textContent=pages[pg];timer=setTimeout(turn,readT(pages[pg])*1000);};
+ addEventListener('resize',fit);SCN={next:()=>turn()};
+ sc.onclick=e=>{if(e.target.id==='sskip')return;buzz();turn();};$('sskip').onclick=e=>{e.stopPropagation();i=list.length-1;show();};
  raf=requestAnimationFrame(loop);show();}
 // ---- battle advisor ----
 let advQ=null,advCd={},advT=0,TUT=null,tutI=0,advTimer=null;
 function advSay(txt,opts){opts=opts||{};if(ADV==='off'&&!opts.tut)return;if(ADV==='warn'&&!opts.warn&&!opts.tut)return;
  const a=$('adv');{const v=voice();$('advn').textContent=v;$('advp').textContent=v==='Marshal Holm'?'H':'T';}a.style.display='flex';a.classList.toggle('warn',!!opts.warn);$('advt').textContent=txt;$('advNext').style.display=opts.tut?'':'none';
- clearTimeout(advTimer);if(!opts.tut)advTimer=setTimeout(()=>{a.style.display='none';},opts.warn?6000:9000);}
+ clearTimeout(advTimer);if(!opts.tut)advTimer=setTimeout(()=>{a.style.display='none';},Math.max(opts.warn?6000:9000,3000+String(txt).length*80));}
 function advHide(){$('adv').style.display='none';}
 function advOnce(key,cd,txt,warn){const now=time;if(advCd[key]&&now-advCd[key]<cd)return;if(now-advT<5)return;advCd[key]=now;advT=now;advSay(txt,{warn});}
 function advPre(){advCd={};advT=-99;if(WX.k!=='clear'&&!STORY){setTimeout(()=>{try{toast(WX.n+': '+WX.d);}catch(e){}},2500);}if(DEFN()){advSay('They are coming for our walls, '+(CS&&CS.part===2?'my king':'my lord')+'. A tower shoots only while our men stand on the wall beside it, so man the walls. Put good men above the gate for the oil.'+(SG.rings.length>1?' If the outer wall falls, pull back to the '+RNAME(1)+' and fight on.':' Keep a reserve in the square: if they hold it for a minute, the city is lost.'));return;}
@@ -3577,7 +3587,7 @@ setInterval(()=>{try{tutTick();advTick();}catch(e){}},400);
 function buzz(){try{navigator.vibrate&&navigator.vibrate(8);}catch(e){}}
 let lastCnt=[0,0];
 
-function toast(msg){const e=$('toast');if(!e)return;e.textContent=msg;e.classList.toggle('bad',/Arden.*(fleeing|fallen)/.test(msg));e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2300);}
+function toast(msg){const e=$('toast');if(!e)return;e.textContent=msg;e.classList.toggle('bad',/Arden.*(fleeing|fallen)/.test(msg));e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),Math.max(2300,1200+String(msg).length*65));}
 function endGame(win,msg){if(DEPLOY){DEPLOY=false;AIHOLD=false;}{const d=$('dep');if(d)d.style.display='none';}const e=$('end');if(!e)return;musResult(win);{const ws=win?0:1,ls=1-ws;for(const m of men){if(!m.alive||m.esc||m.u.side!==ls||!m.u.rout)continue;if(units.some(o=>o.side===ws&&!o.gone&&!o.rout&&dist(o.cx,o.cy,m.x,m.y)<30)){m.alive=false;m.cap=true;CAPT[ws]++;}}}if(CB){if(typeof advEnd==='function')advEnd(win);setTimeout(()=>campBattleDone(win),2600);return;}if(typeof advEnd==='function')advEnd(win);if(STORY&&win){setTimeout(()=>storyWin(),2200);return;}
  const k0=units.filter(u=>u.side==0).reduce((s,u)=>s+u.lost,0),k1=units.filter(u=>u.side==1).reduce((s,u)=>s+u.lost,0);
  $('endT').textContent=win?'Victory!':'Defeat';$('endP').textContent=(msg?msg+' ':(win?(MODE==='siege'?'The defenders are broken. The town is taken! ':SIDE[1].name+' has been driven from the field. '):'Your army has broken. '))+'Arden lost '+k0+' men, '+SIDE[1].name+' lost '+k1+'. Time: '+fmtT(time)+'.'+(CAPT[0]?' You took '+CAPT[0]+' prisoners.':'')+(CAPT[1]?' The enemy took '+CAPT[1]+' of your men.':'');
