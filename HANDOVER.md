@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 28 December 2026, build 120. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 29 December 2026, build 121. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -222,6 +222,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - The owner turned down shooters stepping forward by themselves when outranged. Do not add it.
 - Enemy arrows are not stronger than the player's (2,000 mirror duels: 965 v 1,025). Yova's commanders have the bowmaster trait on purpose.
 - Tests: `bows3.py`, `bows6.py`, `bala.py`.
+
+## Build 121 (memory: the app froze and closed in battle)
+- The owner's S21 froze and closed three times in battles. No endless loop was found (10 battles, worst step under 20 ms); the likely cause is memory. Coloured soldier sheets for both sides (all of them) plus the campaign map's canvases took 322 MB, about 500 MB with allies.
+- Now `sprG` makes a coloured sheet only when a soldier in the battle wears it, `campFree` puts the map's canvases away at the start of a battle, `sprFree` clears the sheets after it. 82 MB for a normal battle, about 260 MB with five allied kingdoms. Keep it that way: check with `mem2.py` after adding art.
+- `tbt_run` in storage marks a battle in progress. If the game opens and finds it, it writes "closed during a battle" in the problem report, and from the second time `LOWMEM` is on.
+- Tests: `mem2.py`, `hang.py`, `look.py`.
 
 ## Play Store plan
 
