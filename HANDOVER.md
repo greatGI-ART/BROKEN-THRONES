@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 29 December 2026, build 125. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 29 December 2026, build 126. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -242,7 +242,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 125
 - Ending: Holm invented the king's last word alone, to have a king he could steer (no bargain with Caelan). Thorne's "inevitable" scene comes right after the search for the mask. The statue scenes play in the ending when the player was not High King. Yrsa runs through the kitchens with him and has her own long sword.
-- Wanted: pictures of the throne (`kingeth`) and the kitchen flight (`te_hunt`) with Yrsa in them, used only when `P.wedV`.
+
+## Build 126
+- Throne scene: the bride is not beside the king, only the wedding is announced. Kitchen scene back to the king alone. The owner does not want new pictures for these.
 
 ## Play Store plan
 
