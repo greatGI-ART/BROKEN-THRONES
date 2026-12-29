@@ -235,6 +235,7 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
   <div class="tlogo">THE BROKEN THRONES</div><div class="tsub">A war for the crown of Ethrann</div>
   <div class="tload"><div class="tlt">Loading the game…</div><div class="tlb"><i></i></div></div>
   <button id="bCont" class="tbtn main" style="display:none">Continue campaign</button>
+  <button id="bEndW" class="tbtn" style="display:none">Watch the ending again</button>
   <button id="bStory" class="tbtn main">New game</button>
   <button id="bCustom" class="tbtn">Custom battle</button>
   <button id="bFile" class="tbtn">Load a save file</button>
@@ -1615,8 +1616,12 @@ function capArmies(){if(!CS||!CS.armies||BJ)return false;let ch=false;
    const n=a.o==='caelan'&&!/banner/.test(a.name)?'Arden’s army':a.name.replace(/ \(\d\)$/,'');CS.armies.push({id:CS.nid++,o:a.o,prov:to,name:n+' ('+k+++')',u:rest.splice(0,10),mv:!!a.mv});}}
  if(ch)setTimeout(()=>{try{if(!CB&&$('camp').style.display!=='none'){cRender();cPanel();}}catch(e){}},30);
  return ch;}
-function cSave(){try{capArmies();}catch(e){errLog('cap: '+e);}try{ormSack();}catch(e){}try{if(CS)stMap();}catch(e){}const str=cSaveStr();MEMSAVE=str;let ok=false;try{localStorage.setItem('tbt_save',str);ok=localStorage.getItem('tbt_save')===str;}catch(e){}
+function cSave(){if(REPLAY)return;try{capArmies();}catch(e){errLog('cap: '+e);}try{ormSack();}catch(e){}try{if(CS)stMap();}catch(e){}const str=cSaveStr();MEMSAVE=str;let ok=false;try{localStorage.setItem('tbt_save',str);ok=localStorage.getItem('tbt_save')===str;}catch(e){}
  if(!ok){STORE_OK=false;if(!SAVEWARN){SAVEWARN=true;setTimeout(()=>toast('This browser is not keeping saves. Use Menu → Copy save code to keep your progress.'),300);}}}
+let REPLAY=false;
+function endKeep(){let s=null;try{s=localStorage.getItem('tbt_end');}catch(e){}if(REPLAY)return s;try{const r=rawSave(),o=r&&r.indexOf('"done":2')>=0?JSON.parse(r):null;if(o&&o.done===2&&o.part===2&&o.p2&&r!==s){s=r;localStorage.setItem('tbt_end',r);}}catch(e){}return s;}
+async function endWatch(){const s=endKeep();if(!s||REPLAY)return;const keep=CS,L=['tbt_legacy','tbt_chron'].map(k=>[k,localStorage.getItem(k)]);REPLAY=true;try{CS=JSON.parse(s);p2Ext();$('title').style.display='none';await p2End();}catch(e){errLog('ending: '+(e&&e.stack||e));$('scene').style.display='none';cExit();}
+ REPLAY=false;CS=keep;try{L.forEach(([k,v])=>v==null?localStorage.removeItem(k):localStorage.setItem(k,v));}catch(e){}refreshTitle();}
 function rawSave(){let s=null;try{s=localStorage.getItem('tbt_save');}catch(e){}return s||MEMSAVE;}
 function cLoad(){try{const s=rawSave();if(s){CS=JSON.parse(s);return true;}}catch(e){}return false;}
 function hasSave(){return !!rawSave();}
@@ -3071,7 +3076,7 @@ function seerEnd(){const P=CS.p2,S=(cam,x)=>({img:'seernight',hall:1,fx:['candle
   S([.17,.38,1.8,.16,.36,1.95],'“No one living. I was in the stands that day, little king, and I was watching your father’s mouth. His lips moved. No sound came out.”\n\n“It was Holm who gave him words, for the price the two of you had agreed. And you knelt there with your eyes on the ground, as if you were too humble to repeat them. By nightfall, you had paid half the lords of Arden to have heard them too.”'),
   S([.16,.36,1.95,.17,.38,1.8],'“So you took your brothers’ crown, and you called them rebels.'+(f==='execute'||f==='pike'?' Osric died telling the truth.':'')+(P.obey===true?' You betrayed Aldous of Trevelle, the only king who ever called you friend.':' Yet you would not raise your hand against Trevelle, even when I told you to. Perhaps one honest thing was all you could afford.')+' And now you have broken the greatest armies in Ethrann.”\n\nShe smiles for the first time.\n\n“Tell me, Caelan. Are you sure you ever needed me at all?”'),
   {img:'letter',fx:['candles','dust'],cam:[.5,.5,1.04,.5,.42,1.2],t:'Your father’s chair',x:'When you look again, there is no one by the pillar.\n\nLong after the last guest has gone, you sit alone in your father’s chair. You try to remember his voice, and you cannot.',bg:'dirt',tint:'rgba(10,8,20,.45)'}];}
-async function p2End(){const P=CS.p2;P.orm=2;CS.done=2;cSave();$('camp').style.display='none';advHide();MUS.res='finale';MUS.resT=performance.now()+600000;musTick();
+async function p2End(){const P=CS.p2;P.orm=2;CS.done=2;cSave();endKeep();$('camp').style.display='none';advHide();MUS.res='finale';MUS.resT=performance.now()+600000;musTick();
  await new Promise(r=>playScenes([{img:'ethrann',fx:['spray','birds'],cam:[.5,.5,1.15,.5,.5,1.0],t:'The sea takes them back',x:'The last Ormana banners go down on the shore. Their ships burn in the bay, and the men with steel faces lie where they fell. Maskhold burns behind them.\n\nAmong the dead, your men search for a steel mask with gold at the brow. They never find it.',bg:'sand',tint:'rgba(20,10,0,.4)'},
   {img:'coronation',fx:['candles','dust'],cam:[.5,.55,1.02,.5,.4,1.18],t:'King of Ethrann',x:'The kings of the mainland come to Aurenhall and kneel. Caelan, the youngest son, rules Ethrann unchallenged.'+(P.wed?' Queen Maren stands at his side. The wedding is set for midsummer.':P.wedV?' Yrsa of Vaskar stands at his side in her furs, with her spear in her hand. Nobody has dared to ask her to put it down.':''),bg:'grass',tint:'rgba(40,30,0,.45)'},
   ...(P.high?[{img:'onebanner',fx:['candles','dust'],cam:[.5,.42,1.16,.5,.55,1.02],t:'One Banner',x:'They did not kneel because they were beaten. They came because you called them, and they stayed when the black sails came. '+NATIONS.filter(k=>P.bn&&P.bn[k]).map(k=>OWN[k].n).join(', ')+' and Arden bled on the same shore. No song in Ethrann will ever be sung about only one of them.',bg:'grass',tint:'rgba(40,30,0,.4)'}]:[]),
@@ -3080,7 +3085,7 @@ async function p2End(){const P=CS.p2;P.orm=2;CS.done=2;cSave();$('camp').style.d
   ],r));
  await teaserEnd();await showCredits();cExit();}
 // the sequel teaser: the wedding night, Thorne's betrayal, and the ship
-function legacySave(){try{localStorage.setItem('tbt_legacy',JSON.stringify({maren:CS.endM||null,yrsa:CS.endY||null,branSons:CS.branSons||null,oathbreaker:(CS.twoF||0),title:kTitle(),osric:CS.fate&&CS.fate.osric||CS.bros.osric,trevelle:CS.p2&&CS.p2.obey,honour:hon(),dread:CS.dread||0,t:Date.now()}));}catch(e){}}
+function legacySave(){if(REPLAY)return;try{localStorage.setItem('tbt_legacy',JSON.stringify({maren:CS.endM||null,yrsa:CS.endY||null,branSons:CS.branSons||null,oathbreaker:(CS.twoF||0),title:kTitle(),osric:CS.fate&&CS.fate.osric||CS.bros.osric,trevelle:CS.p2&&CS.p2.obey,honour:hon(),dread:CS.dread||0,t:Date.now()}));}catch(e){}}
 // the towns Ormana sacked in this very war, in the Iron Mask's own words
 function oskNames(){const L=((CS.p2&&CS.p2.oskN)||[]).map(q=>PROV[PI[q]]).filter(Boolean).sort((a,b)=>((b.seat?2:0)+(b.walls?1:0))-((a.seat?2:0)+(a.walls?1:0))).slice(0,3).map(p=>p.n+'.');return L.length?L.join(' '):'The cities of Ethrann.';}
 async function teaserEnd(){const P=CS.p2,play=L=>new Promise(r=>playScenes(L,r));
@@ -3738,7 +3743,8 @@ function boot(){
    $('load').style.display='flex';setTimeout(()=>{MODE='field';genTerrain();init();sel=new Set();$('bot').innerHTML='';$('grp').dataset.k='x';refreshUI();$('load').style.display='none';started=true;paused=false;setPause();runKey='story';
    cam.x=VW/cam.z/2+60;cam.y=150;clampCam();AIHOLD=true;window.tutLine=false;TUT=true;tutI=0;advCd={};advT=-99;tutShow();},30);});};
  $('bStory').onclick=async()=>{buzz();if($('bCont').style.display!=='none'){const v=await cDlg('Start a new game?','You have a campaign in progress. A new game starts again from the beginning of the story. Your current campaign will be replaced once the opening battle is won.<br><br>To keep it safe, choose <b>Cancel</b>, then use <b>Save</b> in the campaign to save it to a file first.',[['Start a new game','n','pri'],['Cancel','x']]);if(v!=='n')return;}startStory();};
- window.refreshTitle=()=>{$('bCont').style.display=hasSave()&&(()=>{try{const o=JSON.parse(rawSave());return !o.done||(o.part!==2&&o.bros&&['osric','bran','varen'].every(k=>o.bros[k]!=='free'));}catch(e){return false;}})()?'':'none';};refreshTitle();
+ $('bEndW').onclick=()=>{buzz();endWatch();};
+ window.refreshTitle=()=>{$('bEndW').style.display=endKeep()?'':'none';$('bCont').style.display=hasSave()&&(()=>{try{const o=JSON.parse(rawSave());return !o.done||(o.part!==2&&o.bros&&['osric','bran','varen'].every(k=>o.bros[k]!=='free'));}catch(e){return false;}})()?'':'none';};refreshTitle();
  // the game is ready and the save has been checked: now show the menu
  requestAnimationFrame(()=>$('title').classList.remove('loading'));
  $('bCont').onclick=()=>{buzz();$('title').style.display='none';cStart(false);};

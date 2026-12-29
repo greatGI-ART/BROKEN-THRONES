@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 29 December 2026, build 123. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 29 December 2026, build 124. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -236,6 +236,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 123
 - Small screens: story text is smaller under 480 px high and is cut into pages that fit (`pagesOf` in `playScenes`), with reading time by length instead of a 16 s limit. Notices wrap and stay longer. Dialogs are wider. Tests: `words.py`, `words2.py`, `dev.py`.
+
+## Build 124
+- Title button "Watch the ending again" (`endWatch`), shown once a campaign is finished. The finished save is kept in `tbt_end` (`endKeep`, also picked up from an old finished save). While `REPLAY` is on, `cSave` and `legacySave` write nothing. Test: `endw.py`.
 
 ## Play Store plan
 
