@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 29 December 2026, build 121. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 29 December 2026, build 122. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -228,6 +228,11 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Now `sprG` makes a coloured sheet only when a soldier in the battle wears it, `campFree` puts the map's canvases away at the start of a battle, `sprFree` clears the sheets after it. 82 MB for a normal battle, about 260 MB with five allied kingdoms. Keep it that way: check with `mem2.py` after adding art.
 - `tbt_run` in storage marks a battle in progress. If the game opens and finds it, it writes "closed during a battle" in the problem report, and from the second time `LOWMEM` is on.
 - Tests: `mem2.py`, `hang.py`, `look.py`.
+
+## Build 122
+- The Iron Mask fights on the mainland. Maskhold guard has no General's guard (old saves changed on load in `maskArmy`). If his host is lost before he met Caelan (`P.parley`), `ormWave` or `maskLand` brings him back; no ending while `maskDue()`.
+- Winter sieges: ram and catapult crews have no kit, so the cloak check threw in `drawMan` when zoomed in, and men, flags and the selection ring after them were not drawn. Fixed; the battle loop also catches errors. Tests: `ms4.py`, `ms5.py`, `maskt.py`.
+- LOWMEM now on for phones reporting 4 GB or less. Darker edge on the selection ring.
 
 ## Play Store plan
 
