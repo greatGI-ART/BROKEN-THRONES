@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 134. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 135. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -275,6 +275,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 ## Build 134
 - The woman with the key is now Varen's secret mistress Isolde, with two sons (owner's decision; Bran has no family scene any more). `varenwoman` from turn 4, `varensons` if she was sworn to, `varenlate` if not. Flags `CS.vw`, `CS.varenSons`, `CS.varenT` (set at the coronation). `isoldesons` stays only for wars where Bran's wife was already sworn to. Test: `sons.py`.
 - A brother killed in battle is marked dead in the battle result, not in `broTake`. Do not hang story on `broTake` alone.
+
+## Build 135
+- The story of the brothers' women and sons (Isolde, Bran's or Varen's) is removed for good, with its picture. The owner does not want it back. Test: `gone.py`.
+- Wanted: a picture of Caelan fallen in battle for `caelanDies('battle')`, which now uses `defeat`.
 
 ## Play Store plan
 
