@@ -2152,19 +2152,21 @@ function chronicleLines(){const C=CS.sevC||{},F=CS.fate||{},L=[];const nm={osric
  return L.filter(Boolean);}
 function chronicleShow(){const L=chronicleLines();try{localStorage.setItem('tbt_chron',JSON.stringify(L));}catch(e){}
  return {img:'theend',cam:[.5,.5,1.16,.5,.5,1.02],t:'The secret chronicle',x:'Hidden in the archive of Aurenhall, a monk has kept a true record of your reign, line by line:\n\n'+L.map(l=>'• '+l.replace(/<[^>]+>/g,'')).join('\n'),bg:'dirt',tint:'rgba(0,0,0,.8)'};}
+const KBSOON=['banner','village','preacher','envoy','confession','spy','ormbargain','refugees','famine'];
 async function storyEv(){if(!CS||CS.done)return;CS.sev=CS.sev||{};if(!SEV.added64){SEV.push(...SEV64,...KBM);SEV.added64=1;}
  await kbLapse();await kbExpire();
  const ready=SEV.filter(e=>!CS.sev[e.id]&&!kbList().some(q=>q.id===e.id)&&(()=>{try{return e.when();}catch(err){return false;}})());if(!ready.length)return;
  // story moments and matters tied to this very moment still interrupt the turn
  const now=ready.filter(q=>q.pri||KBNOW.includes(q.id));
- let e=now.find(q=>q.pri);if(!e&&now.length&&CS.turn>=(CS.sevT||0)+2&&Math.random()<.45)e=now[(Math.random()*now.length)|0];
+ let e=now.find(q=>q.id==='mother')||now.find(q=>q.pri);if(!e&&now.length&&CS.turn>=(CS.sevT||0)+2&&Math.random()<.45)e=now[(Math.random()*now.length)|0];
  if(e){CS.sev[e.id]=1;CS.sevT=CS.turn;if(e.id==='starving'||e.id==='well')CS.sevSg=evSiege();cSave();
   await sceneHere([{img:e.img,run:'ev_'+e.id,fx:['dust'],cam:[.5,.5,1.06,.5,.48,1.14],t:e.t,x:e.x(),bg:'dirt',tint:'rgba(10,5,0,.4)'}]);
   const v=await cDlg(e.t,'What will you do, '+lord()+'?',e.o());const f=e.r[v];if(!f)return;(CS.sevC=CS.sevC||{})[e.id]=v;(CS.sevAt=CS.sevAt||{})[e.id]=CS.turn;const out=f();cSave();cPanel();
   await cDlg(e.t,out+'<br><br><small>Honour '+hon()+' · Dread '+(CS.dread||0)+'</small>',[['Continue','ok','pri']]);return;}
  // everything else waits in King's business: at most one new matter a season, and no more than four waiting
  const later=ready.filter(q=>!q.pri&&!KBNOW.includes(q.id));
- if(later.length&&kbList().length<4&&CS.turn>(CS.kbT||0)&&Math.random()<.6)kbAdd(later[(Math.random()*later.length)|0]);}
+ const soon=later.filter(q=>KBSOON.includes(q.id)),L=soon.length?soon:later;
+ if(L.length&&kbList().length<4&&CS.turn>(CS.kbT||0)&&Math.random()<.6)kbAdd(L[(Math.random()*L.length)|0]);}
 // heavy taxes kept too long: the peasants rise, and the king must ride out and put them down
 // Dread holds the peasants down: the more they fear the king, the longer they bear heavy taxes before they rise
 async function taxRevolt(){const h=CS.taxH||0,d=CS.dread||0,need=3+Math.floor(d/20);if(h<need)return;
@@ -2552,7 +2554,7 @@ const SEV64=[
  {id:'osrictalks',img:'osricplot',when:()=>CS.bros.osric==='captured'&&CS.bd&&CS.bd.osricHeld,
   t:'Osric’s secret',x:()=>'Osric sits in his cell with his back to the wall. He has kept his side of the bargain he never spoke aloud.\n\n“It wasn’t us, Caelan. None of us. I hated him, but I didn’t kill him. Ask yourself who gains when the sons of Halvard tear Arden apart. The week Father died, there was a ship in the bay with black sails. Nobody else remembers it. I do.”',
   o:()=>[['“I will remember it.”','a','pri']],r:{a:()=>{CS.osricHint=1;return 'You leave the cell with more questions than you came in with.';}}},
- {id:'mother',img:'dl_mother',when:()=>CS.part!==2&&CS.bros.osric==='free'&&CS.turn>=6,
+ {id:'mother',img:'dl_mother',pri:1,when:()=>CS.part!==2&&CS.bros.osric==='free'&&CS.turn>=3,
   t:'Your mother’s letter',x:()=>'A letter in your mother’s hand, the first since the funeral.\n\n“He is my son as much as you are. Whatever he has done, he is your brother. If you take him, spare him. If you love me at all, spare him.”\n\nYour lords want Osric’s head on Aurenhall’s gate.',
   o:()=>[['Promise her he will live (+Honour)','a','pri'],['Make no promise (+Dread)','b']],
   r:{a:()=>{promise('mother','osric');addH(3);return 'You write back in your own hand. It is the shortest letter you have ever written, and the hardest.';},

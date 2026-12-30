@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 130. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 131. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -260,6 +260,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 130
 - The veterans' petition has its own painting (`veterans`), seen through the player's eyes. A scene can set `hold` (seconds) to show the picture alone before the words fade in. Test: `vet.py`.
+
+## Build 131
+- The mother's letter (`mother`) comes for certain on turn 3 while Osric is free. Matters that can be lost for good (`KBSOON`) are offered before those that can be heard at any time. Test: `mom.py`; `evs.py` lists every matter and when it can come.
 
 ## Play Store plan
 
