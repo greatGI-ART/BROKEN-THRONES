@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 128. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 129. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -251,6 +251,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 128
 - Queen Maren's betrothal has its own painting (`betrothal`); `wedding` is now only the wedding. Betrothals already in `tbt_seen` move over in `seenGet`.
+
+## Build 129
+- Way-finding in cities: the search from a square is kept and continued (`rtTree`, `rtGrow`, `rtMask`), same answers as before (`same.py`), slowest step 55 ms to about 16 ms on the test computer.
+- The player's foot soldiers sent at an enemy inside whole walls bring ladders (`ladderIn`); horsemen say why they cannot. Before, they stood at the wall in silence. Only side 0.
+- Tried and dropped: putting the map soldiers away during battle (`fix129_rejected.py`, saved 5 MB, then grew each battle), drawing shadows and weapons from small stamps (slower). True memory in use is about 300 MB (`memdump.py`), not the 500 to 700 MB seen as resident size.
+- Before every release run `tools/tests/check_all.sh`.
 
 ## Play Store plan
 
