@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 133. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 134. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -271,6 +271,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 ## Build 133
 - Bran holds one city beside Calder and is usually the first to fall, so Isolde comes from turn 2. If she never came or was refused, `isoldelate` brings her and the boys after his death (`CS.branT`, so not in saves where he died before this build). Test: `sons.py`.
 - Cannot be reached since the in-battle decisions were removed: `osrictalks` (Osric's secret) and `rooklord`. The owner has been asked about bringing back Osric's secret. No scene for Osric's family (owner's decision).
+
+## Build 134
+- The woman with the key is now Varen's secret mistress Isolde, with two sons (owner's decision; Bran has no family scene any more). `varenwoman` from turn 4, `varensons` if she was sworn to, `varenlate` if not. Flags `CS.vw`, `CS.varenSons`, `CS.varenT` (set at the coronation). `isoldesons` stays only for wars where Bran's wife was already sworn to. Test: `sons.py`.
+- A brother killed in battle is marked dead in the battle result, not in `broTake`. Do not hang story on `broTake` alone.
 
 ## Play Store plan
 
