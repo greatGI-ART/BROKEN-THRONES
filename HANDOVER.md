@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 29 December 2026, build 126. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 127. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -245,6 +245,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 126
 - Throne scene: the bride is not beside the king, only the wedding is announced. Kitchen scene back to the king alone. The owner does not want new pictures for these.
+
+## Build 127
+- Title button "Cutscenes" (`#gal`, `galDraw`): every scene shown by `playScenes` is kept in `tbt_seen` (`seenAdd`), across campaigns. Six small pictures a page, paintings let go after drawing. `GALL` is the story order; pictures not in it are added when seen. `seenSeed` fills it once from a finished save by reading the ending with `COLLECT` on. Test: `gal.py`.
+- Wanted: a betrothal picture of its own for Queen Maren (key `betrothal`, now an alias of `wedding`).
 
 ## Play Store plan
 

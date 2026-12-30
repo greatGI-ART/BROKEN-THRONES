@@ -205,6 +205,12 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
 .tpanel .tbtn{width:auto!important;min-width:0!important;margin:0!important}.tlogo,.tsub,.tload,#tPic,.tfoot{grid-column:1/-1}.tlogo{font-size:34px!important}.tsub{margin:0 0 6px!important;font-size:16px!important}
 }
 @media (max-width:1300px){#ctop #cseason{position:absolute;left:6px;top:52px;max-width:70vw;padding:3px 10px;font-size:11.5px;flex:none;background:#15130e!important;border:1px solid var(--ckg)!important;border-radius:3px!important}}
+#gal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;display:none;flex-direction:column;box-sizing:border-box;padding:8px 14px;background:#12100c;color:var(--ckt)}
+#galT,#galP{display:flex;align-items:center;gap:14px;flex:none}#galT b{font:600 19px Cinzel,Georgia,serif;color:#e9cf8c}#galT span{flex:1;font:15px 'EB Garamond',Georgia,serif;opacity:.85}#galP{justify-content:center;font:15px 'EB Garamond',Georgia,serif}
+#gal button{min-width:56px;min-height:38px;padding:4px 14px;border:1px solid var(--ckg);border-radius:3px;background:linear-gradient(#3b352b,#1f1b15);color:var(--ckt);font:600 14px Cinzel,Georgia,serif}#gal button:disabled{opacity:.3}
+#galG{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.gc{position:relative;overflow:hidden;border:1px solid #7a6136;border-radius:3px;background:#1b1813}.gc canvas{position:absolute;width:100%;height:100%;object-fit:cover}.gc i{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;background:linear-gradient(transparent,rgba(0,0,0,.88));font:600 13px Cinzel,Georgia,serif;color:#f3e6c4;font-style:normal}
+.gc.lk{border-color:#3a3325;display:flex;align-items:center;justify-content:center;color:#6d6146;font:600 14px Cinzel,Georgia,serif}
 #stext{white-space:pre-line}#toast{white-space:normal;width:max-content;max-width:92vw;box-sizing:border-box;text-align:center}
 #advt{max-height:calc(100vh - 230px);min-height:19px;overflow:auto}
 @media (max-height:480px){#sbox{left:6%;right:6%;bottom:5%}#stitle{font-size:21px!important;margin-bottom:5px}#stext{font-size:17.5px!important;line-height:1.42!important;max-width:none}#shint{margin-top:7px}
@@ -231,11 +237,13 @@ button:disabled{opacity:.38!important;filter:grayscale(.85)!important;cursor:not
  <span>Place your army in the green area.<br><small style="font-weight:400;opacity:.85">Select units, then tap or draw a line where they should stand.</small></span><button id="depGo" style="background:#8a2c1c;color:#fff;border:1px solid #f0c060;border-radius:7px;padding:7px 12px;font:700 13px Georgia,serif">Start battle</button></div>
 <div id="tip"></div>
 <div id="load">Preparing the battlefield…</div>
+<div id="gal"><div id="galT"><b>Cutscenes</b><span id="galN"></span><button id="galX">Close</button></div><div id="galG"></div><div id="galP"><button id="galA">◀</button><span id="galI"></span><button id="galB">▶</button></div></div>
 <div id="title" class="ov loading"><div class="tpanel">
   <div class="tlogo">THE BROKEN THRONES</div><div class="tsub">A war for the crown of Ethrann</div>
   <div class="tload"><div class="tlt">Loading the game…</div><div class="tlb"><i></i></div></div>
   <button id="bCont" class="tbtn main" style="display:none">Continue campaign</button>
   <button id="bEndW" class="tbtn" style="display:none">Watch the ending again</button>
+  <button id="bGal" class="tbtn" style="display:none">Cutscenes</button>
   <button id="bStory" class="tbtn main">New game</button>
   <button id="bCustom" class="tbtn">Custom battle</button>
   <button id="bFile" class="tbtn">Load a save file</button>
@@ -1701,7 +1709,7 @@ function cPanel(){try{kbBtn();}catch(e){}$('cseason').textContent=seasonName(CS.
  const mate=own&&CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===a.prov);$('cMrg').style.display=mate?'':'none';}
 let CDLG_CANCEL=null;
 function cDlgCancel(){if(!CDLG_CANCEL)return true;const b=CDLG_CANCEL;b.click();return true;}
-function cDlg(title,html,btns){return new Promise(res=>{CDLG_CANCEL=null;const t0=performance.now();$('cdT').textContent=title;$('cdB').innerHTML=html;const f=$('cdF');f.innerHTML='';btns.forEach(([lab,val,cls])=>{const b=document.createElement('button');b.textContent=lab;b.className=cls||'';if(cls==='dis')b.disabled=true;if(/^(no|x|r|cancel|later|close|done)$/i.test(String(val))||/^(cancel|later|resume|keep fighting|close|done|not now)$/i.test(lab))CDLG_CANCEL=b;b.onclick=()=>{if(performance.now()-t0<300)return;buzz();CDLG_CANCEL=null;const ci=$('codeIn');window._codeVal=ci?ci.value:'';window._rf=[...document.querySelectorAll('#cdB input.rf:checked')].map(e=>+e.value);$('cdlg').style.display='none';res(val);};f.appendChild(b);});$('cdlg').style.display='flex';});}
+function cDlg(title,html,btns){if(COLLECT)return new Promise(()=>{});return new Promise(res=>{CDLG_CANCEL=null;const t0=performance.now();$('cdT').textContent=title;$('cdB').innerHTML=html;const f=$('cdF');f.innerHTML='';btns.forEach(([lab,val,cls])=>{const b=document.createElement('button');b.textContent=lab;b.className=cls||'';if(cls==='dis')b.disabled=true;if(/^(no|x|r|cancel|later|close|done)$/i.test(String(val))||/^(cancel|later|resume|keep fighting|close|done|not now)$/i.test(lab))CDLG_CANCEL=b;b.onclick=()=>{if(performance.now()-t0<300)return;buzz();CDLG_CANCEL=null;const ci=$('codeIn');window._codeVal=ci?ci.value:'';window._rf=[...document.querySelectorAll('#cdB input.rf:checked')].map(e=>+e.value);$('cdlg').style.display='none';res(val);};f.appendChild(b);});$('cdlg').style.display='flex';});}
 function cAdv(t){advSay(t,{});}
 function cPtrDown(e){CPTR.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});CMOVED=false;if(CPTR.size===2){const [a,b]=[...CPTR.values()];CPINCH={d:Math.hypot(a.x-b.x,a.y-b.y),s:CV.s};}}
 function cPtrMove(e){const p=CPTR.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(Math.hypot(p.x-p.x0,p.y-p.y0)>9)CMOVED=true;
@@ -3063,7 +3071,7 @@ const MUSCRED={k_lament:['Fantasy: Lament for a Warrior’s Soul','RandomMind','
  k_laments:['Laments of the War','Cethiel','CC0'],k_mystery:['Mystery Manor','Alexandr Zhelanov','CC-BY 3.0'],k_sinister:['Sinister Boss Appears!','cynicmusic','CC0'],k_runaway:['Runaway','Alexandr Zhelanov','CC-BY 3.0'],
  k_melancholy:['Melancholy RPG','Alexandr Zhelanov','CC-BY 3.0'],k_defeat:['Medieval: Defeat Theme','RandomMind','CC0'],k_depressed:['Depressed of Happytown','Alexandr Zhelanov','CC-BY 3.0']};
 function musUsed(){const L=[MUSF.title,MUSF.victory,MUSF.defeat,MUSF.finale,...MUSF.orm,...MUSF.battle,...MUSF.map,...MUSF.boss,...Object.values(SCMUS)];return [...new Set(L)].filter(k=>MUSCRED[k]);}
-function showCredits(){return new Promise(res=>{const by={};for(const k of musUsed()){const [t,a,l]=MUSCRED[k];(by[a]=by[a]||{t:[]}).t.push('“'+t+'”'+(l==='CC0'||l==='Public domain'?'':' ('+l+')'));}
+function showCredits(){if(COLLECT)return Promise.resolve();return new Promise(res=>{const by={};for(const k of musUsed()){const [t,a,l]=MUSCRED[k];(by[a]=by[a]||{t:[]}).t.push('“'+t+'”'+(l==='CC0'||l==='Public domain'?'':' ('+l+')'));}
  const d=document.createElement('div');d.id='credits';d.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:#0d0b09;color:#ece3d0;overflow:hidden;font-family:Georgia,serif;text-align:center';
  const rows=Object.entries(by).map(([a,v])=>'<div style="margin:0 0 26px"><div style="font-size:22px;color:#f0c674">'+a+'</div><div style="font-size:16px;opacity:.85;margin-top:4px">'+v.t.join('<br>')+'</div></div>').join('');
  d.innerHTML='<div id="crol" style="position:absolute;left:0;right:0;top:100%;padding:0 20px"><div style="font-size:34px;letter-spacing:.06em;margin-bottom:8px">THE BROKEN THRONES</div><div style="opacity:.6;margin-bottom:60px">Thank you for playing</div><div style="font-size:15px;letter-spacing:.3em;opacity:.7;margin-bottom:26px">MUSIC</div>'+rows+'<div style="font-size:13px;opacity:.55;margin:50px 0 10px">All music from OpenGameArt.org, used with thanks. Tracks without a licence shown are public domain (CC0).</div><div style="margin-top:60px;opacity:.6">Tap to return to the title screen</div></div>';
@@ -3076,15 +3084,16 @@ function seerEnd(){const P=CS.p2,S=(cam,x)=>({img:'seernight',hall:1,fx:['candle
   S([.17,.38,1.8,.16,.36,1.95],'“No one living. I was in the stands that day, little king, and I was watching your father’s mouth. His lips moved. No sound came out.”\n\n“It was Holm who put your name in his mouth. He asked no one, not even you. A youngest son with no lords behind him would need his marshal for everything, and Holm wanted a king he could steer.”\n\n“But you were holding your father’s hand. You knew you had heard nothing. And you kept your eyes on the ground, and let Holm say it.”'),
   S([.16,.36,1.95,.17,.38,1.8],'“So you took your brothers’ crown, and you called them rebels.'+(f==='execute'||f==='pike'?' Osric died telling the truth.':'')+(P.obey===true?' You betrayed Aldous of Trevelle, the only king who ever called you friend.':' Yet you would not raise your hand against Trevelle, even when I told you to. Perhaps one honest thing was all you could afford.')+' And now you have broken the greatest armies in Ethrann.”\n\nShe smiles for the first time.\n\n“Tell me, Caelan. Are you sure you ever needed me at all?”'),
   {img:'letter',fx:['candles','dust'],cam:[.5,.5,1.04,.5,.42,1.2],t:'Your father’s chair',x:'When you look again, there is no one by the pillar.\n\nLong after the last guest has gone, you sit alone in your father’s chair. You try to remember his voice, and you cannot.',bg:'dirt',tint:'rgba(10,8,20,.45)'}];}
-async function p2End(){const P=CS.p2;P.orm=2;CS.done=2;cSave();endKeep();$('camp').style.display='none';advHide();MUS.res='finale';MUS.resT=performance.now()+600000;musTick();
- await new Promise(r=>playScenes([{img:'ethrann',fx:['spray','birds'],cam:[.5,.5,1.15,.5,.5,1.0],t:'The sea takes them back',x:'The last Ormana banners go down on the shore. Their ships burn in the bay, and the men with steel faces lie where they fell. Maskhold burns behind them.\n\nAmong the dead, your men search for a steel mask with gold at the brow. They never find it.',bg:'sand',tint:'rgba(20,10,0,.4)'},
+function endScenes(){const P=CS.p2;return [{img:'ethrann',fx:['spray','birds'],cam:[.5,.5,1.15,.5,.5,1.0],t:'The sea takes them back',x:'The last Ormana banners go down on the shore. Their ships burn in the bay, and the men with steel faces lie where they fell. Maskhold burns behind them.\n\nAmong the dead, your men search for a steel mask with gold at the brow. They never find it.',bg:'sand',tint:'rgba(20,10,0,.4)'},
   {t:'Lord Edric Thorne',x:'“They will call it luck, my lord. It was never luck. You have become as inevitable as death.”',bg:'dirt',tint:'rgba(20,10,0,.6)'},
   {img:'coronation',fx:['candles','dust'],cam:[.5,.55,1.02,.5,.4,1.18],t:'King of Ethrann',x:'The kings of the mainland come to Aurenhall and kneel. Caelan, the youngest son, rules Ethrann unchallenged.'+(P.wed?' His wedding to Queen Maren is set for midsummer.':P.wedV?' His wedding to Yrsa of Vaskar is set for midsummer.':''),bg:'grass',tint:'rgba(40,30,0,.45)'},
   ...(P.high?[{img:'onebanner',fx:['candles','dust'],cam:[.5,.42,1.16,.5,.55,1.02],t:'One Banner',x:'They did not kneel because they were beaten. They came because you called them, and they stayed when the black sails came. '+NATIONS.filter(k=>P.bn&&P.bn[k]).map(k=>OWN[k].n).join(', ')+' and Arden bled on the same shore. No song in Ethrann will ever be sung about only one of them.',bg:'grass',tint:'rgba(40,30,0,.4)'}]:[]),
   ...seerEnd(),
   ...(P.high?[]:[{img:'kingstatue',fx:['birds'],cam:[.5,.95,1.12,.5,.02,1.02],t:'The statue',x:'Before midsummer, a statue of you stands over Aurenhall, with a garland on its head. Every kingdom in Ethrann was made to send stone for it.',bg:'grass',tint:'rgba(30,20,0,.05)'},
    {img:'kingstatue',fx:['dust'],cam:[.4,.98,1.3,.6,.98,1.2],t:'Those who built it',x:'The hands came to you hungry: refugees from the cities your wars broke, and from the towns Ormana sacked. They were fed, and they were not free to leave. Thousands of them dragged the stone and raised it.\n\nWhen it was done, the crowd cheered. Nobody asked who had built it.',bg:'grass',tint:'rgba(30,20,0,.3)'}]),
-  ],r));
+  ];}
+async function p2End(){const P=CS.p2;P.orm=2;CS.done=2;cSave();endKeep();$('camp').style.display='none';advHide();MUS.res='finale';MUS.resT=performance.now()+600000;musTick();
+ await new Promise(r=>playScenes(endScenes(),r));
  await teaserEnd();await showCredits();cExit();}
 // the sequel teaser: the wedding night, Thorne's betrayal, and the ship
 function legacySave(){if(REPLAY)return;try{localStorage.setItem('tbt_legacy',JSON.stringify({maren:CS.endM||null,yrsa:CS.endY||null,branSons:CS.branSons||null,oathbreaker:(CS.twoF||0),title:kTitle(),osric:CS.fate&&CS.fate.osric||CS.bros.osric,trevelle:CS.p2&&CS.p2.obey,honour:hon(),dread:CS.dread||0,t:Date.now()}));}catch(e){}}
@@ -3124,9 +3133,10 @@ function bribeG(k){return Math.round(bribeS(k)*2.5/50)*50;}
 // ---- Queen Maren of Yova: marriage and alliance ----
 function marenAlive(){const P=CS.p2;return P&&P.gone.yova!=='conq'&&natProvs('yova').length>0;}
 function marenCan(){const P=CS.p2;return marenAlive()&&!wedTo()&&CS.turn>=(P.wedT||0);}
+function marenScene(how){return {img:'betrothal',run:'betrothal',fx:['candles','dust'],cam:[.5,.5,1.04,.5,.46,1.14],t:'A royal betrothal',x:(how==='saved'?'You came when the forest was burning, and Queen Maren keeps her word. ':how==='offer'?'You accept Queen Maren’s hand. ':'Queen Maren accepts your hand. ')+'In the great hall of Aurenhall, Caelan of Arden and Maren of Yova are betrothed before the lords of both kingdoms.\n\n“I will marry you when there is peace in Ethrann,” she says. Until then, Yova is bound to Arden in war.',bg:'grass',tint:'rgba(40,30,0,.4)'};}
 async function marenWed(how){const P=CS.p2;P.wed=1;P.war.yova=0;if(P.ally)P.ally.yova=1;CS.gw.yova=100;if(how!=='saved'){addH(10);CS.silver=Math.max(0,CS.silver-500);}
  if(P.holm&&P.holm.o==='yova'){const a=CS.armies.find(z=>z.id===P.holm.army),o2=NATIONS.find(n=>n!=='yova'&&P.war[n]);if(a&&o2){a.o=o2;P.holm.o=o2;}}
- P.bn=P.bn||{};P.bn.yova='trust';P.wedB=1;const wAt=bnHand('yova',true);promise('yova','wed');await sceneHere([{img:'betrothal',run:'betrothal',fx:['candles','dust'],cam:[.5,.5,1.04,.5,.46,1.14],t:'A royal betrothal',x:(how==='saved'?'You came when the forest was burning, and Queen Maren keeps her word. ':how==='offer'?'You accept Queen Maren’s hand. ':'Queen Maren accepts your hand. ')+'In the great hall of Aurenhall, Caelan of Arden and Maren of Yova are betrothed before the lords of both kingdoms.\n\n“I will marry you when there is peace in Ethrann,” she says. Until then, Yova is bound to Arden in war.',bg:'grass',tint:'rgba(40,30,0,.4)'}]);
+ P.bn=P.bn||{};P.bn.yova='trust';P.wedB=1;const wAt=bnHand('yova',true);promise('yova','wed');await sceneHere([marenScene(how)]);
  cRender();cSave();cPanel();p2Say('Yova is your ally now, and Maren your betrothed. '+(wAt?'Her army at '+wAt.n+' is under your command, and ':'')+'half of Yova’s taxes come to your treasury every season: +'+wedInc()+' silver. Yova will never join a coalition against you.');if(!P.high)await bnAll();}
 async function marenPropose(){const P=CS.p2,war=!!P.war.yova,h=hon(),d=CS.dread||0;
  const yes=war?(h>=75&&d<40):(h>=60&&(CS.gw.yova||0)>=50&&d<50);
@@ -3142,10 +3152,11 @@ async function marenOffer(){const P=CS.p2;if(P.marenOffer||wedTo()||!marenAlive(
 function yrsaAlive(){const P=CS.p2;return !!P&&P.gone.vaskar!=='conq'&&natProvs('vaskar').length>0;}
 function yrsaCan(){return yrsaAlive()&&!wedTo()&&CS.turn>=(CS.p2.wedVT||0);}
 function yrsaWins(){const F=stS().foe,w=k=>F[k]?F[k][0]:0;return CS.p2.war.vaskar?w('vaskar'):w('ormana')+w('terfein')+w('odei');}
+function yrsaScene(how){return {img:'betroth_y',run:'betroth_y',fx:['snow','embers'],cam:[.5,.5,1.04,.5,.46,1.14],t:'The oath in the snow',x:(how==='saved'?'You stood in the snow with her people, and Yrsa does not forget it. ':'“I have heard how you fight,” says Yrsa. “That is all I needed to hear.” ')+'There is no hall and no priest. She cuts a strip from her own cloak and ties it around your wrist, in front of every hunter in Vaskar.\n\n“I do this once,” she says. “We will have your southern wedding when the war is done. But I am yours from today.”',bg:'snow',tint:'rgba(15,15,30,.35)'};}
 async function yrsaWed(how){const P=CS.p2;P.wedV=1;P.war.vaskar=0;if(P.ally)P.ally.vaskar=1;CS.gw.vaskar=100;if(how!=='saved'){addH(5);CS.silver=Math.max(0,CS.silver-500);}
  if(P.holm&&P.holm.o==='vaskar'){const a=CS.armies.find(z=>z.id===P.holm.army),o2=NATIONS.find(n=>n!=='vaskar'&&P.war[n]);if(a&&o2){a.o=o2;P.holm.o=o2;}}
  P.bn=P.bn||{};P.bn.vaskar='trust';const at=bnHand('vaskar',true);promise('vaskar','wed');
- await sceneHere([{img:'betroth_y',run:'betroth_y',fx:['snow','embers'],cam:[.5,.5,1.04,.5,.46,1.14],t:'The oath in the snow',x:(how==='saved'?'You stood in the snow with her people, and Yrsa does not forget it. ':'“I have heard how you fight,” says Yrsa. “That is all I needed to hear.” ')+'There is no hall and no priest. She cuts a strip from her own cloak and ties it around your wrist, in front of every hunter in Vaskar.\n\n“I do this once,” she says. “We will have your southern wedding when the war is done. But I am yours from today.”',bg:'snow',tint:'rgba(15,15,30,.35)'}]);
+ await sceneHere([yrsaScene(how)]);
  cRender();cSave();cPanel();p2Say('Vaskar is your ally now, and Yrsa your betrothed. '+(at?'Her '+(at.many?'armies':'army')+' at '+at.n+' '+(at.many?'are':'is')+' under your command, and ':'')+'half of Vaskar’s taxes come to your treasury every season: +'+wedInc()+' silver. She will not break her word.');if(!P.high)await bnAll();}
 async function yrsaPropose(){const P=CS.p2,saved=P.saved&&P.saved.includes('vaskar'),w=yrsaWins(),war=!!P.war.vaskar;
  if(saved&&!war||w>=3){await yrsaWed('propose');return;}
@@ -3505,7 +3516,27 @@ function scParts(fx,W,H){const P=[];const add=(n,f)=>{for(let i=0;i<n;i++)P.push
   if(e==='birds')add(7,i=>({k:e,x:-R()*W*.5,y:H*(.12+R()*.25),vx:30+R()*20,vy:-2+R()*4,r:3+R()*2,p:R()*6}));
   if(e==='spray')add(40,()=>({k:e,x:R()*W,y:H*(.6+R()*.4),vx:-20-R()*30,vy:-(10+R()*30),r:1+R()*3,p:R()*6}));
  }return P;}
-function playScenes(list,done){try{list.slice(0,2).forEach(q=>scImg(sceneKey(q),q.img));}catch(e){}const sc=$('scene'),cv=$('scv'),g=cv.getContext('2d');let i=-1,raf=0,timer=0;sc.style.display='block';$('sbg').style.display='none';
+const GALL='highking joust fire spear fall decree crowns holmtrain calder calderholds watched brotherswar lastbanner chains coronation feast seernight letter part2 thorne1 trevstrikes osricplot knife betroth_y wedding onebanner kingstatue holmdefects herald cameforfather truth seerwarn blacksails gather saved ormwins ironmask fs_walls fs_keep fs_end seatakes thornelast kingeth wed_yrsa te_knife te_slain te_spared te_assassin te_hunt yrsa_door te_ship x_people te_traitor te_mask theend'.split(' ');
+let SEEN=null,GALP=0,GALK=0,COLLECT=false;
+function seenGet(){if(!SEEN){try{SEEN=JSON.parse(localStorage.getItem('tbt_seen'))||{};}catch(e){SEEN={};}}return SEEN;}
+function picOf(q){for(let k of [sceneKey(q),q.img]){if(k&&!INTROIMG[k])k=SCALIAS[k];if(k&&INTROIMG[k])return k;}return null;}
+function seenAdd(L){try{const S=seenGet();let ch=0;for(const q of L){const k=picOf(q);if(!k||!q.t||!q.x)continue;const A=S[k]=S[k]||[],o={t:q.t,x:q.x};['img','fx','cam','bg','tint','hall'].forEach(p=>{if(q[p]!=null)o[p]=q[p];});const i=A.findIndex(z=>z.t===q.t&&z.x.slice(0,24)===q.x.slice(0,24));if(i>=0){if(A[i].x===o.x)continue;A[i]=o;}else if(A.length<8)A.push(o);else continue;ch=1;}
+ if(ch)localStorage.setItem('tbt_seen',JSON.stringify(S));}catch(e){}}
+// a campaign finished before this list existed: its ending, its betrothal and the opening are known from the save
+async function seenSeed(){try{if(localStorage.getItem('tbt_seen0')||REPLAY)return;const r=rawSave(),e=endKeep();if(!r&&!e)return;localStorage.setItem('tbt_seen0','1');seenAdd(INTRO);seenAdd(AFTER);if(!e)return;
+ const keep=CS,L=['tbt_legacy','tbt_chron'].map(k=>[k,localStorage.getItem(k)]);REPLAY=COLLECT=true;try{CS=JSON.parse(e);p2Ext();const P=CS.p2;if(P.wed||P.wedB&&!P.wedV)seenAdd([marenScene('')]);if(P.wedV)seenAdd([yrsaScene('')]);seenAdd(endScenes());teaserEnd();await new Promise(q=>setTimeout(q,60));}catch(x){errLog('cutscenes: '+x);}
+ REPLAY=COLLECT=false;CS=keep;L.forEach(([k,v])=>v==null?localStorage.removeItem(k):localStorage.setItem(k,v));}catch(x){COLLECT=REPLAY=false;}}
+function galKeys(){const S=seenGet();return GALL.concat(Object.keys(S).filter(k=>!GALL.includes(k)&&INTROIMG[k]));}
+// six small pictures at a time, one after the other, and each painting is let go once its small copy is made
+async function galDraw(){const me=++GALK,K=galKeys(),S=seenGet(),n=Math.ceil(K.length/6);GALP=Math.max(0,Math.min(n-1,GALP));$('galN').textContent=K.filter(k=>S[k]).length+' of '+K.length+' found';$('galI').textContent=(GALP+1)+' / '+n;$('galA').disabled=GALP<=0;$('galB').disabled=GALP>=n-1;
+ const G=$('galG');G.querySelectorAll('canvas').forEach(c=>{c.width=c.height=1;});G.innerHTML='';const todo=[];
+ K.slice(GALP*6,GALP*6+6).forEach(k=>{const d=document.createElement('div');G.appendChild(d);if(!S[k]){d.className='gc lk';d.textContent='Not found yet';return;}d.className='gc';const c=document.createElement('canvas'),i=document.createElement('i');c.width=320;c.height=180;i.textContent=S[k][0].t;d.appendChild(c);d.appendChild(i);todo.push([k,c]);
+  d.onclick=()=>{buzz();$('gal').style.display='none';playScenes(S[k].slice(),()=>{$('gal').style.display='flex';galDraw();});};});
+ for(const [k,c] of todo){const had=!!SCIMG[k],im=scImg(k);for(let w=0;w<80&&im&&!(im.complete&&im.naturalWidth);w++){await new Promise(r=>setTimeout(r,50));if(me!==GALK)break;}
+  if(me===GALK&&im&&im.naturalWidth)c.getContext('2d').drawImage(im,0,0,320,180);if(!had&&SCIMG[k]===im)delete SCIMG[k];if(me!==GALK)return;}}
+function galOpen(){$('gal').style.display='flex';galDraw();}
+function galClose(){GALK++;$('galG').innerHTML='';$('gal').style.display='none';}
+function playScenes(list,done){seenAdd(list);if(COLLECT){done&&done();return;}try{list.slice(0,2).forEach(q=>scImg(sceneKey(q),q.img));}catch(e){}const sc=$('scene'),cv=$('scv'),g=cv.getContext('2d');let i=-1,raf=0,timer=0;sc.style.display='block';$('sbg').style.display='none';
  // the paintings are 1024 wide: drawing them on a canvas much bigger than that only costs speed on a phone
  const fit=()=>{const d=Math.min(devicePixelRatio||1,1280/Math.max(1,innerWidth),1.5);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);};fit();
  const readT=t=>Math.max(6.5,4+t.length*.09);
@@ -3720,6 +3751,7 @@ function boot(){
  // Back: phone back button / Escape / tapping outside a dialog
  const vis=id=>{const e=$(id);return !!e&&getComputedStyle(e).display!=='none';};
  window.tbtBack=()=>{
+  if(vis('gal')){galClose();return true;}
   if(vis('cdlg')){return cDlgCancel();}
   if(vis('rules')){show('rules',false);return true;}
   if(vis('bmenu')){closeBMenu();return true;}
@@ -3746,7 +3778,8 @@ function boot(){
    cam.x=VW/cam.z/2+60;cam.y=150;clampCam();AIHOLD=true;window.tutLine=false;TUT=true;tutI=0;advCd={};advT=-99;tutShow();},30);});};
  $('bStory').onclick=async()=>{buzz();if($('bCont').style.display!=='none'){const v=await cDlg('Start a new game?','You have a campaign in progress. A new game starts again from the beginning of the story. Your current campaign will be replaced once the opening battle is won.<br><br>To keep it safe, choose <b>Cancel</b>, then use <b>Save</b> in the campaign to save it to a file first.',[['Start a new game','n','pri'],['Cancel','x']]);if(v!=='n')return;}startStory();};
  $('bEndW').onclick=()=>{buzz();endWatch();};
- window.refreshTitle=()=>{$('bEndW').style.display=endKeep()?'':'none';$('bCont').style.display=hasSave()&&(()=>{try{const o=JSON.parse(rawSave());return !o.done||(o.part!==2&&o.bros&&['osric','bran','varen'].every(k=>o.bros[k]!=='free'));}catch(e){return false;}})()?'':'none';};refreshTitle();
+ $('bGal').onclick=()=>{buzz();galOpen();};$('galX').onclick=()=>{buzz();galClose();};$('galA').onclick=()=>{GALP--;galDraw();};$('galB').onclick=()=>{GALP++;galDraw();};
+ window.refreshTitle=()=>{seenSeed().then(()=>{$('bGal').style.display=Object.keys(seenGet()).length?'':'none';if(window.fitScreen)fitScreen();});$('bEndW').style.display=endKeep()?'':'none';$('bCont').style.display=hasSave()&&(()=>{try{const o=JSON.parse(rawSave());return !o.done||(o.part!==2&&o.bros&&['osric','bran','varen'].every(k=>o.bros[k]!=='free'));}catch(e){return false;}})()?'':'none';};refreshTitle();
  // the game is ready and the save has been checked: now show the menu
  requestAnimationFrame(()=>$('title').classList.remove('loading'));
  $('bCont').onclick=()=>{buzz();$('title').style.display='none';cStart(false);};
