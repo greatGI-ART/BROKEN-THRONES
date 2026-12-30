@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 132. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 133. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -267,6 +267,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 ## Build 132
 - Osric beaten a second time (after a pardon or exile) is brought before Caelan again: `osricAgain`, called in `p2Check`, once (`P.osr2`). New fate `tower`. His mother answers if she was promised his life. Test: `osr.py`.
 - Isolde's visit (`widowbran`) comes for certain once Caelan's army stands beside Bran's land, from turn 4. What follows from the player's word (`isoldesons`, `rooklord`, `osrictalks`) comes as soon as it is due. Test: `sons.py`.
+
+## Build 133
+- Bran holds one city beside Calder and is usually the first to fall, so Isolde comes from turn 2. If she never came or was refused, `isoldelate` brings her and the boys after his death (`CS.branT`, so not in saves where he died before this build). Test: `sons.py`.
+- Cannot be reached since the in-battle decisions were removed: `osrictalks` (Osric's secret) and `rooklord`. The owner has been asked about bringing back Osric's secret. No scene for Osric's family (owner's decision).
 
 ## Play Store plan
 

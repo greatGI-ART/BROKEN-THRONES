@@ -2145,7 +2145,7 @@ function chronicleLines(){const C=CS.sevC||{},F=CS.fate||{},L=[];const nm={osric
  if(CS.p2&&CS.p2.obey!=null)L.push(CS.p2.obey?'He obeyed the Seer and betrayed Trevelle, his only friend.':'He refused the Seer and kept faith with Trevelle.');
  if(CS.p2&&CS.p2.high)L.push('He united the kingdoms under one banner and was named High King.');
  if(CS.p2&&CS.p2.med)L.push('He made peace between kings who had gone to war.');
- if(CS.branSons)L.push(CS.branSons==='spared'?'He kept his oath and spared Bran’s sons.':'He broke his oath and had Bran’s sons killed.');
+ if(CS.branSons)L.push(CS.branSons==='spared'?(CS.isolde?'He kept his oath and spared Bran’s sons.':'He spared Bran’s sons.'):(CS.isolde?'He broke his oath and had Bran’s sons killed.':'He had Bran’s sons killed.'));
  if(CS.endY)L.push(CS.endY==='door'?'He married Yrsa of Vaskar, and she held the door while he escaped.':'He married Yrsa of Vaskar, who kept her word.');
  if(CS.endM)L.push(CS.endM==='killed'?'On his wedding night he killed Queen Maren.':'On his wedding night he spared Queen Maren.');
  if(CS.peaceKing)L.push('When Thorne came for his crown, the people of Aurenhall rose to defend him.');
@@ -2314,7 +2314,7 @@ async function surrTurn(){for(const f of CS.armies.slice()){if(f.o==='caelan'||!
   if(th&&Math.random()<surrOdds(f,th)*.5){const a=CS.armies.filter(z=>z.o==='caelan'&&CADJ[PI[z.prov]].has(PI[f.prov])).sort((x,y)=>power(y)-power(x))[0];
    if(!(await armySurr(f,'Hopelessly outnumbered, with '+(CS.dread>=50?'tales of your cruelty in their ears':'no help coming')+', '+f.name+' sends riders under a white cloth.',a)))await surrFight(a,f,f.prov);}}}
 // Only Osric can be taken alive; Bran and Varen always die fighting
-function broTake(o){if(fsHold(o))return;if(o==='osric'){CS.bros.osric='captured';if(CS.part===2&&CS.p2)CS.p2.osrT=1;cToast('Osric is taken alive!');return;}CS.bros[o]='dead';CS.armies=CS.armies.filter(a=>a.o!==o);(CS.fallQ=CS.fallQ||[]).push(o);}
+function broTake(o){if(fsHold(o))return;if(o==='osric'){CS.bros.osric='captured';if(CS.part===2&&CS.p2)CS.p2.osrT=1;cToast('Osric is taken alive!');return;}CS.bros[o]='dead';if(o==='bran'&&CS.part!==2)CS.branT=CS.turn;CS.armies=CS.armies.filter(a=>a.o!==o);(CS.fallQ=CS.fallQ||[]).push(o);}
 async function broFallQ(){while(CS.fallQ&&CS.fallQ.length)await broFallen(CS.fallQ.shift());}
 function cCheckBros(){for(const o of ['osric','bran','varen']){if(CS.bros[o]!=='free')continue;const has=PROV.some(p=>CS.prov[p.id]===o),army=CS.armies.some(a=>a.o===o);
  if(!army&&!has)broTake(o);}}
@@ -2535,7 +2535,7 @@ const SEV64=[
   r:{a:()=>{const c=['brackwater','thornwood','icewater','northwatch','whitefell','frostmark','yovard'].find(q=>CS.prov[q]==='caelan'&&!CS.armies.some(z=>z.prov===q));if(c){CS.prov[c]='ormana';PIX=null;CIMG=null;}addH(-6);CS.knowsTraitor=1;return 'You give up '+(c?PROV[PI[c]].n:'the harbour')+'. The envoy whispers one name into your ear. It is Holm. You think of every battle he planned for you, and every letter he sealed in black wax.';},
    b:()=>{addD(4);return 'Your guards strip the mask from his face. Underneath he is young and very frightened. You send him home bare-faced, which in Ormana, they tell you, is worse than death.';},
    c:()=>{addH(3);return '“Tell your masters I will find the name myself.” He bows and is gone before dawn.';}}},
- {id:'widowbran',img:'dl_widow',pri:1,when:()=>CS.part!==2&&CS.bros.bran==='free'&&CS.turn>=4&&CS.armies.some(a=>a.o==='caelan'&&[...CADJ[PI[a.prov]]].some(j=>CS.prov[PROV[j].id]==='bran')),
+ {id:'widowbran',img:'dl_widow',pri:1,when:()=>CS.part!==2&&CS.bros.bran==='free'&&CS.turn>=2&&CS.armies.some(a=>a.o==='caelan'&&[...CADJ[PI[a.prov]]].some(j=>CS.prov[PROV[j].id]==='bran')),
   t:'Bran’s wife',x:()=>'A cloaked woman is brought to you at night. It is Lady Isolde, Bran’s wife.\n\n“My husband will die in this war. I know him. When he does, your lords will want my sons dead too, so that no one ever rises in Bran’s name.” She holds out a key. “The postern gate of his hall. Swear that my boys will live, and it is yours.”',
   o:()=>[['Swear it (+Honour, Bran’s hall is weakened)','a','pri'],['Refuse her (+Dread)','b']],
   r:{a:()=>{promise('isolde','sons');addH(3);CS.isolde=1;const p=PROV.find(q=>q.seat==='bran');if(p)(CS.gran=CS.gran||{})[p.id]=0;return 'You give your word. Isolde leaves the key on the table. Bran’s hall will not hold out long now. Lord Harlan says nothing, but you see him look at the key, and then at you.';},
@@ -2545,6 +2545,11 @@ const SEV64=[
   o:()=>[['Keep your word (+Honour; the boys may return one day)','a','pri'],['Have them quietly killed (break your oath)','b']],
   r:{a:()=>{keepPromise('isolde','sons');addH(5);CS.branSons='spared';return 'You send the boys to Isolde’s family across the mountains. Two of your lords leave court in disgust. Isolde writes to you once, a single line: “I will not forget.” You are not sure which way she means it.';},
    b:()=>{breakPromise('isolde','sons');addD(6);CS.branSons='killed';return 'It is done quietly, in the night. By midsummer every court on the mainland knows that the king’s oath is worth nothing.';}}},
+ {id:'isoldelate',img:'dl_widow',pri:1,when:()=>CS.branT&&!CS.isolde&&!CS.branSons&&CS.bros.bran==='dead',
+  t:'Bran’s sons',x:()=>(CS.sevC&&CS.sevC.widowbran?'Bran is dead. Lady Isolde is brought before you again, with her two boys, nine and eleven. You made her no promise.':'Bran is dead. His wife, Lady Isolde, is brought before you with her two boys, nine and eleven.')+'\n\n“They are your brother’s blood,” she says. “They are children. Let them live.”\n\nYour lords wait until she has finished. “They will grow up, my lord. One day someone will raise an army in their name. End it now, and spare Arden another war.”',
+  o:()=>[['Let them live (+Honour; the boys may return one day)','a','pri'],['Have them quietly killed (+Dread, −Honour)','b']],
+  r:{a:()=>{addH(5);CS.branSons='spared';return 'You send Isolde and the boys to her family across the mountains. Two of your lords leave court in disgust. At the gate she looks back once. “I will not forget,” she says. You are not sure which way she means it.';},
+   b:()=>{addD(6);addH(-8);CS.branSons='killed';return 'It is done quietly, in the night. Isolde is found in the chapel in the morning, and she does not speak again. Nobody at court says a word about it, and everybody knows.';}}},
  {id:'rooklord',img:'bd_turncoat',pri:1,when:()=>CS.bd&&CS.bd.turncoat&&CS.bd.turncoat.due&&CS.turn>=CS.bd.turncoat.due&&promised('rook','lord'),
   t:'Rook comes to collect',x:()=>'Captain Rook, the turncoat who burned Ashby, stands in your hall in a new cloak and asks for what you swore him: a lordship, and land to go with it.\n\nThe men of Ashby are in the hall too.',
   o:()=>[['Keep your word and make him a lord (−Honour)','a'],['Break your word and send him away','b'],['Hang him for Ashby (break your word, +Dread)','c']],
