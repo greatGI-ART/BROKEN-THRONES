@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 131. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 132. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -263,6 +263,10 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 131
 - The mother's letter (`mother`) comes for certain on turn 3 while Osric is free. Matters that can be lost for good (`KBSOON`) are offered before those that can be heard at any time. Test: `mom.py`; `evs.py` lists every matter and when it can come.
+
+## Build 132
+- Osric beaten a second time (after a pardon or exile) is brought before Caelan again: `osricAgain`, called in `p2Check`, once (`P.osr2`). New fate `tower`. His mother answers if she was promised his life. Test: `osr.py`.
+- Isolde's visit (`widowbran`) comes for certain once Caelan's army stands beside Bran's land, from turn 4. What follows from the player's word (`isoldesons`, `rooklord`, `osrictalks`) comes as soon as it is due. Test: `sons.py`.
 
 ## Play Store plan
 

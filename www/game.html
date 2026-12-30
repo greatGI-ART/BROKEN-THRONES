@@ -2134,7 +2134,7 @@ function warShow(){const W=CS.war||{k:0,c:0,l:0,lc:0,x:0,w:0,d:0},S=stS(),n=x=>M
 // ---- the secret chronicle: the story of the player's own reign, shown at the end ----
 function chronicleLines(){const C=CS.sevC||{},F=CS.fate||{},L=[];const nm={osric:'Osric',bran:'Bran',varen:'Varen'};
  L.push('<b>'+kTitle()+'</b>, who reigned with Honour '+hon()+' and Dread '+(CS.dread||0)+'.');
- for(const o of ['osric','bran','varen']){const f=F[o]||CS.bros[o];L.push(nm[o]+': '+({execute:'put to death by his brother',pardon:'pardoned and set free',exile:'sent into exile','died in battle':'fell in battle',dead:'fell in battle',captured:'taken alive',free:'still at war with him'}[f]||'his fate unknown')+'.');}
+ for(const o of ['osric','bran','varen']){const f=F[o]||CS.bros[o];L.push(nm[o]+': '+({execute:'put to death by his brother',tower:'locked in the north tower for life',pardon:'pardoned and set free',exile:'sent into exile','died in battle':'fell in battle',dead:'fell in battle',captured:'taken alive',free:'still at war with him'}[f]||'his fate unknown')+'.');}
  L.push(warLine());
  if(C.deserter)L.push(C.deserter==='a'?'He hanged a starving deserter before the army.':'He sent a starving deserter home with silver.');
  if(C.village)L.push({a:'He fed the burned village of Ashby.',b:'He pressed the men of burned Ashby into his army.',c:'He rode past burned Ashby.'}[C.village]||'');
@@ -2314,7 +2314,7 @@ async function surrTurn(){for(const f of CS.armies.slice()){if(f.o==='caelan'||!
   if(th&&Math.random()<surrOdds(f,th)*.5){const a=CS.armies.filter(z=>z.o==='caelan'&&CADJ[PI[z.prov]].has(PI[f.prov])).sort((x,y)=>power(y)-power(x))[0];
    if(!(await armySurr(f,'Hopelessly outnumbered, with '+(CS.dread>=50?'tales of your cruelty in their ears':'no help coming')+', '+f.name+' sends riders under a white cloth.',a)))await surrFight(a,f,f.prov);}}}
 // Only Osric can be taken alive; Bran and Varen always die fighting
-function broTake(o){if(fsHold(o))return;if(o==='osric'){CS.bros.osric='captured';cToast('Osric is taken alive!');return;}CS.bros[o]='dead';CS.armies=CS.armies.filter(a=>a.o!==o);(CS.fallQ=CS.fallQ||[]).push(o);}
+function broTake(o){if(fsHold(o))return;if(o==='osric'){CS.bros.osric='captured';if(CS.part===2&&CS.p2)CS.p2.osrT=1;cToast('Osric is taken alive!');return;}CS.bros[o]='dead';CS.armies=CS.armies.filter(a=>a.o!==o);(CS.fallQ=CS.fallQ||[]).push(o);}
 async function broFallQ(){while(CS.fallQ&&CS.fallQ.length)await broFallen(CS.fallQ.shift());}
 function cCheckBros(){for(const o of ['osric','bran','varen']){if(CS.bros[o]!=='free')continue;const has=PROV.some(p=>CS.prov[p.id]===o),army=CS.armies.some(a=>a.o===o);
  if(!army&&!has)broTake(o);}}
@@ -2535,23 +2535,23 @@ const SEV64=[
   r:{a:()=>{const c=['brackwater','thornwood','icewater','northwatch','whitefell','frostmark','yovard'].find(q=>CS.prov[q]==='caelan'&&!CS.armies.some(z=>z.prov===q));if(c){CS.prov[c]='ormana';PIX=null;CIMG=null;}addH(-6);CS.knowsTraitor=1;return 'You give up '+(c?PROV[PI[c]].n:'the harbour')+'. The envoy whispers one name into your ear. It is Holm. You think of every battle he planned for you, and every letter he sealed in black wax.';},
    b:()=>{addD(4);return 'Your guards strip the mask from his face. Underneath he is young and very frightened. You send him home bare-faced, which in Ormana, they tell you, is worse than death.';},
    c:()=>{addH(3);return '“Tell your masters I will find the name myself.” He bows and is gone before dawn.';}}},
- {id:'widowbran',img:'dl_widow',when:()=>CS.part!==2&&CS.bros.bran==='free'&&CS.turn>=5&&CS.armies.some(a=>a.o==='caelan'&&[...CADJ[PI[a.prov]]].some(j=>CS.prov[PROV[j].id]==='bran')),
+ {id:'widowbran',img:'dl_widow',pri:1,when:()=>CS.part!==2&&CS.bros.bran==='free'&&CS.turn>=4&&CS.armies.some(a=>a.o==='caelan'&&[...CADJ[PI[a.prov]]].some(j=>CS.prov[PROV[j].id]==='bran')),
   t:'Bran’s wife',x:()=>'A cloaked woman is brought to you at night. It is Lady Isolde, Bran’s wife.\n\n“My husband will die in this war. I know him. When he does, your lords will want my sons dead too, so that no one ever rises in Bran’s name.” She holds out a key. “The postern gate of his hall. Swear that my boys will live, and it is yours.”',
   o:()=>[['Swear it (+Honour, Bran’s hall is weakened)','a','pri'],['Refuse her (+Dread)','b']],
   r:{a:()=>{promise('isolde','sons');addH(3);CS.isolde=1;const p=PROV.find(q=>q.seat==='bran');if(p)(CS.gran=CS.gran||{})[p.id]=0;return 'You give your word. Isolde leaves the key on the table. Bran’s hall will not hold out long now. Lord Harlan says nothing, but you see him look at the key, and then at you.';},
    b:()=>{addD(3);return '“I make no promises to my brother’s household.” She looks at you for a long moment. “Then you are more like him than you know.”';}}},
- {id:'isoldesons',img:'dl_widow',when:()=>CS.isolde&&CS.bros.bran==='dead'&&promised('isolde','sons'),
+ {id:'isoldesons',img:'dl_widow',pri:1,when:()=>CS.isolde&&CS.bros.bran==='dead'&&promised('isolde','sons'),
   t:'Bran’s sons',x:()=>'Bran is dead. His two boys, nine and eleven, are in your keeping. Your lords come to you together.\n\n“They will grow up, my lord. One day someone will raise an army in their name. End it now, and spare Arden another war.”',
   o:()=>[['Keep your word (+Honour; the boys may return one day)','a','pri'],['Have them quietly killed (break your oath)','b']],
   r:{a:()=>{keepPromise('isolde','sons');addH(5);CS.branSons='spared';return 'You send the boys to Isolde’s family across the mountains. Two of your lords leave court in disgust. Isolde writes to you once, a single line: “I will not forget.” You are not sure which way she means it.';},
    b:()=>{breakPromise('isolde','sons');addD(6);CS.branSons='killed';return 'It is done quietly, in the night. By midsummer every court on the mainland knows that the king’s oath is worth nothing.';}}},
- {id:'rooklord',img:'bd_turncoat',when:()=>CS.bd&&CS.bd.turncoat&&CS.bd.turncoat.due&&CS.turn>=CS.bd.turncoat.due&&promised('rook','lord'),
+ {id:'rooklord',img:'bd_turncoat',pri:1,when:()=>CS.bd&&CS.bd.turncoat&&CS.bd.turncoat.due&&CS.turn>=CS.bd.turncoat.due&&promised('rook','lord'),
   t:'Rook comes to collect',x:()=>'Captain Rook, the turncoat who burned Ashby, stands in your hall in a new cloak and asks for what you swore him: a lordship, and land to go with it.\n\nThe men of Ashby are in the hall too.',
   o:()=>[['Keep your word and make him a lord (−Honour)','a'],['Break your word and send him away','b'],['Hang him for Ashby (break your word, +Dread)','c']],
   r:{a:()=>{keepPromise('rook','lord');addH(-4);return 'Rook kneels and rises a lord. The men of Ashby walk out of your hall. Some of them walk out of your army too.';},
    b:()=>{breakPromise('rook','lord');return 'You give him a purse and the road. He spits on your floor and goes. The story of the prince who breaks his oaths goes with him.';},
    c:()=>{breakPromise('rook','lord');addD(5);addH(3);return 'The men of Ashby cheer as he hangs. You kept faith with the dead and broke it with the living. Both will be remembered.';}}},
- {id:'osrictalks',img:'osricplot',when:()=>CS.bros.osric==='captured'&&CS.bd&&CS.bd.osricHeld,
+ {id:'osrictalks',img:'osricplot',pri:1,when:()=>CS.bros.osric==='captured'&&CS.bd&&CS.bd.osricHeld,
   t:'Osric’s secret',x:()=>'Osric sits in his cell with his back to the wall. He has kept his side of the bargain he never spoke aloud.\n\n“It wasn’t us, Caelan. None of us. I hated him, but I didn’t kill him. Ask yourself who gains when the sons of Halvard tear Arden apart. The week Father died, there was a ship in the bay with black sails. Nobody else remembers it. I do.”',
   o:()=>[['“I will remember it.”','a','pri']],r:{a:()=>{CS.osricHint=1;return 'You leave the cell with more questions than you came in with.';}}},
  {id:'mother',img:'dl_mother',pri:1,when:()=>CS.part!==2&&CS.bros.osric==='free'&&CS.turn>=3,
@@ -2997,6 +2997,17 @@ async function p2Landing(){const P=CS.p2;P.orm=1;PIX=null;CIMG=null;
   {t:voice(),x:'“My lord, war is upon us. War such as Ethrann has never seen. The odds are not in your favour. Should you win, men will say you were lucky. But you and I, my lord, will know it was not luck.”',bg:'dirt',tint:'rgba(0,0,0,.6)'}]);
  p2Say('Ormana has landed at '+L.map(q=>PROV[PI[q]].n).join(', ')+', and more ships will follow. Their masked nobles are the deadliest riders in the world. Destroy every Ormana army, including the waves still at sea, then sail across and take Maskhold, their capital. You have thirty-two seasons.');}
 // ---- no coalition ever formed: Holm turns on his own, about two years before the black sails ----
+async function osricAgain(){const P=CS.p2,f=CS.fate&&CS.fate.osric;if(P.osr2||CS.bros.osric!=='captured'||!(P.osrT||(P.holmR||P.coal)&&f==='pardon'||P.holm&&P.holm.o==='osric'))return;P.osr2=1;cSave();
+ const ex=f==='exile',ma=CS.sevC&&CS.sevC.mother==='a';
+ await p2Scene([{img:'chains',fx:['dust'],cam:[.5,.5,1.04,.46,.42,1.2],t:'Osric, once more',x:'For the second time in your life, your brother Osric is brought before you in chains. '+(ex?'You sent him away with his life, and he came back with an army.':'You let him walk free from your hall, and he came back with an army.')+'\n\n“You gave me my life,” he says. “You never gave me anything to do with it. They came to me with a crown, Caelan. What would you have done?”'+(ma?'\n\nYou think of a letter in your mother’s hand.':''),bg:'dirt',tint:'rgba(20,8,0,.4)'}]);
+ const v=await cDlg('The fate of Osric','Lord Thorne speaks before anyone else can. “You were merciful once, my king, and men died for it. The whole court is watching what you do now.”',[['Execute him','execute'],['Head on a pike','pike'],['Lock him in the tower for life','tower','pri'],['Pardon him again','pardon']]);
+ const dead=v==='execute'||v==='pike';CS.fate.osric=v==='pike'?'execute':v;if(dead)CS.bros.osric='dead';P.osrF=v;
+ const mum=ma?(dead?'\n\nYour mother sends no letter this time. She never writes to you again.':'\n\nA letter comes from your mother. It has only two words in it: “Thank you.”'):'';if(ma&&dead)addH(-5);
+ if(v==='pike'){deed(-12,18);await noted('pike','Osric’s head rises above the gate of Aurenhall, where he was once crowned. Nobody calls it cruel out loud.'+mum);}
+ else if(v==='execute'){deed(-5,10);await noted('chains','Osric dies at dawn. He asks for no priest and no blindfold. Even the men who fought for him say that he had his chance.'+mum);}
+ else if(v==='tower'){deed(5,2);await noted('chains','Osric goes up the stairs of the north tower, and the door is locked behind him. He has a window, a fire and his books. He will never lead another army.'+mum);}
+ else{deed(10,-10);await noted('pardon_o','You strike off his chains a second time. Osric looks at you as if he cannot understand it. Lord Thorne turns his face away. Some call you a saint, and some call you a fool.'+mum);}
+ cSave();cPanel();}
 async function holmRise(){const P=CS.p2;if(P.holmR||P.holm||P.coal||P.orm||P.w1||CS.turn<P.ormT-8||CS.turn>P.ormT-3)return;
  const arden=['calder','northwatch','kingsfield','horsemarch','aurenhall'],own=PROV.filter(p=>CS.prov[p.id]==='caelan'&&!p.isl&&!isBesieged(p.id)&&!CS.armies.some(z=>z.prov===p.id)),rank=p=>arden.includes(p.id)?arden.indexOf(p.id):9;own.sort((a,b)=>rank(a)-rank(b));if(!own.length)return;
  P.holmR=CS.turn;P.plotDone=1;const B3=['osric','bran','varen'],live=o=>CS.bros[o]!=='dead';let reb=B3.filter(o=>CS.fate[o]==='pardon'&&live(o));const par=reb.length>0;if(!par)reb=B3.filter(o=>CS.fate[o]==='exile'&&live(o)).slice(0,1);
@@ -3065,6 +3076,7 @@ async function p2Check(){const P=CS.p2;if(!P||CS.done)return;P.seatBy=P.seatBy||
  await marenOffer();
  // Holm captured
  if(P.holm&&!P.holm.done&&!CS.armies.some(a=>a.id===P.holm.army)){P.holm.done=1;const v=await cDlg('Marshal Holm is taken','Your old marshal is brought before you, wounded but unbowed. “I served your father’s blood,” he says. “Do what you must.”',[['Spare him','spare','pri'],['Execute him','exec']]);P.holm.fate=v;if(v==='exec')deed(-10,10);else deed(8,-3);await noted(v==='exec'?'defeat':'holmdefects',v==='exec'?'Marshal Holm dies as a soldier, standing. The men he trained watch in silence. “Now you are the only one who knows,” he tells you, and he will not say what.':'Marshal Holm is sent home to his estates under guard. He does not thank you, and you did not expect him to.');}
+ await osricAgain();
  const conq=NATIONS.filter(k=>P.gone[k]==='conq').length;
  if(!P.coal&&!P.orm&&conq>=2&&NATIONS.some(k=>!P.gone[k]&&natProvs(k).length&&!sworn(k)))await p2Coalition();
  if(P.coal&&!P.coalDone&&!NATIONS.some(k=>P.war[k])&&!['osric','bran','varen'].some(o=>CS.bros[o]==='free')){P.coalDone=CS.turn;
