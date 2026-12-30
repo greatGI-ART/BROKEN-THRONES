@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 129. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 130. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -257,6 +257,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - The player's foot soldiers sent at an enemy inside whole walls bring ladders (`ladderIn`); horsemen say why they cannot. Before, they stood at the wall in silence. Only side 0.
 - Tried and dropped: putting the map soldiers away during battle (`fix129_rejected.py`, saved 5 MB, then grew each battle), drawing shadows and weapons from small stamps (slower). True memory in use is about 300 MB (`memdump.py`), not the 500 to 700 MB seen as resident size.
 - Before every release run `tools/tests/check_all.sh`.
+
+## Build 130
+- The veterans' petition has its own painting (`veterans`), seen through the player's eyes. A scene can set `hold` (seconds) to show the picture alone before the words fade in. Test: `vet.py`.
 
 ## Play Store plan
 
