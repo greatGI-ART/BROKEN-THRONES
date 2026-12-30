@@ -63,3 +63,6 @@ cynicmusic
 
 Cethiel
   Laments of the War (CC0)
+
+Achievement cheer (www/sfx/cheer.mp3), mixed from CC0 recordings on OpenGameArt.org
+  Victory call (Superpowers) and male yells (CC0)

@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 135. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 30 December 2026, build 136. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -279,6 +279,12 @@ Rules: saved games must always survive an update (add migrations for old saves).
 ## Build 135
 - The story of the brothers' women and sons (Isolde, Bran's or Varen's) is removed for good, with its picture. The owner does not want it back. Test: `gone.py`.
 - Wanted: a picture of Caelan fallen in battle for `caelanDies('battle')`, which now uses `defeat`.
+
+## Build 136
+- 31 achievements (`ACHS`), kept in `tbt_ach` apart from the saves. Counts add up over campaigns; each campaign has an id (`CS.aid`), so reloading an older save never counts twice. A banner (`#achB`) drops down after the battle, scenes and dialogs, with `www/sfx/cheer.mp3`. The title screen has an Achievements page: unlocked in gold, locked greyed out with the name only, story ones "Hidden".
+- Conqueror needs 20 regions held at the same time in one campaign.
+- Battle sounds were built and tried, and the owner did NOT like them. Battles keep music only. Do not bring them back unless asked.
+- Agreed, waiting for pictures: death in battle before Holm's betrayal (Holm holds his hand), death after it (alone in the rain), "Black sails over Ethrann" redrawn (the Iron Mask from behind on a high platform, people kneeling, Ormana flag on a tower), then Caelan led in chains to the black ships.
 
 ## Play Store plan
 
