@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 31 December 2026, build 139. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 31 December 2026, build 140. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -299,6 +299,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 - Bran and Varen escape once if they still hold two more counties (`broSlip`).
 - `camp.py` plays the war by itself (k=1.5 average player, k=2.2 good player). Build 138: about 9 and 6.5 seasons, 5 of 40 and 0 of 40 lost. Build 139: about 18 and 12.5 seasons, 31 of 80 and 5 of 80 lost. Target is 1.5 times, so it may need easing after the owner has played it.
 - FOR LATER (owner's idea, 31 Dec, not to be built until asked): a scene where Caelan can choose to have his brothers' children killed, so nobody can claim the throne in their name. This replaces the earlier "no scene for the children" rule. Nothing graphic.
+
+## Build 140
+- `sceneMus`: a scene with a song of its own always starts it, even right after another scene (it kept the old song if it began within 2.5 seconds, for example after skipping the training).
 
 ## Play Store plan
 
