@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 30 December 2026, build 137. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 31 December 2026, build 138. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -288,6 +288,9 @@ Rules: saved games must always survive an update (add migrations for old saves).
 ## Build 137
 - Caelan's death in battle has its own scenes: `caelanfallen` (Holm holds his hand) before Holm's betrayal, `caelanrain` (alone in the rain) after it (`P.holmR||P.holm`). Losing every land keeps the empty battlefield (`defeat`).
 - Ormana holding the mainland too long: "Black sails over Ethrann" (new `ormwins`, the Iron Mask from behind) and then "Carried off by Ormana" (`taken`). The words were agreed with the owner.
+
+## Build 138
+- The Seer's last words: Caelan knew Holm lied and let him go on, and Holm bribed the few lords who stood close enough to know it (not all of them) to stay silent. Owner's idea and wording. The opening scene is unchanged.
 
 ## Play Store plan
 
