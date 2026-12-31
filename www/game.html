@@ -994,7 +994,7 @@ function updUnit(u,dt){RSIDE=u.side;
  const allowed=Math.min(.9,u.mor*MORF);let M=100*(1-(u.lost/u.n0)/allowed)+u.rB;
  if(u.rallied)M=Math.min(M,60);
  if(u.flT>0){M-=15;u.flT-=dt;}if(u.arT>0){M-=5;u.arT-=dt;}
- if(genDead[u.side])M-=20;
+ if(genDead[u.side])M-=20;if(LEVY[u.type]&&retGone(u.side))M-=30;
  if(u.side==1&&BDREAD)M-=Math.min(25,BDREAD*.3);
  let rc=0;for(const o of units)if(o!==u&&o.side==u.side&&o.rout&&!o.gone&&time-o.routT<20&&dist(o.cx,o.cy,u.cx,u.cy)<50){if(MODE==='siege'&&(!!o.onWall!==!!u.onWall||dist(o.cx,o.cy,u.cx,u.cy)>28))continue;rc++;}M-=10*Math.min(2,rc);
  u.M=M;
@@ -1512,6 +1512,95 @@ const PROV=[
  {id:'aurenhall',n:'Aurenhall',x:520,y:505,o:'osric',s:220,g:60,walls:1,seat:'osric',ic:'hill'},
  {id:'horsemarch',n:'Horsemarch',x:370,y:450,o:'bran',s:100,g:70,bf:'odei_open',seat:'bran',ic:'grass'}];
 const PI={};PROV.forEach((p,i)=>PI[p.id]=i);
+// ---- the civil war is fought over 12 counties (build 139). They become the five regions above again when it ends ----
+const PROV5=PROV.slice(),PROVC=[
+ {id:'calder',n:'Calder',x:378,y:345,o:'caelan',s:100,g:110,bf:'arden_fields',ic:'wheat',par:'calder'},
+ {id:'ashby',n:'Ashby',x:446,y:288,o:'caelan',s:40,g:60,bf:'arden_fields',ic:'wheat',par:'calder'},
+ {id:'horsemarch',n:'Horsemarch',x:343,y:452,o:'bran',s:70,g:40,bf:'odei_open',seat:'bran',ic:'grass',par:'horsemarch'},
+ {id:'oxmoor',n:'Oxmoor',x:420,y:430,o:'bran',s:35,g:50,bf:'arden_fields',ic:'grass',par:'horsemarch'},
+ {id:'redford',n:'Redford',x:398,y:514,o:'bran',s:40,g:35,bf:'arden_ford',ic:'grass',par:'horsemarch'},
+ {id:'northwatch',n:'Northwatch',x:606,y:322,o:'varen',s:60,g:20,bf:'trevelle_glen',seat:'varen',ic:'mount',par:'northwatch'},
+ {id:'highpass',n:'Highpass',x:532,y:262,o:'varen',s:40,g:20,bf:'trevelle_ridge',ic:'mount',par:'northwatch'},
+ {id:'chapelford',n:'Chapelford',x:545,y:350,o:'varen',s:45,g:40,bf:'arden_ford',ic:'wheat',par:'northwatch'},
+ {id:'aurenhall',n:'Aurenhall',x:520,y:512,o:'osric',s:150,g:40,walls:1,seat:'osric',ic:'hill',par:'aurenhall'},
+ {id:'kingsfield',n:'Kingsfield',x:487,y:412,o:'osric',s:70,g:60,bf:'arden_fields',ic:'wheat',par:'kingsfield'},
+ {id:'goldmere',n:'Goldmere',x:592,y:452,o:'osric',s:110,g:15,bf:'trevelle_glen',ic:'hill',par:'kingsfield'},
+ {id:'millbrook',n:'Millbrook',x:464,y:574,o:'osric',s:40,g:70,bf:'arden_ford',ic:'wheat',par:'aurenhall'}];
+let PROVK='1';
+function provSet(k){if(PROVK===k)return;PROVK=k;PROV.length=0;(k==='c'?PROVC:PROV5).forEach(p=>PROV.push(p));if(k==='2')PROV2.forEach(p=>PROV.push(p));for(const q in PI)delete PI[q];PROV.forEach((p,i)=>PI[p.id]=i);PIX=null;CIMG=null;}
+function provFor(){if(CS)provSet(CS.part===2?'2':CS.cty?'c':'1');}
+function cty(){return !!(CS&&CS.cty&&CS.part!==2);}
+// each county's lord: what he brings, and what wins him without a fight (h Honour, d Dread, s silver; a missing one does not move him)
+const LORDT={ashby:{n:'Lord Aldric',men:['Peasants','Peasants'],h:10,d:10,s:120,say:'We are farmers, not soldiers. But this is our land.'},
+ oxmoor:{n:'Lord Marrow',men:['Peasants','Peasants','Peasants'],h:12,d:12,s:150,say:'Bran took my oxen and my sons. What will you take?'},
+ redford:{n:'Lord Dask',men:['Militia','Militia'],h:18,d:18,s:250,say:'I swore to a prince. I will not break it because another prince came to my gate.'},
+ horsemarch:{n:'Lord Kell',men:['Light cavalry','Militia'],h:30,d:30,s:500,say:'My horses are the best in Arden. You will see them soon enough.'},
+ highpass:{n:'Lord Tarn',men:['Archers','Archers'],h:22,d:22,s:350,say:'Climb up here, then. My archers have been waiting all morning.'},
+ chapelford:{n:'Lord Ansel',men:['Militia','Militia'],h:28,say:'God chose Varen. My men fight for heaven, and heaven pays them well enough.'},
+ northwatch:{n:'Lord Greave',men:['Crossbowmen','Militia'],h:30,d:30,s:500,say:'I have held the north for thirty years. I have seen better than you break on it.'},
+ millbrook:{n:'Lord Hobb',men:['Peasants','Peasants'],gr:200,h:15,d:15,s:200,say:'Take the grain and go. Must there be blood in the wheat as well?'},
+ kingsfield:{n:'Lord Averell',men:['Militia','Archers'],h:32,d:32,s:500,say:'Osric is the crowned king. You are a boy with a story about his father.'},
+ goldmere:{n:'Lord Sallow',men:['Militia'],sil:400,h:36,d:28,say:'I have more silver than your whole army has teeth. Why would I kneel?'}};
+const LEVY={Militia:1,Peasants:1};
+function lordN(pid){return CS.ln&&CS.ln[pid]||(LORDT[pid]||{n:'The lord'}).n;}
+function menTxt(L){const q={};L.forEach(x=>{const k=(SHORT[x.t]||x.t).toLowerCase();q[k]=(q[k]||0)+x.n;});const T={'peasants':'peasants','militia':'militia','archers':'archers','x-bows':'crossbowmen','lt cav':'light horsemen','spears':'spearmen','swords':'swordsmen'};return Object.keys(q).map(k=>q[k]+' '+(T[k]||k)).join(' and ');}
+// the lord's own men hold his county. They never march, and they serve whoever the lord serves
+function garrison0(pid,o,L){const a=mkArmy(o,pid,lordN(pid)+'’s men',L);a.ld=pid;return a;}
+function hostOf(o){return CS.armies.find(z=>z.o===o&&!z.ld);}
+// a lord's men join Caelan. They take no pay, but they go home if Caelan loses the county
+function placeMen(pid,L){L.forEach(x=>{x.ld=pid;});const a=CS.armies.find(z=>z.o==='caelan'&&z.prov===pid&&!z.anim);if(a&&a.u.length+L.length<=10)a.u.push(...L);else{const n=mkArmy('caelan',pid,'Men of '+PROV[PI[pid]].n,[]);n.u=L;n.mv=true;}}
+async function lordOath(pid,f){const q=LORDT[pid],P=PROV[PI[pid]],l=CS.lords[pid];if(!q)return;if(isSk(pid)){cToast(lordN(pid)+' kneels in the ashes of '+P.n+'. He has no men left to give.');return;}
+ const L=q.men.map(t=>U(t,Math.max(3,Math.round(UT[t][2]*f)))),s=Math.round(L.reduce((a,x)=>a+COST[x.t]*x.n/UT[x.t][2],0)*.7/10)*10,ex=!l.paid&&(q.sil||q.gr);
+ const v=await cDlg(lordN(pid)+' of '+P.n,lordN(pid)+' lays his sword at your feet. '+(ex?(q.sil?'He gives you '+q.sil+' silver from his own chest. ':'He opens his barns to you: +'+q.gr+' grain. '):'')+'He can also bring you <b>'+menTxt(L)+'</b>.<br><br>They need no pay and bring their own bread while you hold '+P.n+'. If you lose it, they go home. When the war is over, they go home as well.',[['Take his men','a','pri'],['Let the men stay on their farms and take silver (+'+s+')','b']]);
+ if(ex){l.paid=1;CS.silver+=q.sil||0;CS.grain+=q.gr||0;}
+ if(v==='b')CS.silver+=s;else placeMen(pid,L);cPanel();}
+function lordLeaves(pid,o){let n=0;for(const a of CS.armies)if(a.o==='caelan'){const k=a.u.length;a.u=a.u.filter(x=>x.ld!==pid);n+=k-a.u.length;}CS.armies=CS.armies.filter(a=>a.o!=='caelan'||a.u.length);if(CSEL&&!CS.armies.some(z=>z.id===CSEL))CSEL=null;
+ cToast(lordN(pid)+' goes over to '+OWN[o].n+(n?' and calls his men home.':'.'));}
+// after anything that moves the borders: new lords swear, lost lords leave, and a dead brother's lords choose again
+let LNOW=false;
+async function lordsNow(){if(!cty()||CS.done||LNOW||CS.fs&&CS.fs.st<4)return;LNOW=true;try{const L=CS.lords=CS.lords||{},free=freeBro(),T=[];
+ for(const p of PROV){const o=CS.prov[p.id];if(!L[p.id])L[p.id]={s:o,t:CS.turn};if(!BROS.includes(o)||free.includes(o)||!free.length)continue;
+  const nb=[...CADJ[PI[p.id]]].map(j=>CS.prov[PROV[j].id]),me=nb.includes('caelan'),b=free.find(q=>nb.includes(q)),t=me&&(!b||Math.random()<.7+Math.max(hon(),CS.dread||0)/250)?'caelan':b||(me?'caelan':free[0]);
+  T.push(p.n+(LORDT[p.id]?' ('+lordN(p.id)+')':'')+': '+(t==='caelan'?'<b>comes to you</b>':'goes to '+OWN[t].n));CS.prov[p.id]=t;L[p.id].f=.8;if(t!=='caelan'){L[p.id]={s:t,t:CS.turn,paid:L[p.id].paid};if(LORDT[p.id]&&!CS.armies.some(z=>z.prov===p.id))garrison0(p.id,t,LORDT[p.id].men.map(q=>[q,Math.round(UT[q][2]*.7)]));}}
+ if(T.length){cRender();await cDlg('The lords choose again','The lords who followed your brother have no prince now. Each of them must find another.<br><br>'+T.join('<br>'),[['Continue','ok','pri']]);}
+ CS.armies=CS.armies.filter(a=>!(a.ld&&a.o!=='caelan'&&(a.prov!==a.ld||CS.prov[a.ld]!==a.o)));
+ for(const p of PROV){const c=CS.prov[p.id],l=L[p.id];if(c===l.s||c!=='caelan'&&!BROS.includes(c))continue;const was=l.s;l.s=c;l.t=CS.turn;
+  if(c==='caelan')await lordOath(p.id,l.f||.6);else if(was==='caelan')lordLeaves(p.id,c);delete l.f;}
+ cRender();cPanel();cSave();}catch(e){errLog('lords: '+(e&&e.stack||e));}finally{LNOW=false;}}
+// each season: a brother with few men takes the levy of the county he stands in, and an empty county raises some men again
+function lordsTurn(){if(!cty())return;const L=CS.lords=CS.lords||{};for(const o of freeBro()){const h=hostOf(o);if(!h||h.u.length>4)continue;const g=CS.armies.find(z=>z.ld&&z.o===o&&z.prov===h.prov);if(g){h.u.push(...g.u.splice(0));CS.armies=CS.armies.filter(z=>z!==g);if(L[h.prov])L[h.prov].t=CS.turn;}}
+ for(const p of PROV){const o=CS.prov[p.id],l=L[p.id];if(!LORDT[p.id]||!BROS.includes(o)||CS.bros[o]!=='free'||p.seat||isSk(p.id)||CS.armies.some(z=>z.prov===p.id)||!l||CS.turn<l.t+5)continue;l.t=CS.turn;garrison0(p.id,o,LORDT[p.id].men.map(q=>[q,Math.round(UT[q][2]*.6)]));}}
+// send a rider instead of an army: his honour, his fear or his purse
+async function lordTalk(pid){const q=LORDT[pid],P=PROV[PI[pid]],G=CS.armies.filter(z=>z.prov===pid&&z.ld),o=CS.prov[pid],n=lordN(pid);
+ if(CS.ldT===CS.turn){await cDlg(n+' of '+P.n,'You have already sent a rider to a lord this season.',[['Continue','ok','pri']]);return;}
+ const v=await cDlg('A rider to '+n,'“'+q.say+'”<br><br>'+n+' serves '+OWN[o].n+' and holds '+P.n+' with '+menTxt([].concat(...G.map(z=>z.u)))+'. Win him, and the county and all his men are yours without a fight. You can send one rider a season.<br><br>Honour '+hon()+' · Dread '+(CS.dread||0)+' · Silver '+(CS.silver|0),
+  [...(q.h?[['Speak of your father and your name (needs Honour '+q.h+')','h',hon()>=q.h?'pri':'dis']]:[]),...(q.d?[['Tell him what happens to those who refuse (needs Dread '+q.d+')','d',(CS.dread||0)>=q.d?'':'dis']]:[]),...(q.s?[['Offer him '+q.s+' silver','s',CS.silver>=q.s?'':'dis']]:[]),['Cancel','no']]);
+ if(v!=='h'&&v!=='d'&&v!=='s')return;CS.ldT=CS.turn;if(v==='s')CS.silver-=q.s;const L=[].concat(...G.map(z=>z.u));CS.armies=CS.armies.filter(z=>!G.includes(z));CS.prov[pid]='caelan';const l=CS.lords[pid]=CS.lords[pid]||{};l.s='caelan';l.t=CS.turn;placeMen(pid,L);
+ const ex=!l.paid&&(q.sil||q.gr);if(ex){l.paid=1;CS.silver+=q.sil||0;CS.grain+=q.gr||0;}cRender();cPanel();cSave();
+ await cDlg(n+' is yours',(v==='h'?'“Your father kept his word to mine. I will see if his son does the same.”':v==='d'?'He reads your letter twice, and his hand is not steady. By evening your banner hangs over his gate.':'He counts the silver himself, slowly, and then he takes '+OWN[o].n+'’s banner down.')+'<br><br>'+P.n+' is yours, and '+n+'’s men march for you.'+(ex?(q.sil?' He adds '+q.sil+' silver from his own chest.':' His barns give you '+q.gr+' grain.'):''),[['Continue','ok','pri']]);cCheckBros();cCheckEnd();}
+// the first time a brother is beaten Bran or Varen gets away with a few men, if he holds two more counties. The second time he is finished
+function broSlip(o,pid){if(!cty()||o==='osric'||fsHold(o)||CS.bros[o]!=='free'||CS.slp&&CS.slp[o])return null;const L=PROV.filter(p=>p.id!==pid&&CS.prov[p.id]===o&&!CS.armies.some(z=>z.prov===p.id&&z.o!==o));if(L.length<2)return null;L.sort((a,b)=>(b.seat===o)-(a.seat===o)||(b.walls?1:0)-(a.walls?1:0)||CS.armies.some(z=>z.prov===b.id)-CS.armies.some(z=>z.prov===a.id));(CS.slp=CS.slp||{})[o]=CS.turn;return L[0].id;}
+function broGuard(a){const g=a.u.find(x=>x.t==="General's guard");if(g)g.n=Math.max(3,g.n);else a.u.unshift(U("General's guard",3));}
+// the counties become the five old regions: the lords' men go home, everyone else marches on
+function ctyMerge(){if(!CS.cty)return;const M={};PROVC.forEach(p=>M[p.id]=p.par);const reb={};for(const a of CS.armies)if(a.o==='rebels')reb[M[a.prov]||a.prov]=1;
+ for(const a of CS.armies){if(a.o==='caelan')a.u=a.u.filter(x=>!x.ld);a.prov=M[a.prov]||a.prov;delete a._x;}CS.armies=CS.armies.filter(a=>a.u.length&&(a.o==='caelan'||a.o==='rebels'));
+ const pr={};PROV5.forEach(p=>pr[p.id]=reb[p.id]?'rebels':'caelan');CS.prov=pr;const sk={};for(const k in CS.sacked||{}){const m=M[k]||k;sk[m]=Math.max(sk[m]||0,CS.sacked[k]);}CS.sacked=sk;CS.sg={};
+ const fx=v=>typeof v==='string'&&M[v]?M[v]:v&&typeof v==='object'?(Array.isArray(v)?v.map(fx):Object.keys(v).reduce((o,k)=>(o[k]=fx(v[k]),o),{})):v;if(CS.q)CS.q=fx(CS.q);
+ if(CS.st)CS.st.m=null;CS.cty=0;delete CS.lords;delete CS.ln;}
+// in a battle of the civil war the trained men hold the levy together: once they are broken, the levy loses heart
+let RETB={t:0,v:[0,0]};
+function retGone(sd){if(!CB||!cty())return 0;if(time<RETB.t)RETB={t:0,v:[0,0]};if(time-RETB.t>.6){RETB.t=time;for(const k of [0,1]){if(RETB.v[k])continue;let n=0,a=0,lv=0;for(const u of units){if(u.side!==k||u.cls==='siege')continue;if(LEVY[u.type]){if(!u.gone&&!u.rout)lv=1;continue;}n+=u.n0;if(!u.gone&&!u.rout)a+=u.alive.length;}
+  if(n>=10&&lv&&a<n*.4){RETB.v[k]=1;toast(k?'Their trained men are broken. The levy is losing heart!':'Your trained men are broken. The levy is losing heart!');}}}return RETB.v[sd];}
+// the land outside Arden stays in the dark until the war of the brothers is over
+let FOGC=null;
+function fogMake(){FOGC=null;if(PROVK!=='c'||!PIX)return;const w=CW/4|0,h=CH/4|0,D=new Float32Array(w*h).fill(999),n=PROV.length;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=PIX[y*4*CW+x*4];if(k>=0&&k<n)D[y*w+x]=0;}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let v=D[i];if(x)v=Math.min(v,D[i-1]+1);if(y){v=Math.min(v,D[i-w]+1);if(x)v=Math.min(v,D[i-w-1]+1.4);if(x<w-1)v=Math.min(v,D[i-w+1]+1.4);}D[i]=v;}
+ for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;let v=D[i];if(x<w-1)v=Math.min(v,D[i+1]+1);if(y<h-1){v=Math.min(v,D[i+w]+1);if(x)v=Math.min(v,D[i+w-1]+1.4);if(x<w-1)v=Math.min(v,D[i+w+1]+1.4);}D[i]=v;}
+ const c=mkCv(w,h),g=c.getContext('2d'),I=g.createImageData(w,h);for(let i=0;i<w*h;i++){const o=i*4;I.data[o]=15;I.data[o+1]=14;I.data[o+2]=17;I.data[o+3]=250*Math.pow(Math.max(0,Math.min(1,(D[i]-2.5)/34)),.62);}g.putImageData(I,0,0);FOGC=c;}
+function ctyView(){const top=44,W=innerWidth,H=innerHeight-top,X0=275,Y0=207,VW2=425,VH2=414,s=Math.min(H/VH2,W/VW2);return {s,ox:(W-VW2*s)/2-X0*s,oy:top+(H-VH2*s)/2-Y0*s};}
+// the war is won and the camera pulls back: for the first time the whole of Ethrann is on the map
+function camReveal(){const a=ctyView();cFit();const b={s:CV.s,ox:CV.ox,oy:CV.oy},t0=performance.now(),W=innerWidth/2,H=innerHeight/2,wx=(W-a.ox)/a.s,wy=(H-a.oy)/a.s,zx=(W-b.ox)/b.s,zy=(H-b.oy)/b.s;CV.s=a.s;CV.ox=a.ox;CV.oy=a.oy;
+ const f=()=>{if(CPTR.size)return;let k=Math.min(1,(performance.now()-t0)/4200);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,s=a.s*Math.pow(b.s/a.s,e),q=a.s===b.s?e:(1/s-1/a.s)/(1/b.s-1/a.s),x=wx+(zx-wx)*q,y=wy+(zy-wy)*q;CV.s=s;CV.ox=W-x*s;CV.oy=H-y*s;if(k<1)requestAnimationFrame(f);};f();}
 const COST={'Spearmen':300,'Swordsmen':400,'Pikemen':400,'Axemen':450,'Archers':350,'Crossbowmen':400,'Javelin skirmishers':300,'Light cavalry':500,'Heavy cavalry':800,'Horse archers':600,'Catapult':500};
 const SEASON=['Spring','Summer','Autumn','Winter'];
 let DSEA=null,PIX=null,DEP=null,DER=null,CNZ=null,CADJ=null,CBASE=null,CIMG=null;
@@ -1523,7 +1612,7 @@ function landMask(){const c=document.createElement('canvas');c.width=CW;c.height
  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const n1=(fb(x/18,y/18)-.5)*9,n2=(fb(x/18+9,y/18+4)-.5)*9;const xx=Math.max(0,Math.min(CW-1,(x+n1)|0)),yy=Math.max(0,Math.min(CH-1,(y+n2)|0)),o=(yy*CW+xx)*4;M[y*CW+x]=d[o]>128?1:d[o+1]>128?2:0;}
  return M;}
 function cBuild(){const S=cSeeds(),N=CW*CH,seen=ormSeen();PIX=new Int8Array(N);CNZ=new Uint8Array(N);const LM=landMask();
- for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x,n=(fb(x/90,y/90)-.5)*70;CNZ[i]=(fb(x/22,y/22)*255)|0;const isl=LM[i]===2;if(!LM[i]||(isl&&!seen)){PIX[i]=-1;continue;}let b=-1,bd=1e12;for(let k=0;k<S.length;k++){if(!!S[k].isl!==isl)continue;const dx=x-S[k].x+n,dy=y-S[k].y-n*.6,d=dx*dx+dy*dy;if(d<bd){bd=d;b=k;}}PIX[i]=b;CNZ[i]=(fb(x/22,y/22)*255)|0;}
+ for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x,n=(fb(x/90,y/90)-.5)*70;CNZ[i]=(fb(x/22,y/22)*255)|0;const isl=LM[i]===2;if(!LM[i]||(isl&&!seen)){PIX[i]=-1;continue;}let b=-1,bd=1e12;for(let k=0;k<S.length;k++){if(!!S[k].isl!==isl||PROVK==='c'&&x>642&&y>346&&y<430&&S[k].k==='p')continue;const dx=x-S[k].x+n,dy=y-S[k].y-n*.6,d=dx*dx+dy*dy;if(d<bd){bd=d;b=k;}}PIX[i]=b;CNZ[i]=(fb(x/22,y/22)*255)|0;}
  const realm=k=>k<0?'s'+k:S[k].k==='p'?'A':S[k].k;
  const cham=(same)=>{const D=new Uint8Array(N).fill(30);for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x;if((x<CW-1&&!same(PIX[i],PIX[i+1]))||(y<CH-1&&!same(PIX[i],PIX[i+CW]))||(x>0&&!same(PIX[i],PIX[i-1]))||(y>0&&!same(PIX[i],PIX[i-CW])))D[i]=0;}
   for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x;let v=D[i];if(x>0)v=Math.min(v,D[i-1]+1);if(y>0)v=Math.min(v,D[i-CW]+1);D[i]=v;}
@@ -1532,7 +1621,7 @@ function cBuild(){const S=cSeeds(),N=CW*CH,seen=ormSeen();PIX=new Int8Array(N);C
  CADJ=PROV.map(()=>new Set());const CNT={};for(let y=0;y<CH-2;y++)for(let x=0;x<CW-2;x++){const a=PIX[y*CW+x];if(a<0||a>=PROV.length)continue;for(const b of [PIX[y*CW+x+1],PIX[(y+1)*CW+x]]){if(b>=0&&a!==b&&b<PROV.length){const key=a<b?a+'_'+b:b+'_'+a;CNT[key]=(CNT[key]||0)+1;}}}
  for(const [key,n] of Object.entries(CNT)){if(n<5)continue;const [a,b]=key.split('_').map(Number);CADJ[a].add(b);CADJ[b].add(a);}
  if(seen)for(const [a,b] of SEALINK){if(PI[a]!=null&&PI[b]!=null){CADJ[PI[a]].add(PI[b]);CADJ[PI[b]].add(PI[a]);}}
- CBASE=S;SPOTS={};OBS=null;}
+ CBASE=S;SPOTS={};OBS=null;fogMake();}
 function hexRgb(h){const n=parseInt(h.slice(1),16);return [n>>16,(n>>8)&255,n&255];}
 // ================= CAMPAIGN MAP LOOK (build 92) =================
 // The land, the figures and their colour masks live in MAPART (made in Blender, all our own work).
@@ -1596,7 +1685,7 @@ function armyFlag(g,o,x,y,T,flip){const c=MCOL[o]||'#888888',sy=(OWN[o]||{}).sym
 function cityFlag(g,o,x,y,T,s){const c=MCOL[o];if(!c)return;const sy=(OWN[o]||{}).sym,H=40;g.save();g.translate(x,y);g.scale(s,s);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#1b120c';g.lineWidth=3.6;g.beginPath();g.moveTo(0,6);g.lineTo(0,-H);g.stroke();g.strokeStyle='#b07a3c';g.lineWidth=1.9;g.stroke();g.fillStyle='#ffd75a';g.strokeStyle='#1b120c';g.lineWidth=1;g.beginPath();g.arc(0,-H-2.5,3,0,7);g.fill();g.stroke();
  const w=flagCloth(g,c,34,23,1-H,T,x,false);if(sy)drawSym(g,sy,17,12.5-H+w,1.5,'#fff8e2');g.restore();}
 // where an army camps: open ground of its region, clear of castles, flags, names and other camps
-const tScale=()=>CS.part===2?.8:1;
+const tScale=()=>CS.part===2?.8:cty()?.62:1;
 function campSpot(p,i){const key=p.id+'_'+i;if(SPOTS[key])return SPOTS[key];if(!OBS){OBS=[];const V=PROV.filter(q=>!q.isl||ormSeen()),z=tScale();
   for(const q of V){const R=(q.walls?1.28:1)*z,f=(q.walls?1.02:.86)*(z<1?.84:1),ft=q.y-(q.walls?46:35)*z,ly=q.y+(q.walls?37:28)*z+15,hw=q.n.length*4.2+3;OBS.push([q.x-42*R,q.y-40*R,q.x+42*R,q.y+26*R,1],[q.x-4,ft-44*f,q.x+36*f,ft-4,3],[q.x-hw,ly-14,q.x+hw,ly+5,2.6]);}
   for(const q of V)campSpot(q,0);if(SPOTS[key])return SPOTS[key];}
@@ -1627,13 +1716,16 @@ function cWalk(a,to){return new Promise(res=>{const p0=PROV[PI[a.prov]],p1=PROV[
 function cProvAt(mx,my){if(!PIX)return -1;const x=mx|0,y=my|0;if(x<0||y<0||x>=CW||y>=CH)return -1;const k=PIX[y*CW+x];return k<PROV.length?k:-1;}
 // ---- state ----
 function U(t,n){return {t,n:n==null?UT[t][2]:n};}
-function cNew(){CS={turn:1,silver:900,grain:700,bs:{osric:900,bran:450,varen:450},prov:{},armies:[],gw:{terfein:50,odei:60,trevelle:80,yova:60,vaskar:55},bros:{osric:'free',bran:'free',varen:'free'},fate:{},trev:0,nid:1,dread:0,honour:0};
- PROV.forEach(p=>CS.prov[p.id]=p.o);
+function cNew(){CS={turn:1,silver:900,grain:700,bs:{osric:900,bran:450,varen:450},prov:{},armies:[],gw:{terfein:50,odei:60,trevelle:80,yova:60,vaskar:55},bros:{osric:'free',bran:'free',varen:'free'},fate:{},trev:0,nid:1,dread:0,honour:0,cty:1,lords:{}};provSet('c');
+ PROV.forEach(p=>{CS.prov[p.id]=p.o;CS.lords[p.id]={s:p.o,t:1};});
  const A=(o,pr,name,list)=>CS.armies.push({id:CS.nid++,o,prov:pr,name,u:list,mv:false});
  A('caelan','calder',"Caelan's army",[U("General's guard"),U('Spearmen',14),U('Swordsmen',10),U('Archers'),U('Light cavalry',5)]);
- A('bran','horsemarch',"Bran's host",[U("General's guard"),U('Light cavalry'),U('Light cavalry'),U('Heavy cavalry'),U('Swordsmen'),U('Light cavalry')]);
- A('varen','northwatch',"Varen's host",[U("General's guard"),U('Spearmen'),U('Crossbowmen'),U('Swordsmen'),U('Archers')]);
- A('osric','aurenhall',"Osric's host",[U("General's guard"),U('Spearmen'),U('Spearmen'),U('Swordsmen'),U('Spearmen'),U('Archers'),U('Archers'),U('Heavy cavalry')]);}
+ // every army is a small retinue of trained men and a levy of farmers
+ A('bran','horsemarch',"Bran's host",[U("General's guard"),U('Heavy cavalry'),U('Light cavalry'),U('Militia'),U('Peasants'),U('Peasants')]);
+ A('varen','northwatch',"Varen's host",[U("General's guard"),U('Spearmen'),U('Crossbowmen'),U('Militia'),U('Militia')]);
+ A('osric','aurenhall',"Osric's host",[U("General's guard"),U('Swordsmen'),U('Heavy cavalry'),U('Spearmen'),U('Archers'),U('Militia'),U('Militia'),U('Peasants'),U('Peasants')]);
+ {const a=mkArmy('caelan','ashby','Men of Ashby',[['Peasants'],['Peasants']]);a.u.forEach(x=>x.ld='ashby');}
+ for(const k of ['oxmoor','redford','highpass','chapelford','kingsfield','goldmere','millbrook'])garrison0(k,PROV[PI[k]].o,LORDT[k].men.map(t=>[t]));}
 let MEMSAVE=null,STORE_OK=(()=>{try{const k='tbt_t';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok;}catch(e){return false;}})(),SAVEWARN=false;
 function cSaveStr(){const b=BJ,m=b&&b.mine.u,f=b&&b.foe.u;if(b){b.mine.u=m.filter(x=>!b.r.has(x));b.foe.u=f.filter(x=>!b.e.has(x));}
  const s=JSON.stringify(CS,(k,v)=>k==='_x'||k==='_y'||k==='anim'||(b&&k==='ban')?undefined:v);if(b){b.mine.u=m;b.foe.u=f;}return s;}
@@ -1665,8 +1757,8 @@ function seasonName(t){return SEASON[(t-1)%4]+', Year '+(((t-1)/4|0)+1);}
 let CV={s:1,ox:0,oy:0,fit:true},CRAF=0,CPTR=new Map(),CPINCH=null,CMOVED=false;
 function cShow(){$('camp').style.display='block';cResize();CV.fit=true;cFit();cPanel();if(!CRAF)cLoop();}
 function cResize(){const cv=$('cmap'),d=Math.min(2,window.devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';}
-function cFit(){const top=44,W=innerWidth,H=innerHeight-top,p2=CS&&CS.part===2,bx=PROV.filter(q=>['caelan','osric','bran','varen'].includes(q.o)),X0=p2?0:Math.min(...bx.map(q=>q.x))-110,Y0=p2?0:Math.min(...bx.map(q=>q.y))-95,VW2=p2?CW:Math.max(...bx.map(q=>q.x))+130-X0,VH2=p2?CH:Math.max(...bx.map(q=>q.y))+75-Y0;const s=Math.min(H/VH2,W/VW2)*(p2?.97:1);CV.s=s;CV.ox=(W-VW2*s)/2-X0*s;CV.oy=top+(H-VH2*s)/2-Y0*s;}
-function cClamp(){const W=innerWidth,H=innerHeight;CV.s=Math.max(Math.min(W/CW,H/CH),Math.min(5,CV.s));CV.ox=Math.min(W*.5,Math.max(W*.5-CW*CV.s,CV.ox));CV.oy=Math.min(H*.5,Math.max(H*.5-CH*CV.s,CV.oy));}
+function cFit(){if(cty()){Object.assign(CV,ctyView());return;}const top=44,W=innerWidth,H=innerHeight-top,p2=CS&&CS.part===2,bx=PROV.filter(q=>['caelan','osric','bran','varen'].includes(q.o)),X0=p2?0:Math.min(...bx.map(q=>q.x))-110,Y0=p2?0:Math.min(...bx.map(q=>q.y))-95,VW2=p2?CW:Math.max(...bx.map(q=>q.x))+130-X0,VH2=p2?CH:Math.max(...bx.map(q=>q.y))+75-Y0;const s=Math.min(H/VH2,W/VW2)*(p2?.97:1);CV.s=s;CV.ox=(W-VW2*s)/2-X0*s;CV.oy=top+(H-VH2*s)/2-Y0*s;}
+function cClamp(){const W=innerWidth,H=innerHeight;if(cty()){CV.s=Math.max(ctyView().s*.96,Math.min(5,CV.s));CV.ox=Math.min(W*.5-315*CV.s,Math.max(W*.5-660*CV.s,CV.ox));CV.oy=Math.min(H*.5-240*CV.s,Math.max(H*.5-590*CV.s,CV.oy));return;}CV.s=Math.max(Math.min(W/CW,H/CH),Math.min(5,CV.s));CV.ox=Math.min(W*.5,Math.max(W*.5-CW*CV.s,CV.ox));CV.oy=Math.min(H*.5,Math.max(H*.5-CH*CV.s,CV.oy));}
 function cTo(sx,sy){return [(sx-CV.ox)/CV.s,(sy-CV.oy)/CV.s];}
 function cLoop(){CRAF=requestAnimationFrame(cLoop);if($('camp').style.display!=='block'){cancelAnimationFrame(CRAF);CRAF=0;return;}cDraw(performance.now()/1000);}
 function cArmyPos(a){const list=CS.armies.filter(z=>z.prov===a.prov&&!z.anim),i=list.indexOf(a),p=PROV[PI[a.prov]];return [p.x-24+i*48-(list.length-1)*0,p.y-40];}
@@ -1684,18 +1776,19 @@ function cLife(g,T){
  for(let k=0;k<5;k++){const x=((T*10+k*330)%(CW+500))-250,y=60+k*190;g.fillStyle='rgba(10,10,10,.05)';g.beginPath();g.ellipse(x+26,y+34,90,30,0,0,7);g.fill();g.fillStyle='rgba(240,235,220,.09)';g.beginPath();g.ellipse(x,y,84,28,0,0,7);g.ellipse(x+56,y+8,60,22,0,0,7);g.ellipse(x-40,y+10,44,18,0,0,7);g.fill();}
  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.6;for(let k=0;k<6;k++){const x=((T*26+k*260)%(CW+200))-100,y=120+k*130+Math.sin(T*1.3+k)*14,w=4+Math.sin(T*9+k)*2.2;g.beginPath();g.moveTo(x-6,y-w);g.quadraticCurveTo(x-3,y-1,x,y);g.quadraticCurveTo(x+3,y-1,x+6,y-w);g.stroke();}}
 function cDraw(T){if(!CS)return;if(!CIMG)cRender();T=T||performance.now()/1000;const cv=$('cmap'),g=cv.getContext('2d'),d=cv.width/innerWidth;
- g.setTransform(d,0,0,d,0,0);const bg=g.createLinearGradient(0,0,0,innerHeight);bg.addColorStop(0,'#1187b8');bg.addColorStop(1,'#0a4f86');g.fillStyle=bg;g.fillRect(0,0,innerWidth,innerHeight);
+ g.setTransform(d,0,0,d,0,0);const bg=g.createLinearGradient(0,0,0,innerHeight);bg.addColorStop(0,'#1187b8');bg.addColorStop(1,'#0a4f86');g.fillStyle=cty()?'#0f0e11':bg;g.fillRect(0,0,innerWidth,innerHeight);
  g.save();g.translate(CV.ox,CV.oy);g.scale(CV.s,CV.s);
  // living sea: glints, ships, gulls
  {g.strokeStyle='rgba(235,252,255,.5)';g.lineWidth=1.6;g.lineCap='round';for(let k=0;k<46;k++){const x=((k*197.3+T*9)%(CW+300))-150,y=((k*113.7)%(CH+200))-100+Math.sin(T*.8+k)*4;const xi=x|0,yi=y|0;if(xi>=0&&yi>=0&&xi<CW&&yi<CH&&PIX&&PIX[yi*CW+xi]!==-1)continue;g.globalAlpha=.35+.35*Math.sin(T*1.7+k*2.1);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+9,y-5,x+18,y);g.stroke();}g.globalAlpha=1;}
- g.imageSmoothingQuality=LOWMEM?'low':'medium';g.drawImage(CIMG,0,0,CW,CH);FIGT=2;const NAMES=[],CFL=[],BADGE=[];cLife(g,T);
+ g.imageSmoothingQuality=LOWMEM?'low':'medium';g.drawImage(CIMG,0,0,CW,CH);FIGT=2;const NAMES=[],CFL=[],BADGE=[];cLife(g,T);if(cty()&&FOGC){g.imageSmoothingEnabled=true;g.drawImage(FOGC,0,0,CW,CH);}
  {g.textAlign='center';if(ormSeen()){g.font="700 24px Cinzel,Georgia,serif";g.lineWidth=5;g.strokeStyle='rgba(15,10,6,.75)';g.strokeText('ORMANA',1090,255);g.fillStyle='#f0e2bf';g.fillText('ORMANA',1090,255);
   g.strokeStyle='rgba(225,205,160,.55)';g.lineWidth=2.5;g.setLineDash([4,10]);for(const [a,b] of SEALINK){const A=PROV[PI[a]],B=PROV[PI[b]];if(A&&B){g.beginPath();g.moveTo(A.x,A.y);g.lineTo(B.x,B.y);g.stroke();}}g.setLineDash([]);}
-  g.font="italic 17px 'EB Garamond',Georgia,serif";g.fillStyle='rgba(200,220,220,.6)';g.fillText('The Western Sea',660,130);g.fillText('The Inner Sea',95,290);g.fillText('The Frozen Sea',1270,700);}
+  g.font="italic 17px 'EB Garamond',Georgia,serif";g.fillStyle='rgba(200,220,220,.6)';if(!cty())g.fillText('The Western Sea',660,130);g.fillText('The Inner Sea',95,290);g.fillText('The Frozen Sea',1270,700);}
  // drifting cloud shadows
  
  g.textAlign='center';g.font="700 26px Cinzel,Georgia,serif";g.lineWidth=5;
- if(CS.part!==2)for(const [k,v] of Object.entries(NB)){const s=v.seeds[Math.floor(v.seeds.length/2)],y=s[1]+(s[1]<140?44:s[1]>700?-14:0);g.strokeStyle='rgba(15,10,6,.7)';g.strokeText(v.n.toUpperCase(),s[0],y);g.fillStyle='#f0e2bf';g.fillText(v.n.toUpperCase(),s[0],y);cityFlag(g,k,s[0],y-26,T,1.15);}
+ if(cty()){g.font="600 19px Cinzel,Georgia,serif";for(const [n,x,y] of [['TREVELLE',262,556],['YOVA',352,262],['ODEI',566,606],['TERFEIN',722,372]]){g.strokeStyle='rgba(10,8,6,.6)';g.strokeText(n,x,y);g.fillStyle='rgba(222,208,176,.62)';g.fillText(n,x,y);}}
+ else if(CS.part!==2)for(const [k,v] of Object.entries(NB)){const s=v.seeds[Math.floor(v.seeds.length/2)],y=s[1]+(s[1]<140?44:s[1]>700?-14:0);g.strokeStyle='rgba(15,10,6,.7)';g.strokeText(v.n.toUpperCase(),s[0],y);g.fillStyle='#f0e2bf';g.fillText(v.n.toUpperCase(),s[0],y);cityFlag(g,k,s[0],y-26,T,1.15);}
  const sa=CSEL&&CS.armies.find(a=>a.id===CSEL);
  // towns: 3D fortified towns, castle for the capital
  for(const p of PROV){if(p.isl&&!ormSeen())continue;const o=CS.prov[p.id],im=MIMG.town[(p.walls?'capital':'town')+'_'+o],w=(p.walls?118:92)*tScale();let h=w*.8;
@@ -1705,7 +1798,7 @@ function cDraw(T){if(!CS)return;if(!CIMG)cRender();T=T||performance.now()/1000;c
   if(im){h=w*im.height/im.width;if(sk){g.save();g.filter='brightness(.42) sepia(.35) saturate(.5)';}g.drawImage(im,p.x-w/2,p.y-h*.62,w,h);if(sk)g.restore();}
   if(sk){for(let k=0;k<5;k++){const ph=((T*.22+k*.21+p.x*.001)%1),sx=p.x-w*.28+k*w*.14+Math.sin(T*.9+k)*5,sy=p.y-h*.2-ph*70,rr=7+ph*22;g.fillStyle='rgba(40,36,34,'+(.5*(1-ph)).toFixed(3)+')';g.beginPath();g.arc(sx,sy,rr,0,7);g.fill();}
    for(let k=0;k<4;k++){const fl=.6+.4*Math.sin(T*7+k*2.1);g.fillStyle='rgba(255,'+(110+((k*37)%60))+',30,'+(.55*fl).toFixed(3)+')';g.beginPath();g.arc(p.x-w*.2+k*w*.13,p.y-h*.05+(k%2)*6,2.2+fl*1.6,0,7);g.fill();}}
-  const ly=p.y+h*.38+15;NAMES.push([p.n,p.x,ly,0]);CFL.push([o,p.x+(CS.part===2&&FOFF[p.id]?FOFF[p.id][0]:0),(CS.part===2&&FOFF[p.id]?FOFF[p.id][1]:0)+p.y-h*(p.walls?.50:.46),(p.walls?1.02:.86)*(CS.part===2?.84:1)]);
+  const ly=p.y+h*.38+15;NAMES.push([p.n,p.x,ly,0]);CFL.push([o,p.x+(CS.part===2&&FOFF[p.id]?FOFF[p.id][0]:0),(CS.part===2&&FOFF[p.id]?FOFF[p.id][1]:0)+p.y-h*(p.walls?.50:.46),(p.walls?1.02:.86)*(cty()?.72:tScale()<1?.84:1)]);
   if(sk&&!(CS.sg&&CS.sg[p.id])){const n=CS.sacked[p.id]-CS.turn,L='Sacked · recovers in '+n+' season'+(n===1?'':'s');NAMES.push([L,p.x,ly+15,'#e8b070']);}
   if(CS.sg&&CS.sg[p.id]){const n=sgLeft(p.id),L='Besieged · '+(n<1?'starving':'food for '+n+' season'+(n===1?'':'s'));NAMES.push([L,p.x,ly+15,'#ff7b6e']);}}
  // armies: 3D figures standing beside the town
@@ -1722,7 +1815,7 @@ BADGE.push(a);}
   if(a.o==='caelan'&&a.mv&&!a.anim){g.fillStyle='rgba(20,14,8,.8)';g.beginPath();g.arc(x+27,y+22,8,0,7);g.fill();g.fillStyle='#fff';g.font='800 11px system-ui';g.fillText('z',x+27,y+25.5);}}
  if(sa&&sa.o==='caelan'&&!sa.mv&&!sa.anim)moveMarks(g,sa,T);
  for(const f of CFL)cityFlag(g,f[0],f[1],f[2],T,f[3]);
- g.textAlign='center';g.lineWidth=4.5;g.lineJoin='round';for(const n of NAMES){g.font=n[3]?'800 12px system-ui,sans-serif':"600 16px 'EB Garamond',Georgia,serif";g.strokeStyle='rgba(15,10,6,.85)';g.strokeText(n[0],n[1],n[2]);g.fillStyle=n[3]||'#f3e6c4';g.fillText(n[0],n[1],n[2]);}
+ g.textAlign='center';g.lineWidth=4.5;g.lineJoin='round';for(const n of NAMES){g.font=n[3]?'800 12px system-ui,sans-serif':cty()?"700 18px 'EB Garamond',Georgia,serif":"600 16px 'EB Garamond',Georgia,serif";g.strokeStyle='rgba(15,10,6,.85)';g.strokeText(n[0],n[1],n[2]);g.fillStyle=n[3]||'#f3e6c4';g.fillText(n[0],n[1],n[2]);}
  g.restore();}
 function cPanel(){try{kbBtn();}catch(e){}$('cseason').textContent=seasonName(CS.turn)+' · '+kTitle()+(CS.part===2&&CS.p2&&CS.p2.orm===1?' · '+ormStatus():'');$('chon').textContent=hon();$('csil').textContent=CS.silver|0;$('cgr').textContent=CS.grain|0;$('cdr').textContent=CS.dread|0;
  const a=CSEL&&CS.armies.find(x=>x.id===CSEL),P=$('cpan');if(!a){P.style.display='none';return;}P.style.display='flex';
@@ -1782,18 +1875,18 @@ async function cMove(a,pid){{const SB=shutIn(a);if(SB&&SB.prov!==pid){await shut
   if(isNation(ko)&&!CS.p2.war[ko]&&!(await p2Declare(ko)))return;await lentReturn();if(!CS.armies.includes(a))return;}
  const SB0=shutIn(a),byS=(x,y)=>(y===SB0)-(x===SB0);let foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)).sort(byS);CSEL=a.id;
  if(foe.length){const f=foe[0],P=PROV[PI[pid]],th=power(a)+cNearby(pid,a,f.o).filter(z=>!z.mv).reduce((q,z)=>q+power(z),0);
-  const w=!inOwnWalls(f)&&f.o!=='ormana'&&power(f)<power(a)*.6&&wallsNear(f,f.o).filter(q=>q.id!==a.prov)[0];
+  const w=!f.ld&&!inOwnWalls(f)&&f.o!=='ormana'&&power(f)<power(a)*.6&&wallsNear(f,f.o).filter(q=>q.id!==a.prov)[0];
   if(w){await cDlg(f.name+' falls back',f.name+' will not meet you in the open field. It falls back behind the walls of '+w.n+'.',[['Continue','ok','pri']]);CBUSY=true;await sgJoin(f,w.id);CBUSY=false;if(CS.sg)for(const q in CS.sg)if(CS.sg[q].a===f.id){delete CS.sg[q];cToast('The siege of '+PROV[PI[q]].n+' is lifted.');}cRender();}
   else if(Math.random()<surrOdds(f,th)){a.mv=true;await armySurr(f,'As your army comes over the hill, '+f.name+' sees it cannot win. A rider comes out under a white cloth.',a);}
   foe=CS.armies.filter(x=>x.prov===pid&&x.o!=='caelan'&&!isPasser(x)).sort(byS);}
  if(foe.length){const f=foe[0],r=power(a)/(power(a)+power(f));
   const near=cNearby(pid,a,f.o).filter(z=>!z.mv),efar=cFoeNear(pid,f),ep=power(f)+efar.reduce((q,z)=>q+power(z),0),tot=armyMen(a)+near.reduce((q,z)=>q+armyMen(z),0),r2=(power(a)+near.reduce((q,z)=>q+power(z),0));const rr=r2/(r2+ep);
-  const r1=power(a)/(power(a)+ep),v=await cDlg('Attack '+f.name+'?','Your '+armyMen(a)+' men against '+armyMen(f)+'.'+(efar.length?' <b style="color:#ff8a6e">Enemy reinforcements will join them: '+efar.map(z=>z.name+(z.o!==f.o?' ('+OWN[z.o].n+')':'')+', '+armyMen(z)+' men').join('; ')+'.</b>':'')+' Odds: '+(r1>.6?'in your favour':r1>.45?'even':'against you')+'.'+(near.length?' With all reinforcements: '+tot+' men, odds '+(rr>.6?'in your favour':rr>.45?'even':'against you')+'.':'')+(PROV[PI[pid]].walls?CS.prov[pid]!==f.o?' Their army holds the walls of '+PROV[PI[pid]].n+'.':' Their army is behind the walls of '+PROV[PI[pid]].n+'. <b>Storm</b> the walls now, or <b>besiege</b> the city and starve them out: its granary holds about '+sgLeft(pid)+' season'+(sgLeft(pid)===1?'':'s')+' of food for the men inside.':'')+cRfHtml(near,true),[[PROV[PI[pid]].walls?'Storm the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],...(PROV[PI[pid]].walls&&CS.prov[pid]===f.o?[[isBesieged(pid)?'Keep up the siege':'Besiege (starve them out)','siege']]:[]),['Cancel','no']]);
-  if(v==='no')return;
+  const r1=power(a)/(power(a)+ep),v=await cDlg('Attack '+f.name+'?','Your '+armyMen(a)+' men against '+armyMen(f)+'.'+(efar.length?' <b style="color:#ff8a6e">Enemy reinforcements will join them: '+efar.map(z=>z.name+(z.o!==f.o?' ('+OWN[z.o].n+')':'')+', '+armyMen(z)+' men').join('; ')+'.</b>':'')+' Odds: '+(r1>.6?'in your favour':r1>.45?'even':'against you')+'.'+(near.length?' With all reinforcements: '+tot+' men, odds '+(rr>.6?'in your favour':rr>.45?'even':'against you')+'.':'')+(PROV[PI[pid]].walls?CS.prov[pid]!==f.o?' Their army holds the walls of '+PROV[PI[pid]].n+'.':' Their army is behind the walls of '+PROV[PI[pid]].n+'. <b>Storm</b> the walls now, or <b>besiege</b> the city and starve them out: its granary holds about '+sgLeft(pid)+' season'+(sgLeft(pid)===1?'':'s')+' of food for the men inside.':'')+cRfHtml(near,true),[[PROV[PI[pid]].walls?'Storm the walls':'Fight the battle','fight','pri'],['Auto-resolve','auto'],...(PROV[PI[pid]].walls&&CS.prov[pid]===f.o?[[isBesieged(pid)?'Keep up the siege':'Besiege (starve them out)','siege']]:[]),...(cty()&&f.ld&&LORDT[pid]&&foe.every(z=>z.ld)?[['Send a rider to '+lordN(pid),'talk']]:[]),['Cancel','no']]);
+  if(v==='no')return;if(v==='talk'){await lordTalk(pid);return;}
   if(v==='siege'){a.mv=true;CS.sg=CS.sg||{};if(!isBesieged(pid)){cityGr(pid);CS.sg[pid]={a:a.id,h:0};}else CS.sg[pid].a=a.id;cRender();cToast('You lay siege to '+PROV[PI[pid]].n+'. Keep this army next to the city.');cSave();cPanel();return;}const rf=near.length?cRfPick():[];a.mv=true;rf.forEach(z=>z.mv=true);await cBattle(a,f,pid,v==='auto',true,rf);}
  else{CBUSY=true;a.mv=true;await cWalk(a,pid);CBUSY=false;const o=CS.prov[pid];if(o!=='caelan'&&!cede(pid,o)){CS.prov[pid]='caelan';cRender();cToast(PROV[PI[pid]].n+' is yours.');cCheckBros();SACKQ.push([pid,o]);await sackFlush();}
   const mate=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===pid);if(mate)cMergeInto(a,mate);}
- await broFallQ();await plgNow();cPanel();cSave();cCheckEnd();}
+ await broFallQ();await lordsNow();await plgNow();cPanel();cSave();cCheckEnd();}
 function cToast(t){toast(t);}
 // ---- battles ----
 function isPasser(z){return isAllyArmy(z)&&CS.prov[z.prov]!==z.o;}
@@ -1806,7 +1899,7 @@ function isAllyArmy(z){return !!(CS.part===2&&CS.p2&&(sworn(z.o)||CS.p2.ally&&CS
 // only a sworn ally fights your other wars; everyone else joins you against Ormana alone
 function helpsVs(z,foe){return isAllyArmy(z)&&(foe==='ormana'||sworn(z.o));}
 function foeSide(a,b){if(a===b)return true;if(CS.part!==2||!CS.p2)return false;const P=CS.p2;if(isNation(a)&&isNation(b))return !!(P.coal&&P.war[a]&&P.war[b]);return false;}
-function cFoeNear(pid,foe){return CS.armies.filter(z=>z!==foe&&z.o!=='caelan'&&!isAllyArmy(z)&&!z.anim&&z.u.length&&foeSide(z.o,foe.o)&&!(shutIn(z)&&z.prov!==pid&&shutIn(z).prov!==pid)&&(z.prov===pid||CADJ[PI[pid]].has(PI[z.prov]))).slice(0,2);}
+function cFoeNear(pid,foe){return CS.armies.filter(z=>z!==foe&&z.o!=='caelan'&&!isAllyArmy(z)&&!z.anim&&z.u.length&&foeSide(z.o,foe.o)&&!((z.ld||foe.ld&&cty())&&z.prov!==pid)&&!(shutIn(z)&&z.prov!==pid&&shutIn(z).prov!==pid)&&(z.prov===pid||CADJ[PI[pid]].has(PI[z.prov]))).slice(0,2);}
 function cNearby(pid,main,foe){return CS.armies.filter(z=>z!==main&&(z.o==='caelan'||helpsVs(z,foe))&&!z.anim&&!(shutIn(z)&&z.prov!==pid&&shutIn(z).prov!==pid)&&(z.prov!==pid&&CADJ[PI[pid]].has(PI[z.prov])||z.prov===pid)&&z.u.length);}
 // the rest of Arden's men leave a lost province with the beaten army; with nowhere to go they scatter
 function leaveWith(pid,to,skip){let lost=false;for(const z of CS.armies.slice()){if(z.o!=='caelan'||z.prov!==pid||z===skip)continue;const q=to||[...CADJ[PI[pid]]].map(j=>PROV[j].id).find(q=>(CS.prov[q]==='caelan'||guest(CS.prov[q]))&&!CS.armies.some(y=>y.prov===q&&y.o!=='caelan'));if(q){z.prov=q;z._x=null;cToast(z.name+' falls back to '+PROV[PI[q]].n+'.');}else{CS.armies=CS.armies.filter(y=>y!==z);cToast(z.name+' has nowhere to go and scatters.');if(z.u.some(x=>x.t==="General's guard"&&x.n>0))lost=true;}}return lost;}
@@ -1828,26 +1921,28 @@ function parleyLines(){const killed=['osric','bran','varen'].some(o=>CS.bros[o]=
 async function cBattle(att,def,pid,auto,playerAtt,rf){const foe=att.o==='caelan'?def:att;CS.fought=CS.fought||{};CS.fought[foe.o]=1;
  if(CS.part===2&&CS.p2&&!CS.p2.parley&&foe.o==='ormana'&&foe.u.some(x=>x.t==="General's guard"&&x.n>0)){CS.p2.parley=1;cSave();await sceneHere(parleyLines());}
  if(isFinalSiege(att,def,pid)){const w=await finalSiege(att,def,pid,auto,rf);return w;}
- const w=await cBattle0(att,def,pid,auto,playerAtt,rf);try{await afterBattle(w,foe);}catch(e){errLog('after battle: '+e);}return w;}
+ const w=await cBattle0(att,def,pid,auto,playerAtt,rf);try{await afterBattle(w,foe);}catch(e){errLog('after battle: '+e);}await lordsNow();return w;}
 function cBattle0(att,def,pid,auto,playerAtt,rf){return new Promise(res=>{const P=PROV[PI[pid]];
  const mine=att.o==='caelan'?att:def,foe=att.o==='caelan'?def:att;rf=(rf||[]).filter(z=>z!==mine&&CS.armies.includes(z));
- const BG0={};['bran','varen'].forEach(o=>BG0[o]=CS.bros[o]==='free'&&CS.armies.some(z=>z.o===o&&z.u.some(x=>x.t==="General's guard"&&x.n>0)));const hadGen=mine.u.some(x=>x.t==="General's guard"&&x.n>0);
+ const BG0={};const hadF=foe.u.some(x=>x.t==="General's guard"&&x.n>0);['bran','varen'].forEach(o=>BG0[o]=CS.bros[o]==='free'&&CS.armies.some(z=>z.o===o&&z.u.some(x=>x.t==="General's guard"&&x.n>0)));const hadGen=mine.u.some(x=>x.t==="General's guard"&&x.n>0);
  const rset=new Set();rf.forEach(z=>z.u.forEach(x=>{rset.add(x);if(z.o!==mine.o)x.ban=z.o;}));if(rf.length){mine.u=mine.u.concat(...rf.map(z=>z.u));cToast(rf.length+(rf.length>1?' armies march':' army marches')+' to reinforce.');}
  const ef=cFoeNear(pid,foe),eset=new Set();ef.forEach(z=>z.u.forEach(x=>{eset.add(x);if(z.o!==foe.o)x.ban=z.o;}));if(ef.length){foe.u=foe.u.concat(...ef.map(z=>z.u));setTimeout(()=>cToast(ef.map(z=>z.name).join(' and ')+(ef.length>1?' march':' marches')+' to aid '+foe.name+'.'),900);}
  BJ={mine,foe,r:rset,e:eset};
  const st0=armyMen(mine),st1=armyMen(foe);
  const split=()=>{BJ=null;if(rf.length){mine.u=mine.u.filter(x=>!rset.has(x));rf.forEach(z=>{z.u=z.u.filter(x=>x.n>0);z.u.forEach(x=>delete x.ban);});rf.length=0;}if(ef.length){foe.u=foe.u.filter(x=>!eset.has(x));ef.forEach(z=>{z.u=z.u.filter(x=>x.n>0);z.u.forEach(x=>delete x.ban);});ef.length=0;}};
  const finish=(win,lostGen,pm,pf)=>{CB=null;pm=pm||0;pf=pf||0;const l0=Math.max(0,st0-armyMen(mine)),l1=Math.max(0,st1-armyMen(foe));pf=Math.min(pf,l0);pm=Math.min(pm,l1);split();const tally=warAdd(win,l0,l1,pm,pf,foe);achBattle(win,st0,st1,l0);try{stBattle(win,foe,P.n,st0+st1,l1,DF,!!(P.walls&&foe===def),auto);}catch(e){}{const fin=foe.o==='ormana'&&foe.u.some(x=>x.t==="General's guard");renownBattle(win,fin?10:(P.walls||P.seat||lostGen)?6:3);}const loser=win?foe:mine,winner=win?mine:foe;
-  let fell=null,kingLost=false;if(lostGen&&foe.o!=='caelan'&&CS.bros[foe.o]==='free'){if(foe.o==='osric'){CS.bros.osric='captured';CS.armies=CS.armies.filter(z=>z!==foe);cToast('Osric’s champion is down, and Osric is taken alive!');}else{CS.bros[foe.o]='dead';fell=foe.o;foe.u=foe.u.filter(x=>x.t!=="General's guard");}}
+  let fell=null,kingLost=false,slip=null;if(auto&&!hadF)lostGen=false;if(win&&hadF&&foe.o!=='caelan'&&(slip=broSlip(foe.o,pid))){lostGen=false;broGuard(foe);}
+  if(lostGen&&foe.o!=='caelan'&&CS.bros[foe.o]==='free'){if(foe.o==='osric'){CS.bros.osric='captured';CS.armies=CS.armies.filter(z=>z!==foe);cToast('Osric’s champion is down, and Osric is taken alive!');}else{CS.bros[foe.o]='dead';fell=foe.o;foe.u=foe.u.filter(x=>x.t!=="General's guard");}}
   // Bran or Varen whose own guard was wiped out (even when he only came to reinforce) dies on the field
-  for(const o of ['bran','varen'])if(o!==fell&&BG0[o]&&CS.bros[o]==='free'&&!CS.armies.some(z=>z.o===o&&z.u.some(x=>x.t==="General's guard"&&x.n>0)))broTake(o);
+  for(const o of ['bran','varen'])if(o!==fell&&BG0[o]&&CS.bros[o]==='free'&&!CS.armies.some(z=>z.o===o&&z.u.some(x=>x.t==="General's guard"&&x.n>0))){const to=broSlip(o,pid);if(to){const h=hostOf(o);if(h)broGuard(h);else mkArmy(o,to,OWN[o].n+'’s last men',[["General's guard",3]]);cToast(OWN[o].n+' gets away with a handful of men.');}else broTake(o);}
   loser.u=loser.u.filter(x=>x.n>0);winner.u=winner.u.filter(x=>x.n>0);
   const back=[...CADJ[PI[loser.prov]]].map(j2=>PROV[j2].id).find(q=>(CS.prov[q]===loser.o||loser.o==='caelan'&&guest(CS.prov[q]))&&!CS.armies.some(z=>z.prov===q&&z.o!==loser.o));
-  if(loser.u.length&&loser===att&&loser.prov!==pid){/* beaten attacker falls back to where it came from */}
-  else if(loser.u.length&&back&&(loser.prov===pid||loser!==att)){loser.prov=back;}
-  else{CS.armies=CS.armies.filter(z=>z!==loser);if(loser.o!=='caelan'&&CS.bros[loser.o]==='free')broTake(loser.o);}
+  if(slip&&loser===foe&&(loser!==att||loser.prov===pid)){loser.prov=slip;loser._x=null;}
+  else if(loser.u.length&&loser===att&&loser.prov!==pid){/* beaten attacker falls back to where it came from */}
+  else if(loser.u.length&&back&&!loser.ld&&(loser.prov===pid||loser!==att)){loser.prov=back;}
+  else{CS.armies=CS.armies.filter(z=>z!==loser);if(loser.o!=='caelan'&&!loser.ld&&CS.bros[loser.o]==='free')broTake(loser.o);}
   // a second enemy army in the town leaves with the beaten one
-  if(win&&att===mine)for(const z of CS.armies.slice()){if(z===foe||z.o==='caelan'||z.prov!==pid||isPasser(z)||isAllyArmy(z)||isNation(z.o)&&!CS.p2.war[z.o])continue;const h=[...CADJ[PI[pid]]].map(j=>PROV[j].id).find(q=>CS.prov[q]===z.o&&!CS.armies.some(y=>y.prov===q&&y.o!==z.o));if(h){z.prov=h;z._x=null;}else{CS.armies=CS.armies.filter(y=>y!==z);if(CS.bros[z.o]==='free'&&z.u.some(x=>x.t==="General's guard"&&x.n>0))broTake(z.o);}cToast(h?z.name+' falls back to '+PROV[PI[h]].n+'.':z.name+' is cut off and scatters.');}
+  if(win&&att===mine)for(const z of CS.armies.slice()){if(z===foe||z.o==='caelan'||z.prov!==pid||isPasser(z)||isAllyArmy(z)||isNation(z.o)&&!CS.p2.war[z.o])continue;const h=[...CADJ[PI[pid]]].map(j=>PROV[j].id).find(q=>!z.ld&&CS.prov[q]===z.o&&!CS.armies.some(y=>y.prov===q&&y.o!==z.o));if(h){z.prov=h;z._x=null;}else{CS.armies=CS.armies.filter(y=>y!==z);if(CS.bros[z.o]==='free'&&z.u.some(x=>x.t==="General's guard"&&x.n>0))broTake(z.o);}cToast(h?z.name+' falls back to '+PROV[PI[h]].n+'.':z.name+' is cut off and scatters.');}
   if(win&&att===mine){mine.prov=pid;if(CS.prov[pid]!=='caelan'&&!guest(CS.prov[pid])&&!cede(pid,CS.prov[pid])){SACKQ.push([pid,CS.prov[pid]]);CS.prov[pid]='caelan';}}
   if(win)plgWon(foe.o);
   if(!win&&att===foe){kingLost=leaveWith(pid,null,null);foe.prov=pid;if(CS.prov[pid]==='caelan')lootBy(foe.o,pid);CS.prov[pid]=foe.o;for(const z of CS.armies.slice())if(z.prov===pid&&isNation(z.o)&&z.o!==foe.o){const h=[...CADJ[PI[pid]]].map(j=>PROV[j].id).find(q=>CS.prov[q]===z.o&&!CS.armies.some(y=>y.prov===q));if(h){z.prov=h;z._x=null;}else CS.armies=CS.armies.filter(y=>y!==z);}}
@@ -1855,7 +1950,7 @@ function cBattle0(att,def,pid,auto,playerAtt,rf){return new Promise(res=>{const 
   if(CS.sg)for(const q of Object.keys(CS.sg)){const s=CS.sg[q];if(s.a===loser.id||!CS.armies.some(z=>z.id===s.a)){delete CS.sg[q];cToast('The siege of '+PROV[PI[q]].n+' is lifted.');}}
   if(kingLost||hadGen&&!(CS.armies.includes(mine)&&mine.u.some(x=>x.t==="General's guard"&&x.n>0))){cRender();caelanDies('battle').then(()=>res(false));return;}
   cCheckBros();cRender();cSave();$('camp').style.display='block';cResize();if(!CRAF)cLoop();cPanel();
-  (fell?broFallen(fell):Promise.resolve()).then(()=>cDlg(win?'Victory':'Defeat',(win?(DF?'The walls of '+P.n+' held. ':'The field is yours. ')+(foe.u.length?(foe.q?foe.name:OWN[foe.o].n+(/s$/.test(OWN[foe.o].n)?'’':'’s')+' men')+' fall back.':''):'Your army is beaten'+(mine.u.length?' and falls back.':' and scattered.'))+'<br><br>'+tally,[['Continue','ok','pri']]).then(async()=>{await cPrisoners(mine,foe,pm,pf);if(win&&foe.o!=='ormana'&&foe.o!=='rebels'){CS.lastWin=CS.turn;CS.lastFoe=foe.o;}await broFallQ();await sackFlush();if(win&&foe.o==='rebels'&&!foe.q){addD(2);await sceneHere([{img:'ev_crushed',run:'ev_crushed',fx:['dust'],cam:[.5,.5,1.04,.5,.5,1.12],t:'The revolt is crushed',x:'The rebels kneel in the mud with their hands bound. Their pitchforks are piled in a heap and burned. Word of it will reach every village in Arden before the next tax is due.\n\nDread +2.',bg:'dirt',tint:'rgba(10,5,0,.4)'}]);}cRender();cPanel();cSave();cCheckEnd();res(win);}));};
+  (fell?broFallen(fell):Promise.resolve()).then(()=>cDlg(win?'Victory':'Defeat',(win?(DF?'The walls of '+P.n+' held. ':'The field is yours. ')+(foe.ld?lordN(foe.ld)+'’s men throw down their weapons and go home.':slip?OWN[foe.o].n+' gets away to '+PROV[PI[foe.prov]].n+' with what is left of his guard.':foe.u.length?(foe.q?foe.name:OWN[foe.o].n+(/s$/.test(OWN[foe.o].n)?'’':'’s')+' men')+' fall back.':''):'Your army is beaten'+(mine.u.length?' and falls back.':' and scattered.'))+'<br><br>'+tally,[['Continue','ok','pri']]).then(async()=>{await cPrisoners(mine,foe,pm,pf);if(win&&foe.o!=='ormana'&&foe.o!=='rebels'){CS.lastWin=CS.turn;CS.lastFoe=foe.o;}await broFallQ();await sackFlush();if(win&&foe.o==='rebels'&&!foe.q){addD(2);await sceneHere([{img:'ev_crushed',run:'ev_crushed',fx:['dust'],cam:[.5,.5,1.04,.5,.5,1.12],t:'The revolt is crushed',x:'The rebels kneel in the mud with their hands bound. Their pitchforks are piled in a heap and burned. Word of it will reach every village in Arden before the next tax is due.\n\nDread +2.',bg:'dirt',tint:'rgba(10,5,0,.4)'}]);}cRender();cPanel();cSave();cCheckEnd();res(win);}));};
  const wx=pickWx();CS.wxNow=wx;const DF=!!(P.walls&&mine===def&&CS.prov[pid]==='caelan');
  if(auto){const pa=power(mine)*trPow(mine)*(DF?1.3:1)*(WXT[wx].hit<1&&mine===att?.97:1)*(.85+Math.random()*.3),pb=power(foe)*trPow(foe)*(.85+Math.random()*.3)*(P.walls&&foe===def?Math.max(1,1.3-.1*mine.u.filter(x=>x.t==='Catapult'&&x.n>0).length):1),win=pa>pb,r=Math.min(pa,pb)/Math.max(pa,pb);
   const cut=(a,f)=>a.u.forEach(x=>{x.n=Math.max(0,Math.round(x.n*(1-f*(.7+Math.random()*.6))));});const lb=armyMen(win?foe:mine);cut(win?mine:foe,.15+.35*r);cut(win?foe:mine,.55+.3*(1-r));if(!win){const g=mine.u.find(x=>x.t==="General's guard");if(g&&g.n<3&&mine.u.some(x=>x!==g&&x.n>0))g.n=Math.min(UT[g.t][2],3+((Math.random()*5)|0));}
@@ -1890,7 +1985,7 @@ async function lentHome(){const N=CS.armies.filter(z=>z.o==='caelan').reduce((q,
  await cDlg('A letter from King Aldous','“My men came home singing, Caelan. They say you fight like your father did. Trevelle will not forget that you gave them back.”',[['Continue','ok','pri']]);}
 async function cDisband(){const a=CS.armies.find(x=>x.id===CSEL);if(!a||a.o!=='caelan'||CBUSY)return;
  const L=a.u.length>1?a.u.map((x,i)=>[x,i]).filter(([x])=>canDis(x)):[],T=a.u.some(x=>x.lent==='trevelle');if(!L.length&&!T)return;
- const v=await cDlg('Disband a unit',(L.length?'Choose a unit of '+a.name+' to send home. This frees a place in the army and ends the unit’s pay. The silver you spent on it is not returned.':'')+(T?(L.length?'<br><br>':'')+'The highlanders belong to King Aldous. You cannot disband them, but you can send them back to him.':''),[...(T?[['Send the highlanders back to Trevelle','trev']]:[]),...L.map(([x,i])=>[(SHORT[x.t]||x.t)+' · '+x.n+' men (saves '+payOf(x.t)+')','u'+i]),['Cancel','no']]);
+ const v=await cDlg('Disband a unit',(L.length?'Choose a unit of '+a.name+' to send home. This frees a place in the army and ends the unit’s pay. The silver you spent on it is not returned.':'')+(T?(L.length?'<br><br>':'')+'The highlanders belong to King Aldous. You cannot disband them, but you can send them back to him.':''),[...(T?[['Send the highlanders back to Trevelle','trev']]:[]),...L.map(([x,i])=>[(SHORT[x.t]||x.t)+' · '+x.n+' men ('+(x.ld?'no pay':'saves '+payOf(x.t))+')','u'+i]),['Cancel','no']]);
  if(!v||v==='no')return;if(v==='trev'){await lentHome();return;}const x=a.u[+v.slice(1)];if(!x)return;
  const w=await cDlg('Send them home?',(SHORT[x.t]||x.t)+', '+x.n+' men, will leave '+a.name+' for good.',[['Disband them','yes','pri'],['Keep them','no']]);
  if(w!=='yes'||!a.u.includes(x)||a.u.length<2)return;stS().dis+=x.n;a.u.splice(a.u.indexOf(x),1);cToast('The '+(SHORT[x.t]||x.t).toLowerCase()+' lay down their arms and go home.');cSave();cPanel();cRender();}
@@ -1900,9 +1995,9 @@ function costOf(t){return Math.round(COST[t]*(1+dreadUp()/100)/10)*10;}
 async function cRecruit(){const a=CS.armies.find(x=>x.id===CSEL);if(!a)return;
  {const B=shutIn(a);if(B){await cDlg(PROV[PI[a.prov]].n+' is surrounded',B.name+' has closed every road. No new men can get in until the siege is broken.',[['Continue','ok','pri']]);return;}}
  if(isSk(a.prov)){const n=CS.sacked[a.prov]-CS.turn;await cDlg(PROV[PI[a.prov]].n+' was sacked','There is no one left here to recruit. The houses are burned, and the young men are dead or hiding in the hills. '+PROV[PI[a.prov]].n+' recovers in '+n+' season'+(n===1?'':'s')+'.',[['Continue','ok','pri']]);return;}
- const up=dreadUp(),opts=Object.keys(COST).filter(t=>canRaise(t,a)).map(t=>[t,costOf(t)]).map(([t,c])=>[(SHORT[t]||t)+' · '+c+' (pay '+payOf(t)+')',t,CS.silver>=c?'':'dis']);
- const v=await cDlg('Recruit in '+PROV[PI[a.prov]].n,'Silver: '+(CS.silver|0)+'. '+(up?'<b style="color:#ff8a6e">Your Dread is '+(CS.dread|0)+', so recruits cost '+up+'% more.</b> Men want extra silver to follow a king they fear. ':'')+'New units join this army at once. The second number is the unit’s pay each season. Catapults (up to 3 per army) only fight in sieges.'+(a.prov==='calder'?' Knights can only be raised here in Calder, one unit of each kind.':PROV[PI[a.prov]].o!=='caelan'&&Object.keys(LANDU).some(t=>LANDU[t].includes(PROV[PI[a.prov]].o))?' <b>'+Object.keys(LANDU).filter(t=>LANDU[t].includes(PROV[PI[a.prov]].o)).join(' and ')+'</b> can only be raised in this land.'+(PROV[PI[a.prov]].seat&&ELITE[PROV[PI[a.prov]].seat]?' <b>'+ELITE[PROV[PI[a.prov]].seat].replace(/'/,'’')+'</b>, its best soldiers, only in this city, one unit at a time.':''):' Knights can only be raised in Calder. Other lands have soldiers of their own, if you hold them.'),[...opts,['Cancel','no']]);
- if(v&&v!=='no'&&CS.silver>=costOf(v)&&a.u.length<10){const c=costOf(v);CS.silver-=c;stS().spent+=c;const x=U(v);a.u.push(x);stRec(v,x.n);cSave();cPanel();}}
+ const up=dreadUp(),opts=Object.keys(COST).filter(t=>canRaise(t,a)).map(t=>[t,costOf(t)]).map(([t,c])=>[(SHORT[t]||t)+' · '+c+' (pay '+payOf(t)+')',t,CS.silver>=c&&!(cty()&&!LEVY[t]&&CS.recT===CS.turn)?'':'dis']);
+ const v=await cDlg('Recruit in '+PROV[PI[a.prov]].n,'Silver: '+(CS.silver|0)+'. '+(up?'<b style="color:#ff8a6e">Your Dread is '+(CS.dread|0)+', so recruits cost '+up+'% more.</b> Men want extra silver to follow a king they fear. ':'')+'New units join this army at once. The second number is the unit’s pay each season. Catapults (up to 3 per army) only fight in sieges.'+(cty()?(a.prov==='calder'?' <b>Trained soldiers take time: only one unit a season'+(CS.recT===CS.turn?', and you have already raised it':'')+'.</b> Farmers can be called up at any time.':' <b>Only farmers can be called up here.</b> Trained soldiers can be raised only in Calder.'):a.prov==='calder'?' Knights can only be raised here in Calder, one unit of each kind.':PROV[PI[a.prov]].o!=='caelan'&&Object.keys(LANDU).some(t=>LANDU[t].includes(PROV[PI[a.prov]].o))?' <b>'+Object.keys(LANDU).filter(t=>LANDU[t].includes(PROV[PI[a.prov]].o)).join(' and ')+'</b> can only be raised in this land.'+(PROV[PI[a.prov]].seat&&ELITE[PROV[PI[a.prov]].seat]?' <b>'+ELITE[PROV[PI[a.prov]].seat].replace(/'/,'’')+'</b>, its best soldiers, only in this city, one unit at a time.':''):' Knights can only be raised in Calder. Other lands have soldiers of their own, if you hold them.'),[...opts,['Cancel','no']]);
+ if(v&&v!=='no'&&CS.silver>=costOf(v)&&a.u.length<10){const c=costOf(v);CS.silver-=c;stS().spent+=c;if(!LEVY[v])CS.recT=CS.turn;const x=U(v);a.u.push(x);stRec(v,x.n);cSave();cPanel();}}
 // choose which units march with which army when two armies share a region
 async function cMergeBtn(){const a=CS.armies.find(x=>x.id===CSEL);if(!a)return;const b=CS.armies.find(z=>z!==a&&z.o==='caelan'&&z.prov===a.prov);if(!b)return;
  const all=[...a.u,...b.u],inA=new Set(a.u.map((_,i)=>i));let msg='';
@@ -2194,8 +2289,8 @@ async function cEndTurn0(){if(CBUSY)return;CBUSY=true;CSEL=null;cPanel();await l
  const aut=(CS.turn-1)%4===2;
  for(const p of PROV){if(isBesieged(p.id))continue;const o=CS.prov[p.id];if(o==='caelan'){const sk=CS.sacked&&CS.sacked[p.id]>CS.turn?.4:1;{const q=Math.round(p.s*TAXM[CS.tax==null?1:CS.tax]*sk)-GARS;CS.silver+=q;stS().tax+=q;}CS.grain+=Math.round(harvOf(p,CS.turn)*sk)-GARG;}else if(CS.bros[o]==='free'||isNation(o)||o==='ormana')CS.bs[o]=(CS.bs[o]||0)+Math.round(p.s*(isSk(p.id)?.4:1));}
  {const w=wedInc();if(w){const q=wedTo();CS.silver+=w;stS().tax+=w;CS.bs[q]=Math.max(0,(CS.bs[q]||0)-w);}}
- for(const a of CS.armies.filter(a=>a.o==='caelan')){const cut=isBesieged(a.prov);a.u.forEach(x=>{if(x.bn)return;CS.silver-=payOf(x.t);stS().pay+=payOf(x.t);if(!cut)CS.grain-=eatOf(x.t);});
-  if(!cut&&!isSk(a.prov))a.u.forEach(x=>{if(CS.prov[a.prov]!=='caelan'&&!(x.bn&&x.bn===CS.prov[a.prov]))return;const mx=UT[x.t][2],b=x.n;x.n=Math.min(mx,x.n+Math.ceil(mx*.25));stS().ref+=Math.max(0,x.n-b);});}
+ for(const a of CS.armies.filter(a=>a.o==='caelan')){const cut=isBesieged(a.prov);a.u.forEach(x=>{if(x.bn)return;if(!x.ld){CS.silver-=payOf(x.t);stS().pay+=payOf(x.t);}if(!cut&&!x.ld)CS.grain-=eatOf(x.t);});
+  if(!cut&&!isSk(a.prov))a.u.forEach(x=>{if(CS.prov[a.prov]!=='caelan'&&!(x.bn&&x.bn===CS.prov[a.prov]))return;const mx=UT[x.t][2],b=x.n;x.n=Math.min(mx,x.n+Math.ceil(mx*(cty()?.125:.25)));stS().ref+=Math.max(0,x.n-b);});}
  if(CS.grain<0){CS.grain=0;stDesert();cToast('No grain! Your soldiers go hungry and desert.');}
  if(CS.silver<0){stS().pay+=CS.silver;CS.silver=0;stDesert();cToast('No silver! Your soldiers go unpaid, and some desert.');}
  for(const [k,v] of Object.entries(NB)){if(CS.part===2)break;CS.gw[k]=Math.max(0,CS.gw[k]-Math.round(v.drop*((CS.dread||0)>=50?.5:1)));if(CS.gw[k]===0){CS.gw[k]=25;const lg=Math.min(CS.grain,200),ls=Math.min(CS.silver,250);CS.grain-=lg;CS.silver-=ls;
@@ -2204,11 +2299,11 @@ async function cEndTurn0(){if(CBUSY)return;CBUSY=true;CSEL=null;cPanel();await l
  for(const a of CS.armies.filter(a=>a.o!=='caelan')){if(CS.done===9)break;if(!CS.armies.includes(a))continue;await cAI(a);}
  if(CS.done===9){CBUSY=false;return;}
  await surrTurn();
- if(CS.part!==2)for(const o of ['osric','bran','varen']){if(CS.bros[o]!=='free')continue;const a=CS.armies.find(x=>x.o===o);if(a&&a.u.length<10&&!isSk(a.prov)&&!shutIn(a)){const t=aiPick(o,a);if(CS.bs[o]>=COST[t]){CS.bs[o]-=COST[t];a.u.push(U(t));}}
+ if(CS.part!==2)for(const o of ['osric','bran','varen']){if(CS.bros[o]!=='free')continue;const a=hostOf(o);if(a&&a.u.length<10&&(!cty()||(CS.turn+o.length)%3===0)&&!isSk(a.prov)&&!shutIn(a)){const t=aiPick(o,a);if(CS.bs[o]>=COST[t]){CS.bs[o]-=COST[t];a.u.push(U(t));}}
   if(!a&&CS.bs[o]>=900){const seat=PROV.find(p=>p.seat===o&&CS.prov[p.id]===o)||PROV.find(p=>CS.prov[p.id]===o);if(seat&&!CS.armies.some(z=>z.prov===seat.id)){CS.bs[o]-=900;const pk=o==='bran'?['Light cavalry','Heavy cavalry','Swordsmen','Light cavalry']:o==='varen'?['Spearmen','Crossbowmen','Swordsmen','Spearmen']:['Spearmen','Swordsmen','Archers','Spearmen'];mkArmy(o,seat.id,OWN[o].n+"'s new levy",[["General's guard"],...pk.map(x=>[x])]);cToast(OWN[o].n+' raises a new army at '+seat.n+'.');}}
-  if(a&&CS.prov[a.prov]===o&&!isBesieged(a.prov)&&!isSk(a.prov))a.u.forEach(x=>{const mx=UT[x.t][2];x.n=Math.min(mx,x.n+Math.ceil(mx*.2));});}
- if((CS.dread||0)>=60){const top=Math.max(0,...CS.armies.filter(a=>a.o==='caelan').map(power));for(const o of ['osric']){if(CS.bros[o]!=='free')continue;const ar=CS.armies.find(a=>a.o===o);if(!ar||power(ar)<top*.5){await cDlg(OWN[o].n+' surrenders','Terrified by the tales of what you do to prisoners, '+OWN[o].n+' lays down his sword and gives himself up.',[['Continue','ok','pri']]);CS.bros[o]='captured';CS.armies=CS.armies.filter(a=>a.o!==o);PROV.forEach(p=>{if(CS.prov[p.id]===o)CS.prov[p.id]='caelan';});cRender();}}}
- await broFallQ();
+  if(a&&CS.prov[a.prov]===o&&!isBesieged(a.prov)&&!isSk(a.prov))a.u.forEach(x=>{const mx=UT[x.t][2];x.n=Math.min(mx,x.n+Math.ceil(mx*(cty()?.1:.2)));});}
+ if((CS.dread||0)>=60){const top=Math.max(0,...CS.armies.filter(a=>a.o==='caelan').map(power));for(const o of ['osric']){if(CS.bros[o]!=='free')continue;const ar=hostOf(o);if(!ar||power(ar)<top*.5){await cDlg(OWN[o].n+' surrenders','Terrified by the tales of what you do to prisoners, '+OWN[o].n+' lays down his sword and gives himself up.',[['Continue','ok','pri']]);CS.bros[o]='captured';CS.armies=CS.armies.filter(a=>a.o!==o);PROV.forEach(p=>{if(CS.prov[p.id]===o)CS.prov[p.id]='caelan';});cRender();}}}
+ await broFallQ();lordsTurn();await lordsNow();
  CS.turn++;CS.armies.forEach(a=>a.mv=false);cSave();cPanel();CBUSY=false;
  await cEvents();repDecay();await partOneThreads();await storyEv();cCheckEnd();}
 function cPath(from,goal){const prev={},q=[PI[from]],seen=new Set(q);while(q.length){const c=q.shift();if(goal(c))break;for(const n of CADJ[c])if(!seen.has(n)){seen.add(n);prev[n]=c;q.push(n);}}
@@ -2217,7 +2312,7 @@ const STORM={ormana:.85,bran:.5,odei:.5,varen:.3,vaskar:.3,terfein:.25,yova:.15,
 function stormCh(a,t,pid){const r=power(a)/Math.max(1,power(t)),s=CS.sg&&CS.sg[pid];if(r<.8)return 0;let c=(STORM[a.o]||.2)+(r-1)*.4+(s?.08*(s.n||0)+(s.h?.25:0):0);if(r<1)c*=.7;return Math.max(0,Math.min(.95,c));}
 function armyWho(a){return a.q==='holm'?'Marshal Holm':OWN[a.o].n;}
 async function guestLeaves(a){if(CS.part!==2||!isNation(a.o)||!CS.p2.war[a.o]||CS.prov[a.prov]!=='caelan'||isAllyArmy(a))return false;const q=[PI[a.prov]],seen=new Set(q),free=p=>!CS.armies.some(z=>z!==a&&z.prov===p.id&&z.o!==a.o);let to=null;while(q.length&&!to){const c=q.shift();for(const n of CADJ[c]){if(seen.has(n))continue;seen.add(n);if(CS.prov[PROV[n].id]===a.o&&free(PROV[n])){to=PROV[n];break;}q.push(n);}}if(!to)return false;cToast(a.name+' leaves your lands now that you are at war.');await sgJoin(a,to.id);cRender();return true;}
-async function cAI(a){if(await guestLeaves(a))return;if(a.o==='rebels'&&a.q!=='holm')return;if(a.o==='ormana'&&a.name==='Maskhold guard'){if(a.prov!=='maskhold'){const st=cPath(a.prov,c=>PROV[c].id==='maskhold');if(st&&!CS.armies.some(z=>z.prov===st&&z.o!=='ormana'))await cWalk(a,st);}return;}if(CS.part===2){if(isNation(a.o)&&!CS.p2.war[a.o]){if(CS.p2.orm===1)await ormFight(a);else if(nwOf(a.o))await natFight(a);return;}}else{if(a.o==='osric'&&CS.turn<4)return;if(a.o==='bran'&&CS.turn<3)return;if(a.o==='varen'&&CS.turn<3)return;}const mine=CS.armies.filter(x=>x.o==='caelan');
+async function cAI(a){if(a.ld&&a.o!=='caelan')return;if(await guestLeaves(a))return;if(a.o==='rebels'&&a.q!=='holm')return;if(a.o==='ormana'&&a.name==='Maskhold guard'){if(a.prov!=='maskhold'){const st=cPath(a.prov,c=>PROV[c].id==='maskhold');if(st&&!CS.armies.some(z=>z.prov===st&&z.o!=='ormana'))await cWalk(a,st);}return;}if(CS.part===2){if(isNation(a.o)&&!CS.p2.war[a.o]){if(CS.p2.orm===1)await ormFight(a);else if(nwOf(a.o))await natFight(a);return;}}else{if(a.o==='osric'&&CS.turn<4)return;if(a.o==='bran'&&CS.turn<3)return;if(a.o==='varen'&&CS.turn<3)return;}const mine=CS.armies.filter(x=>x.o==='caelan');
  let storm=null;const sgp=CS.sg&&Object.keys(CS.sg).find(q=>CS.sg[q].a===a.id);
  if(sgp){const t=mine.find(m=>m.prov===sgp),s=CS.sg[sgp];s.n=(s.n||0)+1;if(!t||CS.prov[sgp]!=='caelan'||Math.random()>=stormCh(a,t,sgp))return;delete CS.sg[sgp];storm=sgp;}const ringed=storm;
  if(await aiSally(a))return;
@@ -2249,7 +2344,7 @@ async function cAI(a){if(await guestLeaves(a))return;if(a.o==='rebels'&&a.q!=='h
    if(step&&!mine.some(m=>m.prov===step)&&!CS.armies.some(z=>z!==a&&z.prov===step&&z.o!==a.o)){await cWalk(a,step);if(CS.prov[step]==='caelan'){lootBy(a.o,step);CS.prov[step]=a.o;cToast(armyWho(a)+' takes '+PROV[PI[step]].n+'!');}cRender();}}}}
 const BROS=['osric','bran','varen'];
 // brothers sometimes turn on each other, but never finish one another off
-async function broRival(a){if(CS.part===2||Math.random()>.18)return false;
+async function broRival(a){if(CS.part===2||Math.random()>(cty()?.3:.18))return false;
  for(const j2 of CADJ[PI[a.prov]]){const p=PROV[j2],o=CS.prov[p.id];if(!BROS.includes(o)||o===a.o||CS.bros[o]!=='free')continue;
   const left=PROV.filter(q=>CS.prov[q.id]===o).length;if(left<2)continue;
   const d=CS.armies.find(z=>z.prov===p.id&&z.o===o);
@@ -2415,11 +2510,11 @@ async function partOneThreads(){if(CS.part===2||CS.done)return;CS.q=CS.q||{};con
    else if(v==='vow'){Q.host.st='on';Q.host.t=CS.turn+6;promise('lords','host');await cDlg('The hostage','“I will bring her home, Aldric. On my father’s name.” Take '+PROV[PI[at]].n+' or break '+OWN[o].n+' within 6 seasons.',[['Continue','ok','pri']]);}
    else{Q.host.st='refused';addD(2);addH(-2);await cDlg('The hostage','Aldric stands slowly and leaves without a word. The other lords watched him go. Dread +2, Honour −2.',[['Continue','ok','pri']]);}
    cSave();return;}}
- if(!Q.heir&&CS.turn>=8){const opts=PROV.filter(p=>CS.prov[p.id]==='caelan'&&!p.seat&&p.id!=='calder'&&!p.isl);const p=opts[(Math.random()*opts.length)|0];
+ if(!Q.heir&&CS.turn>=8){const opts=PROV.filter(p=>CS.prov[p.id]==='caelan'&&!p.seat&&p.id!=='calder'&&p.id!=='ashby'&&!p.isl);const p=opts[(Math.random()*opts.length)|0];
   if(p){Q.heir={st:'ask',p:p.id};
-   await sceneHere([{img:'q_heir',run:'q_heir:The disputed heir',fx:['candles'],cam:[.5,.5,1.05,.5,.48,1.14],t:'The disputed heir',x:'Old Lord Bertram of '+p.n+' is dead, and his two sons stand before you. Garrick, the elder, is the lawful heir, but he rode with '+(freeBro()[0]?OWN[freeBro()[0]].n:'your brothers')+' until last spring. Wystan, the younger, has fought beside you from the first day, but he has no right to the land.\n\nYou of all men know what it is to be a younger son.',bg:'dirt',tint:'rgba(10,5,0,.45)'}]);
+   await sceneHere([{img:'q_heir',run:'q_heir:The disputed heir',fx:['candles'],cam:[.5,.5,1.05,.5,.48,1.14],t:'The disputed heir',x:'Old '+(cty()?lordN(p.id):'Lord Bertram')+' of '+p.n+' is dead, and his two sons stand before you. Garrick, the elder, is the lawful heir, but he rode with '+(freeBro()[0]?OWN[freeBro()[0]].n:'your brothers')+' until last spring. Wystan, the younger, has fought beside you from the first day, but he has no right to the land.\n\nYou of all men know what it is to be a younger son.',bg:'dirt',tint:'rgba(10,5,0,.45)'}]);
    const v=await cDlg('The disputed heir','Whatever you choose, every lord in Arden is watching to see whether the law means anything to you.',[['Give it to Garrick, the lawful heir (+Honour, but can he be trusted?)','elder','pri'],['Give it to Wystan, who stood by you (+Dread, the lords grow uneasy)','younger'],gate('Take the land for the crown (+300 silver)','crown','d',25)]);
-   if(v==='elder'){Q.heir.st='elder';Q.heir.t=CS.turn+3;addH(4);await cDlg('The disputed heir','Garrick kneels and swears his oath. His eyes do not leave the floor. Honour +4.',[['Continue','ok','pri']]);}
+   if(cty()){CS.ln=CS.ln||{};CS.ln[p.id]=v==='elder'?'Lord Garrick':v==='younger'?'Lord Wystan':'Your steward';}if(v==='elder'){Q.heir.st='elder';Q.heir.t=CS.turn+3;addH(4);await cDlg('The disputed heir','Garrick kneels and swears his oath. His eyes do not leave the floor. Honour +4.',[['Continue','ok','pri']]);}
    else if(v==='younger'){Q.heir.st='done';addD(3);addH(-2);evAdd('Spearmen');await cDlg('The disputed heir','Wystan weeps as you hand him his father’s sword. Garrick rides out of the hall without a word. Wystan’s spearmen join your army. Dread +3, Honour −2.',[['Continue','ok','pri']]);}
    else if(v==='crown'){Q.heir.st='done';CS.silver+=300;addD(5);addH(-5);CS.taxH=(CS.taxH||0)+1;await cDlg('The disputed heir','Both brothers leave empty-handed. The rents of '+p.n+' now come to you, and every lord in Arden checks the deeds to his own land. +300 silver, Dread +5, Honour −5.',[['Continue','ok','pri']]);}
    cSave();}}}
@@ -2613,7 +2708,8 @@ async function cActEnd(){if(CS.fs&&CS.fs.st>=3&&CS.bros[CS.fs.o]!=='free'&&!CS.f
   else if(v==='exile'){deed(3,0);await noted('brotherswar',OWN[o].n+' rides out of Aurenhall under guard, towards the border. He does not look back. Holm watches him go and says nothing at all.');}
   else{deed(10,-5);await noted(o==='osric'?'pardon_o':'pardon',OWN[o].n+' walks free from your hall. Some lords call it mercy. Holm calls it a mistake, and says so to your face.');}}
  for(const o of ['osric','bran','varen'])if(CS.bros[o]==='dead')CS.fate[o]='died in battle';
- cSave();
+ cSave();const wasC=!!CS.cty;
+ if(wasC)await sceneHere([{img:'gather',fx:['dust'],cam:[.5,.5,1.12,.5,.5,1.02],t:'The lords’ men go home',x:'The lords’ men go home to their fields. Those who have fought beside you since Calder stay.\n\nYou put an end to the old counties. There are five regions in Arden now, and one king.',bg:'grass',tint:'rgba(20,14,0,.3)'}]);
  await new Promise(r=>playScenes([{img:'seernight',fx:['mist'],cam:[.55,.5,1.15,.5,.45,1.04],t:'The prophecy',x:'Among your guests stands a woman in a grey hood. No one saw her enter. “Trevelle will be your death, little king. Take their mountains and their silver before next winter’s end, or Arden will not see three more years.” Across the hall, King Aldous’s envoy raises a cup to your health.',bg:'leaves',tint:'rgba(10,0,20,.7)'},
   {img:'letter',fx:['candles'],cam:[.5,.5,1.05,.5,.45,1.15],t:'A letter from Trevelle',x:'Of all the kings of the mainland, only one sends word. A rider brings it from King Aldous: “To my friend and brother king. Trevelle rejoices with Arden. Whatever you need, ask, and it is yours.”',bg:'dirt',tint:'rgba(20,10,0,.55)'},
   {t:'A king’s choice',x:'Betray the friend who stood by you, or trust him and risk everything?',bg:'dirt',tint:'rgba(0,0,0,.7)'}],r));
@@ -2655,9 +2751,8 @@ const PROV2=[
 const SEALINK=[['blackharbor','frostmark'],['blackharbor','yovard'],['ashcoast','icewater']];
 function ormSeen(){return !!(CS&&CS.part===2&&CS.p2&&(CS.p2.reveal||CS.p2.orm));}
 for(const k in NB)NB[k].seeds=PROV2.filter(q=>q.o===k).map(q=>[q.x,q.y]);
-const P1N=PROV.length;
-function p2Ext(){if(PROV.length>P1N)return;PROV2.forEach(p=>PROV.push(p));PROV.forEach((p,i)=>PI[p.id]=i);PIX=null;CIMG=null;}
-function cMigrate(){if(!CS)return;BJ=null;setTimeout(()=>{try{if(capArmies())cSave();}catch(e){}},0);for(const a of CS.armies||[])if(a.o==='caelan'&&a.name==='Trevelle company')a.u.forEach(x=>{if(x.t!=="General's guard")x.lent=x.lent||'trevelle';});for(const p of PROV)if(!CS.prov[p.id])CS.prov[p.id]=(CS.part===2&&['osric','bran','varen'].includes(p.o))?'caelan':p.o;
+function p2Ext(){provSet('2');}
+function cMigrate(){if(!CS)return;provFor();BJ=null;setTimeout(()=>{try{if(capArmies())cSave();}catch(e){}},0);for(const a of CS.armies||[])if(a.o==='caelan'&&a.name==='Trevelle company')a.u.forEach(x=>{if(x.t!=="General's guard")x.lent=x.lent||'trevelle';});for(const p of PROV)if(!CS.prov[p.id])CS.prov[p.id]=(CS.part===2&&['osric','bran','varen'].includes(p.o))?'caelan':p.o;
  for(const a of CS.armies)if(PI[a.prov]==null)a.prov=(PROV.find(p=>CS.prov[p.id]===a.o)||PROV[0]).id;if(CS.tax==null)CS.tax=1;if(CS.p2&&!CS.p2.orm&&CS.p2.t0!=null&&!CS.p2.tl6){CS.p2.tl6=1;CS.p2.ormT=Math.max(CS.turn+5,CS.p2.t0+24);}if(CS.p2&&CS.p2.t0!=null&&!CS.p2.tl12){CS.p2.tl12=1;if(!CS.p2.orm){CS.p2.ormT=Math.max(CS.turn+8,CS.p2.t0+48);CS.p2.w1=0;}if(CS.p2.obey===null)CS.p2.dl=Math.max(CS.p2.dl,CS.p2.t0+12);}if(CS.gw.vaskar==null)CS.gw.vaskar=55;if(CS.part===2&&CS.bs.vaskar==null){CS.bs.vaskar=900;for(const q of ['farwood','karrow','northreach'])if(CS.prov[q]==='odei'||CS.prov[q]==='terfein')CS.prov[q]='vaskar';}}
 function isNation(o){return NATIONS.includes(o);}
 function natProvs(k){return PROV.filter(p=>CS.prov[p.id]===k);}
@@ -2687,9 +2782,9 @@ Object.assign(SHORT,{'Huskarls':'Huskarls','Highland Guard':'Highl. Guard',"Khan
 Object.assign(COST,{'Militia':150,'Peasants':80,'Foot knights':1200,'Mounted knights':1600,'Huskarls':1200,'Highland Guard':1200,"Khan's Riders":1500,'Deepwood Rangers':1200,'Bear Warriors':1200});
 // soldiers who belong to one land: they can be raised only there. The best of each kingdom: two units at a time (one for Arden when it holds the city), only in its capital
 const LANDU={'Pikemen':['trevelle'],'Axemen':['terfein','vaskar'],'Javelin skirmishers':['yova','vaskar'],'Horse archers':['odei']},ELITE={terfein:'Huskarls',trevelle:'Highland Guard',odei:"Khan's Riders",yova:'Deepwood Rangers',vaskar:'Bear Warriors'},ELITEOF=Object.keys(ELITE).reduce((o,k)=>(o[ELITE[k]]=k,o),{});
-function canRaise(t,a){const P=PROV[PI[a.prov]],k=ELITEOF[t],num=CS.armies.reduce((n,z)=>n+(z.o===a.o||z.o==='caelan'&&a.o===k&&z.u.some(x=>x.bn===k)?z.u.filter(x=>x.t===t&&(z.o===a.o||x.bn===k)).length:0),0);if(k)return P.seat===k&&num<(k===a.o?2:1);if(LANDU[t])return LANDU[t].includes(P.o);if(/knights/.test(t))return P.id==='calder'&&a.o==='caelan'&&!num;if(t==='Catapult')return a.u.filter(x=>x.t==='Catapult').length<3;return true;}
+function canRaise(t,a){const P=PROV[PI[a.prov]],k=ELITEOF[t],num=CS.armies.reduce((n,z)=>n+(z.o===a.o||z.o==='caelan'&&a.o===k&&z.u.some(x=>x.bn===k)?z.u.filter(x=>x.t===t&&(z.o===a.o||x.bn===k)).length:0),0);if(k)return P.seat===k&&num<(k===a.o?2:1);if(cty()&&a.o==='caelan'&&!LEVY[t]&&P.id!=='calder')return false;if(LANDU[t])return LANDU[t].includes(P.o);if(/knights/.test(t))return P.id==='calder'&&a.o==='caelan'&&!num;if(t==='Catapult')return a.u.filter(x=>x.t==='Catapult').length<3;return true;}
 // what a kingdom adds to an army: its best soldiers first, a catapult when a walled city is near, else its own kind
-function aiPick(o,a){const e=ELITE[o],led=z=>z.u.some(x=>x.t==="General's guard"&&x.n>0);if(e&&(led(a)||!CS.armies.some(z=>z.o===o&&led(z)))&&canRaise(e,a)&&(CS.bs[o]||0)>=COST[e])return e;const nc=a.u.filter(x=>x.t==='Catapult').length,sg=Object.values(CS.sg||{}).some(q=>q.a===a.id),near=[...CADJ[PI[a.prov]]].some(j=>{const p=PROV[j],w=CS.prov[p.id];return p.walls&&w!==o&&(w==='caelan'||CS.part===2&&(w==='ormana'||nwOf(o)&&w!=='caelan'));});if(a.u.length>=4&&nc<(sg?2:1)&&(sg||near)&&(CS.bs[o]||0)>=COST.Catapult&&Math.random()<.5)return 'Catapult';const L=NPICK[o];return L[(Math.random()*L.length)|0];}
+function aiPick(o,a){const e=ELITE[o],led=z=>z.u.some(x=>x.t==="General's guard"&&x.n>0);if(e&&(led(a)||!CS.armies.some(z=>z.o===o&&led(z)))&&canRaise(e,a)&&(CS.bs[o]||0)>=COST[e])return e;const nc=a.u.filter(x=>x.t==='Catapult').length,sg=Object.values(CS.sg||{}).some(q=>q.a===a.id),near=[...CADJ[PI[a.prov]]].some(j=>{const p=PROV[j],w=CS.prov[p.id];return p.walls&&w!==o&&(w==='caelan'||CS.part===2&&(w==='ormana'||nwOf(o)&&w!=='caelan'));});if(a.u.length>=4&&nc<(sg?2:1)&&(sg||near)&&(CS.bs[o]||0)>=COST.Catapult&&Math.random()<.5)return 'Catapult';if(cty()&&BROS.includes(o)&&Math.random()<.6)return ['Militia','Peasants','Archers'][(Math.random()*3)|0];const L=NPICK[o];return L[(Math.random()*L.length)|0];}
 const ARMOUR={'Catapult':1.5,'Battering ram':1.2,'Mounted knights':.5,'Foot knights':.5,'Masked nobles':.5,'Steppe archers':.75,'Ormana footmen':.8,'Huskarls':.55,'Highland Guard':.75,"Khan's Riders":.6};
 // tinted map figures and towns for the new owners, made from Caelan's red ones
 function tintImg(im,hex){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);
@@ -2704,7 +2799,7 @@ const NARMY={trevelle:[["General's guard"],['Spearmen'],['Pikemen'],['Pikemen'],
 const NPICK={trevelle:['Pikemen','Crossbowmen','Spearmen','Swordsmen'],terfein:['Axemen','Crossbowmen','Heavy cavalry','Spearmen'],odei:['Light cavalry','Horse archers','Horse archers','Heavy cavalry','Spearmen'],yova:['Archers','Javelin skirmishers','Swordsmen','Spearmen'],vaskar:['Axemen','Archers','Spearmen','Javelin skirmishers'],
  ormana:['Ormana footmen','Steppe archers','Masked nobles'],osric:['Spearmen','Swordsmen','Archers','Crossbowmen'],bran:['Light cavalry','Heavy cavalry','Swordsmen'],varen:['Spearmen','Crossbowmen','Swordsmen']};
 function mkArmy(o,prov,name,list){const a={id:CS.nid++,o,prov,name,u:list.map(x=>U(x[0],x[1])),mv:false};CS.armies.push(a);return a;}
-function p2Begin(){p2Ext();CS.part=2;CS.done=0;for(const k in CS.prov)if(['osric','bran','varen'].includes(CS.prov[k]))CS.prov[k]='caelan';
+function p2Begin(){ctyMerge();p2Ext();CS.part=2;CS.done=0;for(const k in CS.prov)if(['osric','bran','varen'].includes(CS.prov[k]))CS.prov[k]='caelan';
  for(const p of PROV2)CS.prov[p.id]=p.o;
  Object.assign(CS.bs,{trevelle:1500,terfein:1400,odei:1900,yova:800,vaskar:900,ormana:0});
  mkArmy('trevelle','aldmoor',"King Aldous's highlanders",NARMY.trevelle);mkArmy('trevelle','ironhold','Ironhold guard',[['Spearmen'],['Crossbowmen'],['Pikemen']]);
@@ -3226,9 +3321,9 @@ async function payGate(why){PAYUP=true;cSave();const B=window.TBTPAY||{},pr=B.pr
 // waits for a quiet moment on the map, so every message and scene is read first
 setInterval(()=>{try{if(!PAYON||PAYUP||payOwned())return;const off=id=>{const e=$(id);return !e||getComputedStyle(e).display==='none';};
  if(typeof CBUSY==='undefined'||CBUSY||off('camp')||!off('cdlg')||!off('scene')||!payDue()){PAYT=0;return;}if(++PAYT>=4)payGate(payDue());}catch(e){errLog('lock: '+e);}},300);
-function p2Go(scene){MUS.res=null;p2Begin();CSEL=null;if(MIMG.ok)p2Imgs();$('camp').style.display='none';$('load').style.display='flex';
- setTimeout(()=>{cBuild();CIMG=null;$('load').style.display='none';cShow();cFit();
-  setTimeout(()=>p2Say('The five other kingdoms are now on the map: Odei, the largest, then Trevelle, Terfein, Yova and Vaskar. The Seer says Trevelle will be your death unless you strike before '+seasonName(CS.p2.dl)+'. Attack Trevelle to obey her, or keep the peace and see what comes. Knights can now be raised in Calder.'+(PAYON&&!payOwned()?' This is still Part 1, and it is free. Later, one payment unlocks Part 2 for good.':'')),600);},40);}
+function p2Go(scene){MUS.res=null;const rev=!!CS.cty;p2Begin();CSEL=null;if(MIMG.ok)p2Imgs();$('camp').style.display='none';$('load').style.display='flex';
+ setTimeout(()=>{cBuild();CIMG=null;$('load').style.display='none';cShow();cFit();if(rev)camReveal();
+  setTimeout(()=>p2Say('The five other kingdoms are now on the map: Odei, the largest, then Trevelle, Terfein, Yova and Vaskar. The Seer says Trevelle will be your death unless you strike before '+seasonName(CS.p2.dl)+'. Attack Trevelle to obey her, or keep the peace and see what comes. Knights can now be raised in Calder.'+(PAYON&&!payOwned()?' This is still Part 1, and it is free. Later, one payment unlocks Part 2 for good.':'')),rev?4600:600);},40);}
 // ================= Honour, Dread, titles, raising armies and the voices around the king =================
 function hon(){return CS.honour||0;}
 function addH(n){let f=hFv();f=Math.max(0,Math.min(100,f+repGain(f,n)));CS.hF=f;CS.honour=Math.round(f);}
@@ -3256,7 +3351,7 @@ async function loanPay(){const L=CS.loan;if(!L||L.left<=0)return;
  if(CS.silver>=L.amt){CS.silver-=L.amt;L.left--;if(L.left===0){CS.loan=null;CS.gw.trevelle=Math.min(100,(CS.gw.trevelle||0)+10);await cDlg('A letter from King Aldous','“Paid in full, and early by my reckoning. Your father would be proud of you, Caelan. If Arden ever needs Trevelle again, you have only to write.”',[['Continue','ok','pri']]);}}
  else{L.missed++;await cDlg('A letter from King Aldous',L.missed===1?'“My dear Caelan, the season’s payment did not come. Think nothing of it. War is expensive, and you have more pressing creditors than an old friend. Take your time.”':'“Another season, and still nothing. No matter. Pay me when the war is won. I would rather have a living friend than a paid debt.”',[['Continue','ok','pri']]);}}
 async function cTreasury(){if(CBUSY)return;for(;;){const tx=CS.tax==null?1:CS.tax,mine=PROV.filter(p=>CS.prov[p.id]==='caelan'),aut=(CS.turn-1)%4===2;
- const tax=mine.reduce((a,p)=>a+Math.round(p.s*TAXM[tx]),0),us=CS.armies.filter(a=>a.o==='caelan').flatMap(z=>z.u).filter(x=>!x.bn),wi=wedInc(),pay=us.reduce((a,x)=>a+payOf(x.t),0),eat=us.reduce((a,x)=>a+eatOf(x.t),0),harv=mine.reduce((a,p)=>a+harvOf(p,CS.turn),0),win=(CS.turn-1)%4===3,gs=mine.length*GARS,gg=mine.length*GARG;
+ const tax=mine.reduce((a,p)=>a+Math.round(p.s*TAXM[tx]),0),us=CS.armies.filter(a=>a.o==='caelan').flatMap(z=>z.u).filter(x=>!x.bn),wi=wedInc(),pay=us.reduce((a,x)=>a+(x.ld?0:payOf(x.t)),0),eat=us.reduce((a,x)=>a+(x.ld?0:eatOf(x.t)),0),harv=mine.reduce((a,p)=>a+harvOf(p,CS.turn),0),win=(CS.turn-1)%4===3,gs=mine.length*GARS,gg=mine.length*GARG;
  const rows=mine.map(p=>'<div class="gw"><b style="width:110px">'+p.n+'</b><span style="flex:1">'+(isBesieged(p.id)?'<b style="color:#ff6b5e">besieged: no taxes or harvest</b>':Math.round(p.s*TAXM[tx])+' silver · '+harvOf(p,CS.turn)+' grain')+(p.walls?' · city granary '+cityGr(p.id):'')+'</span></div>').join('');
  const v=await cDlg('Treasury','<b>Silver '+(CS.silver|0)+' · Grain '+(CS.grain|0)+'</b><br>Taxes are '+TAXN[tx]+': <b>+'+tax+' silver</b> a season from '+mine.length+(mine.length===1?' region':' regions')+'.'+(wi?' Half of '+OWN[wedTo()].n+'’s taxes, from your '+(wedTo()==='yova'?'betrothed, Queen Maren':'betrothed, High Chief Yrsa')+': <b>+'+wi+' silver</b>.':'')+' Soldiers’ pay: −'+pay+'. <b>Net '+(tax+wi-pay-gs>=0?'+':'')+(tax+wi-pay-gs)+' silver.</b><br>'+(CS.loan?'Owed to King Aldous: '+CS.loan.left+' payments of '+CS.loan.amt+' silver. ':'')+'<br>Harvest: +'+harv+' grain'+(aut?' (the autumn harvest)':' (the harvest comes once a year, in autumn)')+'. Soldiers eat: −'+eat+'. <b>Net '+(harv-eat-gg>=0?'+':'')+(harv-eat-gg)+' grain.</b><br><span style="opacity:.8">If silver or grain runs out, a tenth of every unit deserts. Better troops cost more pay; horsemen eat more.</span><br><span style="opacity:.8">Light taxes bring 30% less silver but raise Honour. Heavy taxes bring 40% more but raise Dread and cost Honour.</span>'+rows+'<br>The grain market pays <b>40 silver for 100 grain</b>, and sells <b>100 grain for 60 silver</b>.',
   [['Buy 100 grain (60)','b1',CS.silver>=60?'':'dis'],['Buy 500 grain (300)','b5',CS.silver>=300?'':'dis'],['Sell 100 grain','s1',CS.grain>=100?'':'dis'],['Sell 500 grain','s5',CS.grain>=500?'':'dis'],...[0,1,2].map(k=>[(k===tx?'✓ ':'')+'Set taxes: '+TAXN[k]+(k===tx?' (current)':''),'tax'+k,k===tx?'dis':'']),['Close','no']]);
@@ -3377,7 +3472,7 @@ function cmdOf(a){const g=a.u.some(x=>x.t==="General's guard"&&x.n>0);
 function cmdLine(a){const c=cmdOf(a);return c&&TRAITS[c.tr]?c.n+' ('+TRAITS[c.tr].n+': '+TRAITS[c.tr].d+')':'';}
 function trPow(a){const c=cmdOf(a),T=c&&TRAITS[c.tr];if(!T)return 1;return 1+.03*((T.atk||0)+(T.def||0)+(T.chg?1:0))+.03*(T.mor||0)+(T.spd?.03:0)+(T.acc?.04:0)+(T.fear?.04:0)+(T.hardy&&CS.wxNow&&CS.wxNow!=='clear'?.05:0);}
 function pickWx(){const s=(CS.turn-1)%4,r=Math.random();if(s===3)return 'snow';if(s===1)return r<.12?'rain':r<.2?'fog':'clear';return r<.3?'rain':r<.5?'fog':'clear';}
-function preSpeech(foe){const o=foe.o,hasGen=foe.u.some(x=>x.t==="General's guard"&&x.n>0);
+function preSpeech(foe){if(foe.ld&&cty()&&LORDT[foe.ld])return {who:lordN(foe.ld)+' of '+PROV[PI[foe.ld]].n,t:LORDT[foe.ld].say};const o=foe.o,hasGen=foe.u.some(x=>x.t==="General's guard"&&x.n>0);
  if(CS.part===2&&CS.p2&&CS.p2.holm&&foe.id===CS.p2.holm.army)return {who:'Marshal Holm',t:pick(SPEECH.holm)};
  if(['osric','bran','varen'].includes(o)){const self=o==='osric'?'Sir Aldric Vane, Osric’s champion, reads out his prince’s words':'Prince '+OWN[o].n+' leads this army himself';
   if(CS.part===2)return {who:self,t:pick(SPEECH.rebel(o))};
@@ -3389,6 +3484,7 @@ function preSpeech(foe){const o=foe.o,hasGen=foe.u.some(x=>x.t==="General's guar
  return {who:LORDS[o]+', for '+KINGS[o],t:pick(o==='trevelle'&&!trevMe()?S.lord2:S.lord)};}
 
 // ---- campaign guide: offered at the start of a new campaign, and always in the Menu ----
+const GUIDEC=['Counties and lords','During the war of the brothers, Arden is split into 12 counties. Each has a lord with men of his own.<br><br><b>Beat his men</b>, and he kneels and brings you some of them. Or choose <b>Send a rider</b> when you march on him: enough Honour, Dread or silver can win him without a fight, with all his men. You can send one rider a season.<br><br>A lord’s men take no pay and bring their own bread. But if you lose his county, they go home. Leave a county empty, and a brother may take it back.<br><br><b>Trained men and farmers</b><br>Militia and peasants are farmers. They are many, but they run early, and sooner once the trained men on their side are broken. So keep your own trained men alive, and go for theirs. Trained soldiers can be raised only in Calder, one unit a season, and every army takes twice as long to fill its ranks until the war is over.<br><br>Bran and Varen can each get away once when they are beaten, if they still have lands to run to. Take their counties first, and they have nowhere to go.'];
 const GUIDE=[
  ['Your armies','Each standing figure on the map is an army of up to ten units. Tap one of your armies to select it: the provinces it can march to light up. Tap a lit province to march there. Each army marches once a season.<br><br>Marching into an enemy army or town starts a battle. Marching two of your armies into the same province lets you merge them and choose which units go where.'],
  ['Battles','Before a battle you place your army in the green area. Select units by tapping them, then tap the ground to send them there, or draw a line to set their front. Double-tap the ground to make them run.<br><br>Keep spears in front of cavalry, archers behind your line, and save your horsemen to hit the enemy in the flank or rear. A unit that breaks and runs can be chased down.<br><br>Archers shoot at any enemy in range. To save their arrows, select them and tap <b>Auto fire</b>: it changes to <b>Hold fire</b>, and they shoot only at an enemy you tap. Tap it again to let them shoot freely.<br><br>In the open field, archers also have a <b>Stand</b> button. Tap it and it changes to <b>Fall back</b>: when enemy foot soldiers come close, they run a short way towards your own lines, turn and shoot again. They can do this five times in a battle. They cannot outrun horsemen. Horse archers ride back further, from any enemy, up to ten times.'],
@@ -3400,7 +3496,7 @@ const GUIDE=[
  ['Defending your cities','When the enemy storms one of your walled cities, you fight from the walls. Put archers on the wall and good soldiers above the gate, where they pour burning oil. Keep a reserve in the town. If the enemy holds the town square for a minute, the city falls.<br><br>Some enemies prefer to starve you out, but the longer a siege lasts, the likelier they are to attack.'],
  ['Weather and commanders','Every battle has weather. <b>Rain</b> falls mostly in spring and autumn and wets the bowstrings: archers miss more and shoot less far, and everyone moves slower in the mud. <b>Fog</b> hides enemy units until you are close. <b>Snow</b> in winter slows men and wears down their nerve.<br><br>Every army has a commander with a trait, shown when you tap the army and before each battle. A <b>Reckless</b> prince hits hard but defends badly; a <b>Cautious</b> one is hard to break but slow to strike; a <b>Hardy</b> one ignores bad weather. When you lead an army yourself, your trait follows your name: high Honour makes you <b>Inspiring</b>, high Dread makes you <b>Ruthless</b>.'],
  ['Ending your turn','When your armies have moved, tap End turn. A season passes: taxes come in, armies eat, the other armies move, and events may come to you. Four seasons make a year.<br><br>Your game saves itself after every move. You can read this guide again from the Menu at any time.']];
-async function guideShow(){for(let i=0;i<GUIDE.length;i++){const [t,x]=GUIDE[i];const v=await cDlg(t+' ('+(i+1)+' of '+GUIDE.length+')',x,[[i<GUIDE.length-1?'Next':'Done','n','pri'],...(i<GUIDE.length-1?[['Close the guide','x']]:[])]);if(v!=='n')return;}}
+async function guideShow(){const GD=cty()?[GUIDE[0],GUIDEC,...GUIDE.slice(1)]:GUIDE;for(let i=0;i<GD.length;i++){const [t,x]=GD[i];const v=await cDlg(t+' ('+(i+1)+' of '+GD.length+')',x,[[i<GD.length-1?'Next':'Done','n','pri'],...(i<GD.length-1?[['Close the guide','x']]:[])]);if(v!=='n')return;}}
 async function guideOffer(){if(CS.guided)return;CS.guided=1;cSave();const v=await cDlg('A short guide','Would you like a short guide to the campaign: armies, battles, silver and grain, taxes, Dread and Honour, King’s business and diplomacy? It takes about two minutes.',[['Show me','y','pri'],['I know how to play','n']]);if(v==='y')await guideShow();}
 // first-time tips when something happens for the first time
 function tipOnce(k,t){CS.tips=CS.tips||{};if(CS.tips[k])return;CS.tips[k]=1;cSave();cAdv(t);}
@@ -3408,7 +3504,7 @@ function cStart(fresh){if(fresh||!cLoad())cNew();if(CS.part===2)p2Ext();cMigrate
 // once the campaign is chosen, keep it: waiting for the map pictures must not reload the old save
 function cStartK(fresh){CIMG=null;CSEL=null;if(!MIMG.ok){loadMapSpr().then(()=>cStartK(fresh));return;}p2Imgs();if(!PIX){$('load').style.display='flex';setTimeout(()=>{cBuild();$('load').style.display='none';cStart2(fresh);},40);return;}cStart2(fresh);}
 function cStart2(fresh){try{maskArmy();}catch(e){}if(CS.part!==2&&CS.done&&['osric','bran','varen'].every(o=>CS.bros[o]!=='free')){p2Go(false);return;}cShow();
- if(CS.turn===1&&fresh)setTimeout(()=>{guideOffer().then(()=>cAdv('Arden is split between four brothers. Bran’s host waits in Horsemarch, Varen holds Northwatch, and Osric holds Kingsfield and the capital, Aurenhall. Tap your army, then a lit province to march. March two of your armies into one province to merge them. Drag to move the map, pinch to zoom.'));},600);}
+ if(CS.turn===1&&fresh)setTimeout(()=>{guideOffer().then(()=>cAdv(cty()?'Arden is split into 12 counties, and each has its own lord. You hold Calder and Ashby. Bran sits in Horsemarch, Varen in Northwatch, and Osric in Aurenhall. Take a county and its lord brings you his men. You can also send a rider and win a lord without a fight. Tap your army, then a lit county to march.':'Arden is split between four brothers. Bran’s host waits in Horsemarch, Varen holds Northwatch, and Osric holds Kingsfield and the capital, Aurenhall. Tap your army, then a lit province to march. March two of your armies into one province to merge them. Drag to move the map, pinch to zoom.'));},600);}
 window.addEventListener('resize',()=>{if($('camp')&&$('camp').style.display==='block'){cResize();cFit();}});
 
 
@@ -3515,7 +3611,7 @@ const INTRO=[
  {img:'spear',fx:['dust'],cam:[.5,.45,1.02,.6,.35,1.22],t:'The last joust',x:'The final day. The crowd roars as King Halvard himself rides into the lists, against a knight in plain armour whose name no herald calls. The lances come down. The stranger’s lance is not blunted.',bg:'dirt',tint:'rgba(0,0,0,.1)'},
  {img:'fall',fx:['dust'],cam:[.5,.5,1.04,.48,.52,1.2],t:'The king falls',x:'Your father lies in the sand. The stranger is gone. You kneel, and he grips your hand. His lips move. Then he is gone.\n\nThe stands fall silent. Marshal Holm is on his knees beside you. “I heard him,” he says, loud enough for every lord to hear. “Caelan is king.”\n\nYou say nothing. You do not take your eyes off your father.',bg:'dirt',tint:'rgba(0,0,0,.2)'},
  {img:'decree',fx:['candles','dust'],cam:[.5,.55,1.18,.5,.45,1.04],t:'The old decree',x:'The royal decree is unsealed. It still names Osric. The great lords have already made their plans: a fat, pliant king suits them better than one who rides. “Words spoken in the sand are not law,” they say.',bg:'dirt',tint:'rgba(20,10,0,.15)'},
- {img:'crowns',fx:['dust','birds'],cam:[.5,.5,1.04,.5,.45,1.16],t:'Three crowns',x:'Osric is crowned. Bran and Varen will not kneel: each raises his own banner and calls himself king. Arden has three kings, and you are none of them. Only Calder stands with you.',bg:'grass',tint:'rgba(20,10,0,.15)'},
+ {img:'crowns',fx:['dust','birds'],cam:[.5,.5,1.04,.5,.45,1.16],t:'Three crowns',x:'Osric is crowned. Bran and Varen will not kneel: each raises his own banner and calls himself king. Arden has three kings, and you are none of them. Only Calder and little Ashby stand with you.',bg:'grass',tint:'rgba(20,10,0,.15)'},
  {img:'holm',fx:['dust','snow'],cam:[.45,.5,1.1,.55,.48,1.2],t:'Holm',x:'Marshal Holm, who taught your father to fight, rides to Calder. All winter he drills you and your men in the frozen fields. “Your brothers have the lords,” he says. “You will have soldiers.”',bg:'grass',tint:'rgba(30,15,0,.15)'},
  {img:'calder',fx:['dust'],cam:[.5,.5,1.06,.62,.45,1.18],t:'Calder Fields',x:'Spring, Year 1. Bran’s riders are coming for the granaries of Calder.',bg:'grass',tint:'rgba(0,0,0,.15)'}];
 const AFTER=[

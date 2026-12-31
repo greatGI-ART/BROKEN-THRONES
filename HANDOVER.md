@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 31 December 2026, build 138. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 31 December 2026, build 139. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -291,6 +291,14 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 138
 - The Seer's last words: Caelan knew Holm lied and let him go on, and Holm bribed the few lords who stood close enough to know it (not all of them) to stay silent. Owner's idea and wording. The opening scene is unchanged.
+
+## Build 139
+- The war of the brothers is fought over 12 counties (`PROVC`, `CS.cty`, `cty()`), new campaigns only. Older saves in Part 1 keep the five regions. `provSet(k)` swaps the map: '1' five regions, 'c' counties, '2' whole mainland. `ctyMerge()` turns the counties back into five regions in `p2Begin`, and `camReveal()` pulls the camera back. Outside Arden is dark (`fogMake`).
+- Lords (`LORDT`): beat a lord's men (`garrison0`, army flag `ld`) or send a rider (`lordTalk`: Honour, Dread or silver, one a season). His men (unit flag `ld`) take no pay and no grain, go home if the county is lost and when the war ends. `lordsNow()` runs after anything that moves borders.
+- Retinue and levy: Militia and Peasants (`LEVY`) lose heart once the trained men on their side are broken (`retGone`). Trained recruits only in Calder, one unit a season; all armies refill half as fast.
+- Bran and Varen escape once if they still hold two more counties (`broSlip`).
+- `camp.py` plays the war by itself (k=1.5 average player, k=2.2 good player). Build 138: about 9 and 6.5 seasons, 5 of 40 and 0 of 40 lost. Build 139: about 18 and 12.5 seasons, 31 of 80 and 5 of 80 lost. Target is 1.5 times, so it may need easing after the owner has played it.
+- FOR LATER (owner's idea, 31 Dec, not to be built until asked): a scene where Caelan can choose to have his brothers' children killed, so nobody can claim the throne in their name. This replaces the earlier "no scene for the children" rule. Nothing graphic.
 
 ## Play Store plan
 
