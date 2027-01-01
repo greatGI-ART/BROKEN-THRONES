@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 1 January 2027, build 142. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 1 January 2027, build 143. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -311,6 +311,12 @@ DIFFICULTY: the owner wants it challenging and will judge it himself. Do not eas
 ## Build 142
 How many armies stand in a region follows its size (`regArea`, `capOf`): 2, 3 or 4, measured again when the map changes; Maskhold is always 3. Applies to every nation.
 Towns without walls are a 3D picture in the castles' style (`VILP`, rendered by `tools/map3d/vil.py`, roofs dyed by `tintImg`). The owner chose this over drawn towns and castles.
+
+## Build 143
+New pictures: the joust is two scenes now (`spear` = the king in full armour, no crown; `lance` = the stranger charging, plain European armour, never an Ormana mask or sign), `fall`, `crowns`, `pl_c_take` and `pl_c_defiant` (same picture, Caelan's real face), `caelanrain` redrawn by Gemini.
+Still to come: `rising` with Ormana's big ships and proper Arden soldiers (tall red shields with crossed spears, never round), `q_corvin`, then the soft ones: dl_well, knife, q_hostage, surrender, holm, seer, ethrann (small boats, needs the big ships), hunt.
+Ormana's ships are always the huge high-sided black-sailed ones. The owner wants the trailer (`trailer.py`) made again only when all pictures are in: no Iron Mask in it, "And across the sea, an unknown evil waits", "Battles of up to 1,000 men".
+Idea waiting for a yes: besiege towns too (2 seasons of food, 3 for farming towns), or fight in the open.
 
 ## Play Store plan
 
