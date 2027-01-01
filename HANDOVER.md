@@ -1,7 +1,7 @@
 # The Broken Thrones: handover notes
 
 Read this first if you are picking the project up in a new Claude account or a new chat.
-State as of 31 December 2026, build 140. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
+State as of 1 January 2027, build 141. Newest facts are under the build headings and in the Play Store plan; where an older note disagrees, the newer one wins.
 
 ## What the game is
 
@@ -302,6 +302,11 @@ Rules: saved games must always survive an update (add migrations for old saves).
 
 ## Build 140
 - `sceneMus`: a scene with a song of its own always starts it, even right after another scene (it kept the old song if it began within 2.5 seconds, for example after skipping the training).
+
+## Build 141
+The lords of build 139 are gone (owner: crowded, hard to understand). The 12 regions stay. Each brother has two armies: a host that attacks, and a home army (`a.hm`, `homeOf`, `homeArmy`) that only moves inside its own homeland. Caelan has one. Osric's are the largest; he sits in Aurenhall with the home army. `homeMigrate` converts saves from 139/140 (`CS.two`).
+At most two armies stand in a region (`roomFor` refuses a march, `twoMax` moves a third next door on save). The map starts closer (`VZ`), armies are drawn smaller (`AS`), and `campSpot` keeps men inside their own region. Places without walls are villages (`villImg`), only walled places look like cities.
+DIFFICULTY: the owner wants it challenging and will judge it himself. Do not ease it unless he asks. Campfires for troop numbers were shown and rejected.
 
 ## Play Store plan
 
